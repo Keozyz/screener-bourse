@@ -66,7 +66,7 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 - `data/cache/`     : états financiers annuels (28 jours), comptes trimestriels (jusqu'au prochain bilan),
                       correspondances ISIN → symboles
 
-Pondérations des piliers : variable `WEIGHTS` dans `scoring.py`.
+Pondérations des piliers : variable `WEIGHTS` dans `scoring.py` (valeurs par défaut). Chaque visiteur peut les modifier dans Paramètres (curseurs, timing technique compris) : note et rang sont alors recalculés dans son navigateur avec la même formule (`reweight` dans `template.html`, vérifiée par `tests/test_weights_js.py`) et le réglage est gardé dans ce navigateur.
 - `ratios.py`       : ratios aberrants -> n.d., prochaine date de résultats, bénéfices normalisés des cycliques
 - `scoring.py`      : note fondamentale (5 piliers, winsorisation, cycliques) et timing technique (séparé)
 - `freshness.py`    : séance attendue par place de cotation, alerte de retard des cours

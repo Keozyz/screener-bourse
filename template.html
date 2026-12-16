@@ -255,7 +255,12 @@ body.sidecol #side{margin-left:-252px}
 .setbtn span{font-size:15px;line-height:1}
 .setbtn b{font-weight:600}
 .setbtn:hover,.setbtn[aria-expanded=true]{background:#ffffff26}
-#setp{display:none;position:absolute;right:0;top:calc(100% + 8px);width:300px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.3);padding:6px 14px 14px;z-index:50}
+.wrow{display:grid;grid-template-columns:96px 1fr 38px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.wrow input{width:100%;accent-color:var(--accent-2)}.wrow b{text-align:right;font-variant-numeric:tabular-nums}
+.wrow.off span,.wrow.off b{color:var(--text-3)}
+.wbanner{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--accent-2);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:12.8px}
+.wbanner button{background:none;border:1px solid var(--border-2);color:inherit;border-radius:6px;padding:3px 9px;cursor:pointer;font:inherit;font-size:12px}
+#setp{max-height:calc(100vh - 80px);overflow:auto;display:none;position:absolute;right:0;top:calc(100% + 8px);width:300px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.3);padding:6px 14px 14px;z-index:50}
 #setp.open{display:block}
 #setp .sg{padding:12px 0 4px;border-bottom:1px solid var(--border)}
 #setp .sg:last-child{border-bottom:0}
@@ -493,6 +498,9 @@ body.sidecol #side{margin-left:-252px}
     <div id="setp" role="dialog" aria-label="Paramètres">
       <div class="sg"><div class="sl">Apparence</div><div class="sopt" id="optMode"><button data-v="auto">Auto</button><button data-v="light">☀ Clair</button><button data-v="dark">☾ Sombre</button></div></div>
       <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div><div class="sh">Capitalisations, chiffres d'affaires, bénéfices… Les cours restent dans la devise de cotation.</div></div>
+      <div class="sg"><div class="sl">Pondérations de la note</div>
+        <div id="wSliders"></div><div class="sh" id="wSum"></div>
+        <button class="sdl" id="wReset">↺ <span>Réinitialiser<small>pondérations par défaut</small></span></button></div>
       <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
         <button class="sdl" data-csv="list">⇩ <span>La liste affichée<small id="csvListN"></small></span></button>
         <button class="sdl" data-csv="SP500">⇩ <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
@@ -503,6 +511,7 @@ body.sidecol #side{margin-left:-252px}
   <section id="tab-home"></section>
   <section id="tab-news" hidden></section>
   <section id="tab-list" hidden>
+    <div id="wBanner"></div>
     <div class="activetheme" id="activeTheme"></div>
     <div class="chips" id="presets"></div>
     <div class="bar">
@@ -575,6 +584,39 @@ const PILL = ["valuation","growth","profitability","health","dividend","technica
 const PNAME = {valuation:"Valorisation",growth:"Croissance",profitability:"Rentabilité",health:"Solidité du bilan",dividend:"Rendement actionnaire",technical:"Timing technique"};
 const PSHORT = {valuation:"Valo",growth:"Croiss.",profitability:"Renta",health:"Bilan",dividend:"Rdt",technical:"Timing"};
 const FPILL = PILL.filter(p=>p!=='technical'); // piliers de la note fondamentale
+/*REWEIGHT>*/
+/* Pondérations personnalisées : même calcul que scoring.score(), à partir des notes de piliers (0-100) :
+   total = Σ (note du pilier, 50 si n.d.) × poids ; note = rang centile du total dans l'indice (arrondi
+   au pair le plus proche, comme pandas) ; rang = rang décroissant sur le total brut (ex aequo : rang min). */
+const WKEYS = ["valuation","growth","profitability","health","dividend","technical"];
+const roundEven = x => Math.abs(x%1)===0.5 ? 2*Math.round(x/2) : Math.round(x);
+function reweight(list, w){
+  const sum = WKEYS.reduce((t,k)=>t+(w[k]>0?w[k]:0),0); if(!(sum>0)) return null;
+  const W = WKEYS.filter(k=>w[k]>0).map(k=>[k,w[k]/sum]), by = {}, out = new Map();
+  list.forEach(c=>(by[c.index]=by[c.index]||[]).push(c));
+  for(const g of Object.values(by)){
+    const n = g.length, t = g.map(c=>W.reduce((s,[k,x])=>{const v=c['s_'+k];return s+((v==null||Number.isNaN(v))?50:v)*x;},0));
+    const ord = t.map((v,i)=>i).sort((a,b)=>t[a]-t[b]), pr = new Array(n);
+    for(let i=0;i<n;){let j=i;while(j+1<n&&t[ord[j+1]]===t[ord[i]])j++;for(let k=i;k<=j;k++)pr[ord[k]]=(i+j)/2+1;i=j+1;}
+    g.forEach((c,i)=>{let rk=1,srk=1;for(let j=0;j<n;j++){if(t[j]>t[i]){rk++;if(g[j].sector===c.sector)srk++;}}
+      out.set(c.id,{score_raw:roundEven(t[i]*1000)/1000,score:roundEven(pr[i]/n*100),rank:rk,sector_rank:srk});});
+  }
+  return out;
+}
+/*<REWEIGHT*/
+const W0 = Object.fromEntries(WKEYS.map(k=>[k,Math.round(((DATA.weights||{})[k]||0)*100)]));
+const WMAX = 50;
+let WCUR = (()=>{try{const s=JSON.parse(localStorage.getItem('weights')||'null');
+  if(s&&WKEYS.every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=WMAX)&&WKEYS.some(k=>s[k]>0))return s;}catch(e){}return {...W0};})();
+const wCustom = () => WKEYS.some(k=>WCUR[k]!==W0[k]);
+const baseScore = c => c._w0 ? c._w0.score : c.score; // note aux pondérations par défaut (comparaison avec la note précédente)
+function applyWeights(){
+  ALL.forEach(c=>{if(!c._w0)c._w0={score:c.score,rank:c.rank,sector_rank:c.sector_rank,score_raw:c.score_raw};});
+  const r = wCustom() ? reweight(ALL,WCUR) : null;
+  ALL.forEach(c=>Object.assign(c, r&&r.get(c.id) || c._w0));
+}
+const wPct = k => { const s=WKEYS.reduce((t,x)=>t+WCUR[x],0); return s>0?Math.round(WCUR[k]/s*100):0; };
+const weightsLine = () => WKEYS.filter(k=>WCUR[k]>0).map(k=>`${PNAME[k]} <b>${wPct(k)} %</b>`).join(' · ');
 const TODAY = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 const nextEarn = c => c.next_earnings&&c.next_earnings>=TODAY?c.next_earnings:null; // jamais une date passée
 const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?(c.net_margin*100).toFixed(0)+' % contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
@@ -617,7 +659,7 @@ function spark(arr,w=86,h=22){
   const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/r*(h-4)).toFixed(1)}`).join(' ');
   return `<svg width="${w}" height="${h}" style="vertical-align:middle;max-width:100%"><polyline points="${pts}" fill="none" stroke="${arr[arr.length-1]>=arr[0]?'var(--good)':'var(--critical)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
-const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d=c.score-c.score_prev; return d===0?'':`<span class="delta ${d>0?'pos':'neg'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
+const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d=baseScore(c)-c.score_prev; return d===0?'':`<span class="delta ${d>0?'pos':'neg'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
 
 /* ============ glossaire ============ */
 const lvl = (v,t,labels) => { for(let i=0;i<t.length;i++) if(v<t[i]) return labels[i]; return labels[labels.length-1]; };
@@ -804,7 +846,7 @@ const PRESETS = [
   {k:"squeeze",t:"Compression Bollinger",f:c=>c.bb_squeeze<0.7},
   {k:"pio",t:"Piotroski ≥ 8",f:c=>c.piotroski>=8},
   {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
-  {k:"improve",t:"Note en hausse"+(DATA.previous?" (vs "+String(DATA.previous).slice(0,10)+")":""),f:c=>!nul(c.score_prev)&&c.score-c.score_prev>=5},
+  {k:"improve",t:"Note en hausse"+(DATA.previous?" (vs "+String(DATA.previous).slice(0,10)+")":""),f:c=>!nul(c.score_prev)&&baseScore(c)-c.score_prev>=5},
   {k:"newq",t:"Nouveaux résultats publiés",f:c=>c.sk_new},
 ];
 
@@ -1626,7 +1668,7 @@ function renderMethod(){
       <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…), qui ne peut jamais être classé « bon marché ». Avant classement, chaque indicateur est écrêté au 2e-98e centile de l'indice.<br><br>
       <b>Cycliques</b> (énergie, matières premières, chimie de base, mémoire et stockage, automobile, transport maritime, aérien, construction…) : le PER est calculé sur un bénéfice normalisé (marge nette moyenne des derniers exercices × CA actuel), PER prévisionnel et PEG sont ignorés ; les marges nette et opérationnelle du pilier rentabilité sont des moyennes pluriannuelles ; le pilier croissance ne retient que les croissances sur 3 ans. Le drapeau « Cyclique — bénéfices possiblement au pic » signale une marge actuelle supérieure à 1,5 fois sa moyenne.<br><br>
       <b>MOAT</b> : quatre états, large, étroit, pas de MOAT (société évaluée) et non évalué. La base d'analyse ne couvre qu'une partie des sociétés.<br><br>
-      Pondérations de la note fondamentale : ${FPILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}.</div></div>
+      Pondérations de la note fondamentale (par défaut) : ${FPILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}. Le timing technique n'y entre pas (0 %).${wCustom()?`<br><b>Pondérations personnalisées actives dans ce navigateur</b> : ${weightsLine()} (réglables dans Paramètres).`:' Elles sont réglables dans Paramètres : note et rang sont alors recalculés dans le navigateur, avec la même méthode.'}</div></div>
     <div class="card"><h4>Sources, devises &amp; limites</h4><div class="summary" style="margin:0">
       <b>Composition :</b> S&amp;P 500 (Wikipedia), STOXX Europe 600 (composition de l'ETF Xtrackers, ISIN rapprochés des symboles Yahoo).<br>
       <b>Données :</b> Yahoo Finance via yfinance, derrière le module <code>data_provider</code> qui permet de brancher une autre source (profils, KPI, consensus, états financiers annuels, cours ajustés pour les indicateurs techniques).<br>
@@ -1675,7 +1717,25 @@ function fillSelects(){
   $('#fTheme').value=st.theme;
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
+function wBanner(){
+  $('#wBanner').innerHTML = wCustom() ? `<div class="wbanner" role="status"><span><b>Pondérations personnalisées</b> : ${weightsLine()}. Notes et rangs recalculés dans votre navigateur ; la variation par rapport à la note précédente reste calculée avec les pondérations par défaut.</span><button type="button" data-wreset="1">Réinitialiser</button></div>` : '';
+}
+function renderWeights(){
+  $('#wSliders').innerHTML = WKEYS.map(k=>`<label class="wrow${WCUR[k]?'':' off'}"><span title="${esc(PNAME[k])}">${esc(PSHORT[k]==='Timing'?'Timing tech.':PNAME[k].replace('Solidité du bilan','Bilan').replace('Rendement actionnaire','Rendement'))}</span><input type="range" min="0" max="${WMAX}" step="1" value="${WCUR[k]}" data-w="${k}" aria-label="Poids ${esc(PNAME[k])}"><b>${wPct(k)} %</b></label>`).join('');
+  wMeta();
+}
+function wMeta(){
+  const s=WKEYS.reduce((t,k)=>t+WCUR[k],0);
+  $('#wSum').innerHTML = (s!==100?`Total saisi ${s} : les poids sont ramenés à 100 %. `:'')+'Par défaut, le timing technique est à 0 % : la note reste purement fondamentale.'+(wCustom()?' <b>Réglage personnalisé.</b>':'');
+  $('#wReset').disabled = !wCustom();
+}
+function setWeights(w, save){
+  WCUR = w; if(save!==false){try{wCustom()?localStorage.setItem('weights',JSON.stringify(WCUR)):localStorage.removeItem('weights');}catch(e){}}
+  applyWeights(); computeMedians(); computeGroupMedians(); refreshAll(); renderMethod();
+  if(st.tab==='home')renderHome(); if(window._dc&&$('#drawer').classList.contains('open'))openDetail(window._dc.id,st.dtab);
+}
 function refreshAll(){
+  wBanner();
   document.querySelectorAll('#optCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
   fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();
   if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
@@ -1684,7 +1744,13 @@ function init(){
   const nI=k=>ALL.filter(c=>c.index===k).length;
   $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${DATA.generated} · données financières du ${(DATA.fundamentals_date||DATA.generated)} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
-  computeMedians(); computeGroupMedians();
+  applyWeights(); computeMedians(); computeGroupMedians(); renderWeights();
+  $('#wSliders').oninput=e=>{const i=e.target.closest('[data-w]');if(!i)return;WCUR={...WCUR,[i.dataset.w]:+i.value};
+    const lab=i.closest('.wrow');lab.classList.toggle('off',!WCUR[i.dataset.w]);
+    $('#wSliders').querySelectorAll('[data-w]').forEach(x=>x.closest('.wrow').querySelector('b').textContent=wPct(x.dataset.w)+' %');
+    clearTimeout(window._wt);window._wt=setTimeout(()=>{if(!WKEYS.some(k=>WCUR[k]>0))return;setWeights(WCUR);wMeta();},150);};
+  $('#wReset').onclick=()=>{setWeights({...W0});renderWeights();};
+  $('#wBanner').onclick=e=>{if(e.target.closest('[data-wreset]')){setWeights({...W0});renderWeights();}};
   const setOpen=o=>{$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);if(o){document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
   const markMode=()=>{const m=localStorage.getItem('theme')||'auto';document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
