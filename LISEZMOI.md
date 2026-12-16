@@ -1,4 +1,4 @@
-# Equity Screener — S&P 500 · STOXX 600
+# ScreenX — S&P 500 · STOXX 600
 
 Tableau de bord visuel des ~1 100 sociétés du S&P 500 et du STOXX Europe 600 :
 données financières, KPI, notes par pilier, thèmes (MOAT, monopoles, exposition à l'IA…),

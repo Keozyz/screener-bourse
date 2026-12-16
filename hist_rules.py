@@ -183,3 +183,13 @@ def row_rules(row, hist=None):
             if brk[-1] == ys[-1]:
                 drop("rev_growth", "rupture")
     return done
+
+
+def q_eps_after_splits(ends, eps, splits):
+    """BPA trimestriels : les données SEC ne sont pas toutes retraitées des divisions d'actions.
+    Seuls les trimestres clos après le dernier dépôt où une division apparaît sont sûrs ;
+    les précédents deviennent None (affichés « n.d. ») plutôt qu'un BPA faux."""
+    if not splits:
+        return eps
+    last = max(f for f, _ in splits)
+    return [v if e > last else None for e, v in zip(ends, eps)]

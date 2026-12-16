@@ -26,13 +26,13 @@ ITER = 600_000
 
 PAGE = r"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Equity Screener — accès protégé</title>
+<meta name="robots" content="noindex, nofollow"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%232a4ff0%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%233ddc97%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#5b636e;--border:#dfe3e8;--accent:#1f6fd1;--err:#c0392b}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16181c;--text:#eceff3;--muted:#a3abb6;--border:#2a2e35;--accent:#4a9af0;--err:#ff7b7b}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;width:min(380px,92vw);display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}h1 i{width:10px;height:10px;border-radius:2px;background:#257de0;box-shadow:12px 0 0 #00b894,24px 0 0 #f2a600;margin-right:26px}
+h1{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}h1 svg{flex:none}
 p{margin:0;color:var(--muted);font-size:13.5px}
 input[type=password]{font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:inherit}
 label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
@@ -40,7 +40,7 @@ button{font:inherit;font-weight:600;padding:10px;border:0;border-radius:8px;back
 button:disabled{opacity:.6;cursor:wait}#e{color:var(--err);font-size:13px;min-height:1em}
 </style></head><body>
 <form id="f" autocomplete="on">
-  <h1><i></i>Equity Screener</h1>
+  <h1><svg class="xlogo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2a4ff0"/><path d="M9 9l14 14" stroke="#ffffff" stroke-opacity=".45" stroke-width="3.4" stroke-linecap="round"/><path d="M8.5 23.5L23 9" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/><path d="M17.5 8.5H23.5V14.5" fill="none" stroke="#3ddc97" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ScreenX</h1>
   <p>Accès réservé. Saisissez le mot de passe qui vous a été communiqué.</p>
   <input type="password" id="p" placeholder="Mot de passe" autocomplete="current-password" required autofocus>
   <label><input type="checkbox" id="r"> Se souvenir sur cet appareil</label>

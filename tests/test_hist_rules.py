@@ -145,3 +145,11 @@ def test_negative_current_revenue_and_zero_gross_margin():
     r = {"id": "BNP.PA", "sector": "Finance", "revenue": 5.6e10, "gross_margin": 0.0}
     HR.row_rules(r)
     assert r["gross_margin"] is None and r["revenue"] == 5.6e10
+
+
+def test_q_eps_after_splits_blanks_pre_split_quarters():
+    ends = ["2020-03-31", "2020-06-30", "2020-09-30", "2020-12-31"]
+    eps = [4.0, 4.2, 1.1, 1.2]
+    out = HR.q_eps_after_splits(ends, eps, [("2020-08-31", 4)])
+    assert out == [None, None, 1.1, 1.2]
+    assert HR.q_eps_after_splits(ends, eps, []) == eps

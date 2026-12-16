@@ -1,4 +1,4 @@
-"""Historique long des comptes (jusqu'à 10 exercices + 12 trimestres).
+"""Historique long des comptes (jusqu'à 20 exercices + 80 trimestres, selon ce qui est publié).
 
 - Sociétés américaines : API « companyfacts » de la SEC (XBRL de tous les 10-K / 10-Q depuis ~2009).
 - Sociétés européennes (et repli) : états financiers Yahoo Finance (4-5 exercices, 5-6 trimestres),
@@ -21,7 +21,7 @@ import segments as S  # requêtes SEC (limite de débit, User-Agent générique)
 CACHE = "data/cache/hist"
 OUT = "data/history.json"
 TTL = 6 * 86400
-NY, NQ = 11, 12  # 11 exercices pour calculer 10 croissances
+NY, NQ = 21, 80  # 21 exercices (20 croissances) et 20 ans de trimestres, si publiés
 
 # clé -> concepts us-gaap, par ordre de priorité
 FLOW = {
@@ -170,7 +170,7 @@ SPLIT_F = [2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50]
 
 def split_events(facts):
     """[(date de dépôt, facteur)] : même période publiée deux fois avec un BPA divisé par un facteur de division."""
-    ev = {}
+    ev, rev = {}, {}
     for c in PER_SHARE["eps"][:1] + SHARES["sh"][:1]:
         unit = "USD/shares" if c.startswith("Earnings") else "shares"
         per = {}
@@ -186,6 +186,12 @@ def split_events(facts):
                 for f in SPLIT_F:
                     if abs(r / f - 1) < 0.04:
                         ev.setdefault((f1, f), (f1, f))
+                    elif f >= 3 and abs(r * f - 1) < 0.04:  # regroupement d'actions (ex. GE 1 pour 8 en 2021)
+                        rev.setdefault(unit, []).append((f1, 1 / f))
+    # un regroupement n'est retenu que s'il apparaît à la fois sur le BPA et sur le nombre d'actions
+    for f1, k in rev.get("USD/shares", []):
+        if any(abs(k2 - k) < 1e-9 and abs(days(f2, f1)) < 400 for f2, k2 in rev.get("shares", [])):
+            ev.setdefault((f1, k), (f1, k))
     # une même division apparaît dans plusieurs dépôts : garder le plus ancien, à 400 jours près
     merged = []
     for f, k in sorted(ev.values()):
@@ -261,7 +267,7 @@ def rev_breaks(facts, ends, rev):
     return HR.restated_breaks([label(e) for e in ends], rev, latest_filing_of, value_in_filing)
 
 
-SEC_V = 2  # version du cache SEC (2 : ruptures de périmètre)
+SEC_V = 4  # version du cache SEC (2 : ruptures de périmètre ; 3 : 20 ans, trimestres longs ; 4 : regroupements)
 
 
 def sec_company(cik):
@@ -318,7 +324,7 @@ def from_facts(facts):
     # trimestres (exercice en cours compris)
     last = sorted(base)[-1]
     nxt = (dt.date.fromisoformat(last) + dt.timedelta(days=1)).isoformat()
-    fys = [(base[e], e) for e in sorted(base)[-5:]] + [(nxt, (dt.date.fromisoformat(last) + dt.timedelta(days=365)).isoformat())]
+    fys = [(base[e], e) for e in sorted(base)] + [(nxt, (dt.date.fromisoformat(last) + dt.timedelta(days=365)).isoformat())]
     Q = {}
     for key in Q_KEYS:
         if key == "eps":
@@ -337,6 +343,7 @@ def from_facts(facts):
     QQ = {"end": uniq}
     for key, qd in Q.items():
         QQ[key] = [near(qd, e, 6) for e in uniq]
+    QQ["eps"] = HR.q_eps_after_splits(uniq, QQ["eps"], splits)
     brk = rev_breaks(facts, ends, A["rev"])
     return {"src": "sec", "cur": "USD", "A": A, "Q": QQ, "v": SEC_V, "flags": {"breaks": brk} if brk else {}}
 

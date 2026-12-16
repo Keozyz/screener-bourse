@@ -46,7 +46,9 @@ def test_no_hardcoded_plural_after_count():
 
 
 def test_history_tab_label():
-    assert "['hist','Historique']" in TPL and "Historique 10 ans" not in TPL
+    # onglets Croissance et Historique fusionnés (pas de doublon)
+    assert "['hist','Historique & croissance']" in TPL and "Historique 10 ans" not in TPL
+    assert "['growth'," not in TPL
 
 
 def test_notes_for_breaks_gaps_negative_revenue_and_finance_ev():
