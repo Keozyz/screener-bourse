@@ -3,33 +3,20 @@ doit donner exactement les mêmes notes et rangs que scoring.score() pour les m�
 Exécute le JavaScript avec node ou, sur macOS, JavaScriptCore (osascript) ; ignoré sinon."""
 import json
 import math
-import os
-import shutil
-import subprocess
 
 import pandas as pd
-import pytest
 
 import scoring as S
+from jsengine import block, run
 from test_scoring import frame
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TPL = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
-JS = TPL[TPL.index("/*REWEIGHT>*/"):TPL.index("/*<REWEIGHT*/")]
+JS = block("REWEIGHT")
 PILLARS = ["valuation", "growth", "profitability", "health", "dividend", "technical"]
 
 
 def run_js(companies, weights):
-    code = JS + f"\nconst __r=reweight({json.dumps(companies)},{json.dumps(weights)});" \
-                "\nJSON.stringify(__r?Object.fromEntries(__r):null);"
-    if shutil.which("node"):
-        cmd, code = ["node", "-p", code], None
-    elif shutil.which("osascript"):
-        cmd = ["osascript", "-l", "JavaScript", "-"]
-    else:
-        pytest.skip("aucun moteur JavaScript (node ou osascript)")
-    out = subprocess.run(cmd, input=code, capture_output=True, text=True, check=True).stdout
-    return json.loads(out)
+    return run(JS + f"\nconst __r=reweight({json.dumps(companies)},{json.dumps(weights)});",
+               "__r?Object.fromEntries(__r):null")
 
 
 def universe():

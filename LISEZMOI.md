@@ -58,6 +58,9 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
   `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
   l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
 - `site_build.py`   : découpage des données et page du mode site
+- Comparateur (menu Outils) : 2 à 4 sociétés côte à côte (piliers, multiples, croissance, marges, bilan,
+  performance en base 100). Ajout par « + » dans les listes ou « ⇄ Comparer » dans une fiche ; sélection
+  gardée dans le navigateur. Fonctions de calcul testées par `tests/test_compare_js.py`.
 - `encrypt_page.py --site web site` : chiffre chaque fichier du site (GitHub) ;
   `encrypt_page.py screener.html site/index.html` : chiffre le fichier unique
 - `template.html`   : modèle du tableau de bord
