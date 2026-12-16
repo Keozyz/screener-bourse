@@ -34,4 +34,5 @@
 !history.py
 !kpi_ops.py
 !build_check.py
+!hist_rules.py
 !recette.py
