@@ -536,6 +536,9 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
       <div class="sg"><div class="sl">Pondérations de la note</div>
         <div id="wSliders"></div><div class="sh" id="wSum"></div>
         <button class="sdl" id="wReset">↺ <span>Réinitialiser<small>pondérations par défaut</small></span></button></div>
+      <div class="sg"><div class="sl">Partager cette vue</div>
+        <button class="sdl" id="shareBtn">🔗 <span>Copier le lien<small>page, indice, filtres, tri, fiche ouverte</small></span></button>
+        <div class="sh">L'adresse de la page suit ce que vous affichez : la copier suffit pour retrouver ou partager exactement cette vue (le mot de passe du site reste demandé).</div></div>
       <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
         <button class="sdl" data-csv="list">⇩ <span>La liste affichée<small id="csvListN"></small></span></button>
         <button class="sdl" data-csv="watch">⇩ <span>Ma liste<small id="csvWatchN"></small></span></button>
@@ -918,6 +921,7 @@ function renderTable(){
   $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`;
   $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
   window._rows=rows;
+  writeHash();
   const th=TBYID[st.theme];
   $('#activeTheme').classList.toggle('on',!!th);
   if(th) $('#activeTheme').innerHTML=`<b style="white-space:nowrap">Thème : ${esc(th.name)}</b><span class="mut">${esc(th.desc)}</span><button onclick="setTheme('')">✕ Retirer</button>`;
@@ -1171,7 +1175,7 @@ function wireChart(c){
   $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes':'Graphique en temps réel';drawChart(c)};
   drawChart(c);
 }
-function closeDetail(){$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip()}
+function closeDetail(){$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();}
 
 /* ============ actualités : outils ============ */
 const NEWS=((DATA.news||{}).items||[]).filter(it=>/^https?:\/\//.test(it.u||''));
@@ -1662,7 +1666,7 @@ function openDetail(id,tab){
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div class="dbody" id="dbody"></div>`;
-  $('#drawer').classList.add('open');$('#ov').classList.add('open');
+  $('#drawer').classList.add('open');$('#ov').classList.add('open');writeHash();
   renderDTab(c);
 }
 function renderDTab(c){
@@ -1756,7 +1760,7 @@ function switchTab(t,keepNav){
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
   if(t==='home') renderHome(); if(t==='news') renderNews();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
-  cmpTray();
+  cmpTray(); writeHash();
 }
 function fillSelects(){
   const sel=(id,vals,first)=>{const cur=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');$(id).value=vals.includes(cur)?cur:'';};
@@ -1767,6 +1771,80 @@ function fillSelects(){
   $('#fTheme').value=st.theme;
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
+/* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
+/*HASH>*/
+// clé courte dans l'adresse -> champ de l'état ; seules les valeurs non vides et différentes du défaut sont écrites
+const HKEYS = {t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
+const HDEF = {view:'essential',sort:'score',dir:-1};
+function encodeState(o){
+  const parts=[];
+  for(const [k,n] of Object.entries(HKEYS)){
+    let v=o[n]; if(Array.isArray(v)) v=v.join(',');
+    if(v==null||v===''||v===HDEF[n]) continue;
+    parts.push(k+'='+encodeURIComponent(String(v)).replace(/%2C/g,','));
+  }
+  return parts.length?'#'+parts.join('&'):'';
+}
+// Lecture tolérante : clés inconnues, valeurs mal encodées ou trop longues ignorées (jamais d'erreur)
+function decodeState(h){
+  const o={};
+  String(h||'').replace(/^#/,'').split('&').forEach(kv=>{
+    const i=kv.indexOf('='); if(i<1) return;
+    const k=kv.slice(0,i); if(!Object.prototype.hasOwnProperty.call(HKEYS,k)) return;
+    let v; try{v=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '));}catch(e){return;}
+    if(!v||v.length>200) return;
+    const n=HKEYS[k];
+    o[n] = n==='dir' ? (v==='1'?1:-1) : n==='cmp' ? v.split(',').filter(Boolean).slice(0,4) : v;
+  });
+  return o;
+}
+/*<HASH*/
+let HASH_LOCK = true; // pas d'écriture pendant l'initialisation et la restauration
+function currentState(){
+  const t=st.watch?'watch':st.tab, o={tab:t==='home'?'':t};
+  if(!GLOBAL_NAV.includes(t)) o.idx=st.idx;
+  if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,view:st.view,sort:st.sort,dir:st.dir});
+  if(t==='compare') o.cmp=CMP;
+  if(window._dc&&$('#drawer').classList.contains('open')){o.fiche=window._dc.id;if(st.dtab&&st.dtab!=='gen')o.dtab=st.dtab;}
+  return o;
+}
+function writeHash(){
+  if(HASH_LOCK) return;
+  const h=encodeState(currentState());
+  if(h===location.hash||(!h&&!location.hash)) return;
+  try{history.replaceState(null,'',h||location.pathname+location.search);}catch(e){}
+}
+function applyState(o){
+  HASH_LOCK=true;
+  try{
+    if(['SP500','STOXX600'].includes(o.idx)&&o.idx!==st.idx){st.idx=o.idx;refreshAll();}
+    const t=o.tab||'home', okP=PRESETS.some(p=>p.k===o.preset), okT=!!TBYID[o.theme];
+    if(t==='list'||t==='watch'){
+      if(t==='watch') goWatch(); else if(okP) goList('preset',o.preset); else if(okT) goList('theme',o.theme); else goList('all');
+      if(okP&&st.preset!==o.preset){st.preset=o.preset;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));}
+      if(okT&&st.theme!==o.theme) setTheme(o.theme);
+      st.view=VIEWS[o.view]?o.view:HDEF.view; $('#view').value=st.view; // vue exacte du lien : défauts si absents
+      if(o.q){st.q=o.q;$('#q').value=o.q;}
+      fillSelects();
+      [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([sel,k])=>{
+        const v=o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
+      st.sort=COL[o.sort]?o.sort:HDEF.sort; st.dir=o.dir||HDEF.dir;
+      renderTable(); $('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
+    } else if(TABS.includes(t)){
+      if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>BYID[id]);if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
+      st.nav=t; switchTab(t);
+    }
+    if(o.fiche&&BYID[o.fiche]) openDetail(o.fiche, DTABS.some(([k])=>k===o.dtab)?o.dtab:undefined);
+    else closeDetail();
+  } finally { HASH_LOCK=false; }
+  writeHash();
+}
+async function copyLink(){
+  writeHash();
+  try{await navigator.clipboard.writeText(location.href);cmpTray('Lien de cette vue copié.');}
+  catch(e){prompt('Copiez ce lien :',location.href);}
+}
+
 /* ============ ma liste (watchlist, gardée dans le navigateur) ============ */
 /*WATCH>*/
 // Stockage : [{id, d: date d'ajout AAAA-MM-JJ, px: cours à l'ajout (devise de cotation)}] ; tolère l'ancien format [id, …]
@@ -1854,6 +1932,7 @@ function toggleCmp(id){
 function syncCmp(){
   document.querySelectorAll('.cmpb[data-cmp],.cmpbtn[data-cmp]').forEach(b=>{const c=BYID[b.dataset.cmp];if(c)b.outerHTML=cmpBtn(c,b.classList.contains('cmpbtn'));});
   buildSide(); cmpTray(); if(st.tab==='compare') renderCompare();
+  writeHash();
 }
 function cmpTray(msg){
   const t=$('#cmpTray'); if(!t) return;
@@ -1996,7 +2075,7 @@ function init(){
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
     const rg=e.target.closest('[data-cmprange]'); if(rg){st.cmpRange=+rg.dataset.cmprange;const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(CMP.map(id=>BYID[id]));return;}
     const o=e.target.closest('[data-open]'); if(o){e.preventDefault();openDetail(o.dataset.open);if(o.closest('#gres')){$('#gq').value='';$('#gres').style.display='none';}return;}
-    const d=e.target.closest('[data-dtab]'); if(d&&window._dc){e.preventDefault();st.dtab=d.dataset.dtab;renderDTab(window._dc);return;}
+    const d=e.target.closest('[data-dtab]'); if(d&&window._dc){e.preventDefault();st.dtab=d.dataset.dtab;renderDTab(window._dc);writeHash();return;}
     if(!e.target.closest('.gsearch')) $('#gres').style.display='none';
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
@@ -2007,6 +2086,10 @@ function init(){
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
+  $('#shareBtn').onclick=copyLink;
+  const h0=decodeState(location.hash); HASH_LOCK=false;
+  if(Object.keys(h0).length) applyState(h0);
+  addEventListener('hashchange',()=>applyState(decodeState(location.hash)));
 }
 init();
 </script>

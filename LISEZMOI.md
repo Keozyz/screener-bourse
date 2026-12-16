@@ -58,6 +58,9 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
   `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
   l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
 - `site_build.py`   : découpage des données et page du mode site
+- Adresse partageable : l'adresse de la page (partie après #) suit la vue affichée (page, indice,
+  sélection, thème, filtres, vue, tri, fiche ouverte, sociétés comparées) ; « Copier le lien » dans
+  Paramètres. Encodage testé par `tests/test_hash_js.py`.
 - Comparateur (menu Outils) : 2 à 4 sociétés côte à côte (piliers, multiples, croissance, marges, bilan,
   performance en base 100). Ajout par « + » dans les listes ou « ⇄ Comparer » dans une fiche ; sélection
   gardée dans le navigateur. Fonctions de calcul testées par `tests/test_compare_js.py`.
