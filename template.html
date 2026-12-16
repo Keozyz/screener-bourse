@@ -205,6 +205,75 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .glo .card p{margin:4px 0;font-size:12.6px;color:var(--text-2)}
 .glo .card .f{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--surface-2);padding:3px 6px;border-radius:4px;display:inline-block}
 @media (max-width:860px){.dgrid{grid-template-columns:1fr}.mini{grid-template-columns:1fr 1fr}.ind{grid-template-columns:1fr 70px}.ind .x{grid-column:1/-1}.glo{grid-template-columns:1fr}}
+#fBtn{display:none}
+/* ============ téléphone ============ */
+@media (max-width:700px){
+  html,body{overflow-x:hidden}
+  body{font-size:13px}
+  .topbar{position:static}
+  .topbar .in{padding:8px 12px;gap:8px 10px}
+  .brand{font-size:13px;width:100%}
+  .brand i{margin-right:26px}
+  .seg button{padding:5px 9px;font-size:12px}
+  .topbar .meta{order:9;width:100%;font-size:11px}
+  .topbar .sp{display:none}
+  .tbtn{padding:5px 9px;font-size:12px}
+  .nav{position:sticky;top:0;z-index:14;background:var(--bg);padding:0 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{white-space:nowrap;padding:11px 10px;flex:none}
+  .wrap{padding:10px 10px 40px}
+  .mkt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:0 -10px 12px;padding:0 10px 4px;scrollbar-width:none}
+  .mkt::-webkit-scrollbar{display:none}
+  .mkt .tile{flex:0 0 72%;scroll-snap-align:start;padding:9px 12px}
+  .tile .v{font-size:18px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -10px 10px;padding:0 10px 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;white-space:nowrap}
+  .bar{gap:6px}
+  .bar input[type=search]{flex:1 1 auto;width:auto;min-width:0;font-size:16px}
+  #fBtn{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:600}
+  #fBtn.on{border-color:var(--accent);color:var(--accent)}
+  #tab-list .bar>select,#tab-list .bar>.lbl{display:none}
+  #tab-list .bar.open>select{display:block;flex:1 1 calc(50% - 6px);min-width:0;font-size:14px}
+  #tab-list .bar.open>.lbl{display:block;width:100%;margin-top:4px}
+  .count{width:100%;margin-left:0;font-size:12px}
+  .activetheme{flex-wrap:wrap;font-size:12.5px}
+  .tablebox{max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);margin:0 -10px;border-radius:0;border-left:0;border-right:0}
+  th{padding:8px 7px;font-size:10.5px}
+  td{padding:7px 7px}
+  .nm{max-width:118px}
+  .note{min-width:200px}
+  .legendbar{font-size:11px}
+  .tgrid,.secgrid{grid-template-columns:1fr}
+  .prow{grid-template-columns:96px 1fr 28px}
+  #treemap{height:70vh;min-height:420px}
+  .legend .ramp{width:110px}
+  #drawer{width:100vw;box-shadow:none}
+  .dhead{padding:10px 12px;gap:10px}
+  .dhead .t{font-size:16px;line-height:1.25}
+  .dhead .t span{display:block;font-size:13px}
+  .dbody{padding:10px 10px 40px}
+  .dgrid{gap:10px;grid-template-columns:minmax(0,1fr)}
+  .dgrid>*{min-width:0}
+  .card div[style*="grid-template-columns"]:not(.kv){grid-template-columns:minmax(0,1fr) !important;gap:12px !important}
+  .card svg{max-width:100%;height:auto}
+  .card{padding:11px 12px}
+  .card h4{flex-wrap:wrap}
+  .card h4 .r{margin-left:0;width:100%}
+  .kv{font-size:12.5px;gap:3px 8px}
+  .kv .m{min-width:0;font-size:10.5px}
+  .card.full .kv[style]{grid-template-columns:1fr auto !important}
+  .card.full .kv[style] .m{text-align:left;margin-top:-2px;padding-bottom:4px}
+  .card.full .kv[style] .m:nth-child(4n){text-align:right}
+  .card.full>div[style*="grid-template-columns:minmax"]{grid-template-columns:1fr !important;gap:14px !important}
+  .checks{grid-template-columns:1fr}
+  .mini{gap:8px}
+  .ind{grid-template-columns:1fr 64px}
+  .tvframe{height:420px}
+  .live{margin-left:0}
+  #tip{max-width:calc(100vw - 20px)}
+  .glo .card p{font-size:12.3px}
+}
 </style>
 </head>
 <body>
@@ -231,6 +300,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
     <div class="chips" id="presets"></div>
     <div class="bar">
       <input type="search" id="q" placeholder="Rechercher un ticker, une société, une industrie…">
+      <button id="fBtn" type="button">Filtres</button>
       <select id="fTheme"><option value="">Tous les thèmes</option></select>
       <select id="fSector"><option value="">Tous les secteurs</option></select>
       <select id="fCountry"><option value="">Tous les pays</option></select>
@@ -777,7 +847,7 @@ function drawChart(c){
   // grilles prix
   {const tk=ticks(plo,phi,5),stp=tk.length>1?tk[1]-tk[0]:1,dd=stp>=1?0:stp>=.1?1:2;tk.forEach(v=>{const y=Y(v,P.price,plo,phi);g+=`<line x1="${L}" x2="${L+PW}" y1="${y}" y2="${y}" stroke="${grid}"/><text x="${L+PW+6}" y="${y+3.5}">${v.toLocaleString('fr-FR',{minimumFractionDigits:dd,maximumFractionDigits:dd})}</text>`})}
   // mois
-  let lastM=-1,lastX=-99;for(let i=i0;i<N;i++){const d=dOf(ch,i);if(d.getMonth()!==lastM){lastM=d.getMonth();const x=X(i);if(i>i0&&x-lastX>34){g+=`<line x1="${x}" x2="${x}" y1="${P.price[0]}" y2="${P.macd[0]+P.macd[1]}" stroke="${grid}" stroke-dasharray="2 3"/><text x="${x+3}" y="${H-6}">${MOIS[lastM]}${lastM===0?' '+d.getFullYear():''}</text>`;lastX=x}}}
+  let lastM=-1,lastX=-99,gap=34;for(let i=i0;i<N;i++){const d=dOf(ch,i);if(d.getMonth()!==lastM){lastM=d.getMonth();const x=X(i);if(i>i0&&x-lastX>gap){gap=lastM===0?64:34;g+=`<line x1="${x}" x2="${x}" y1="${P.price[0]}" y2="${P.macd[0]+P.macd[1]}" stroke="${grid}" stroke-dasharray="2 3"/><text x="${x+3}" y="${H-6}">${MOIS[lastM]}${lastM===0?' '+d.getFullYear():''}</text>`;lastX=x}}}
   if(CH.bb){let up='',lo='';for(let i=i0;i<N;i++){if(nul(ch.bu[i])||nul(ch.bl[i]))continue;up+=(up?'L':'M')+X(i).toFixed(1)+','+Y(ch.bu[i],P.price,plo,phi).toFixed(1)}
     for(let i=N-1;i>=i0;i--){if(nul(ch.bl[i]))continue;lo+='L'+X(i).toFixed(1)+','+Y(ch.bl[i],P.price,plo,phi).toFixed(1)}
     g+=`<path d="${up}${lo}Z" fill="var(--text-3)" opacity=".13"/>`;}
@@ -811,12 +881,13 @@ function drawChart(c){
   g+=`<rect id="chHit" x="${L}" y="0" width="${PW}" height="${H}" fill="transparent" style="cursor:crosshair"/>`;
   box.innerHTML=`<svg width="${W}" height="${H}" style="display:block">${g}</svg>`;
   const hit=$('#chHit');
-  hit.onmousemove=e=>{const r=hit.getBoundingClientRect(),px=e.clientX-r.left+L;let bi=i0,bd=1e9;for(let i=i0;i<N;i++){const d=Math.abs(X(i)-px);if(d<bd){bd=d;bi=i}}
+  hit.style.touchAction='pan-y';
+  hit.onpointermove=e=>{const r=hit.getBoundingClientRect(),px=e.clientX-r.left+L;let bi=i0,bd=1e9;for(let i=i0;i<N;i++){const d=Math.abs(X(i)-px);if(d<bd){bd=d;bi=i}}
     const x=X(bi);$('#chX').setAttribute('x1',x);$('#chX').setAttribute('x2',x);$('#chX').setAttribute('visibility','visible');
     $('#chD').setAttribute('cx',x);$('#chD').setAttribute('cy',Y(ch.c[bi],P.price,plo,phi));$('#chD').setAttribute('visibility','visible');
     const d=dOf(ch,bi), row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:16px"><span class="mut">${l}</span><b>${v}</b></div>`;
     showTip(e,`<div class="h">${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div>${row('Cours',pxFmt(ch.c[bi],c))}${CH.s50?row('MM50',pxFmt(ch.s50[bi],c)):''}${CH.s200?row('MM200',pxFmt(ch.s200[bi],c)):''}${CH.bb?row('Bollinger',pxFmt(ch.bl[bi],c)+' – '+pxFmt(ch.bu[bi],c)):''}${row('Volume',nul(ch.v[bi])?'—':(ch.v[bi]*1000).toLocaleString('fr-FR'))}${row('RSI 14',n(ch.rsi[bi],0))}${row('MACD − signal',nul(ch.macd[bi])?'—':(ch.macd[bi]-ch.sig[bi]>=0?'<span class="pos">positif</span>':'<span class="neg">négatif</span>'))}`);};
-  hit.onmouseleave=()=>{hideTip();$('#chX').setAttribute('visibility','hidden');$('#chD').setAttribute('visibility','hidden')};
+  hit.onpointerleave=e=>{if(e.pointerType==='touch')return;hideTip();$('#chX').setAttribute('visibility','hidden');$('#chD').setAttribute('visibility','hidden')};
   $('#chartHelp').innerHTML=`Un point toutes les deux séances, calculé sur les cours de clôture ajustés. Les courbes sont recalculées à chaque collecte hebdomadaire. <b>MM50 / MM200</b> : moyennes mobiles 50 et 200 jours ${qi('dist_sma200')} · <b>RSI</b> : zone 30-70 grisée ${qi('rsi')} · <b>MACD</b> : ligne bleue = MACD, orange = signal, barres = écart ${qi('macd')}.`;
 }
 function wireChart(c){
@@ -1003,6 +1074,7 @@ function init(){
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
   $('#csvBtn').onclick=exportCSV;
+  $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
   $('#themeBtn').onclick=()=>{const r=document.documentElement;const dark=getComputedStyle(r).colorScheme==='dark';r.dataset.theme=dark?'light':'dark';localStorage.setItem('theme',r.dataset.theme);if(st.tab==='map')renderMap()};
   const saved=localStorage.getItem('theme'); if(saved) document.documentElement.dataset.theme=saved;
   document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
