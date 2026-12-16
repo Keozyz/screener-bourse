@@ -48,6 +48,9 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
                       `python news.py` (flux) · `python news.py --stocks` (par société)
 - `segments.py`     : chiffre d'affaires par produit, division et zone (sociétés américaines, rapports 10-K/10-Q
                       de la SEC) — onglet « Activités & ventes » de la fiche. Cache data/cache/seg/
+- `esef.py`         : même ventilation pour les sociétés européennes, lue dans les tableaux de la note
+                      sectorielle de leur rapport annuel ESEF (filings.xbrl.org, ISIN -> LEI via GLEIF).
+                      Seuls les tableaux qui se somment au CA publié sont retenus. Cache data/cache/esef/
 - `plan_run.py`     : choisit sur GitHub le type de mise à jour (actualités / cours du jour / complète)
 - `update_data.py --quick` : cours, signaux et notes du jour sans retélécharger les états financiers
 - `template.html`   : modèle du tableau de bord

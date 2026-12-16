@@ -1457,16 +1457,17 @@ function bizKpis(c){
 function bizTab(c){
   if(!c.seg) return `<div class="card"><h4>Activités &amp; ventes</h4><p class="mut" style="margin:0">${c.index==='SP500'?
     "Cette société ne publie pas de ventilation exploitable de son chiffre d'affaires dans ses rapports à la SEC (cas fréquent des banques, assureurs et sociétés mono-activité).":
-    "La ventilation par produit et par division est disponible pour les sociétés américaines (rapports officiels déposés à la SEC). Les groupes européens ne publient leur information sectorielle que sous forme de texte dans leur rapport annuel, sans données structurées exploitables automatiquement."}</p>
+    "Ventilation non disponible pour cette société : son rapport annuel au format européen (ESEF) n'est pas référencé, ou ses tableaux sectoriels n'ont pas pu être lus de façon fiable (la somme des lignes doit retomber exactement sur le chiffre d'affaires publié). Les sociétés suisses et britanniques, hors du dispositif ESEF, sont rarement couvertes."}</p>
     <p class="mut" style="margin:10px 0 0">Voir l'onglet <a class="lnk" data-dtab="growth">Croissance &amp; rentabilité</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>`;
   const S=c.seg;
-  return `<div class="gtitle">Activités &amp; ventes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· d'après ${S.A_date?'le rapport annuel 10-K':''}${S.A_date&&S.Q_date?' et ':''}${S.Q_date?'le dernier rapport trimestriel 10-Q':''} déposés à la SEC</span></div>
+  const srcTxt=S.src==='esef'?`d'après le rapport financier annuel ${S.A_date.slice(0,4)} (format européen ESEF)${S.cur&&S.cur!=='USD'?`, publié en ${S.cur}`:''}`:`d'après ${S.A_date?'le rapport annuel 10-K':''}${S.A_date&&S.Q_date?' et ':''}${S.Q_date?'le dernier rapport trimestriel 10-Q':''} déposés à la SEC`;
+  return `<div class="gtitle">Activités &amp; ventes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${srcTxt}</span></div>
     ${bizKpis(c)}
     <div class="dgrid" style="margin-top:12px">
     ${bizCard(c,'products','Chiffre d\'affaires par produit et service',"Ventilation publiée par la société. « Croiss. annuelle » : dernier exercice comparé au précédent. « Dernier trim. » : dernier trimestre publié comparé au même trimestre de l'année précédente.")}
     ${bizCard(c,'segments','Chiffre d\'affaires par division',"Divisions (« segments ») telles que la direction les pilote. La marge opérationnelle est le résultat opérationnel de la division rapporté à son chiffre d'affaires, avant frais centraux non répartis.")}
     ${bizCard(c,'geo','Chiffre d\'affaires par zone géographique',"Selon la localisation des clients, telle que publiée. Certaines sociétés ne détaillent que les principaux pays.")}
-    </div><div class="help">Montants en ${st.ccy==='EUR'?'euros (convertis au cours du jour)':'dollars'}. Les sous-totaux en double sont retirés automatiquement ; « ventilation partielle » signale que la somme des lignes ne reconstitue pas exactement le total publié.</div>`;
+    </div><div class="help">${S.src==='esef'?"Tableaux lus automatiquement dans la note « information sectorielle » du rapport annuel : seuls ceux dont la somme retombe sur le chiffre d'affaires consolidé publié sont retenus. Les libellés sont ceux du rapport. ":''}Montants en ${st.ccy==='EUR'?'euros':'dollars'}${S.cur&&S.cur!==(st.ccy==='EUR'?'EUR':'USD')?' (convertis au cours du jour)':''}. Les sous-totaux en double sont retirés automatiquement ; « ventilation partielle » signale que la somme des lignes ne reconstitue pas exactement le total publié.</div>`;
 }
 
 /* ============ fiche société : onglets ============ */
