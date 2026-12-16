@@ -44,6 +44,7 @@ HIST_DIR = os.path.join(DATA_DIR, "history")
 CACHE_DIR = os.path.join(DATA_DIR, "cache")
 FIN_DIR = os.path.join(CACHE_DIR, "fin")
 Q_DIR = os.path.join(CACHE_DIR, "quarterly")
+A_DIR = os.path.join(CACHE_DIR, "annual")
 TEMPLATE = os.path.join(ROOT, "template.html")
 OUTPUT_HTML = os.path.join(ROOT, "screener.html")
 MAIN_JSON = os.path.join(DATA_DIR, "screener.json")
@@ -725,7 +726,7 @@ def main():
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
     args = ap.parse_args()
-    for d in (HIST_DIR, FIN_DIR, Q_DIR):
+    for d in (HIST_DIR, FIN_DIR, Q_DIR, A_DIR):
         os.makedirs(d, exist_ok=True)
     if args.html_only:
         build_html(load_json(MAIN_JSON, {}))
@@ -774,6 +775,13 @@ def main():
             quarters[s] = res
             if k % 100 == 0:
                 log(f"  {k}/{len(syms)}")
+
+    no_q = [s for s in syms if not SK.has_quarters(quarters.get(s))]
+    log(f"Comptes annuels pour {len(no_q)} sociétés sans comptes trimestriels…")
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        for s, res in zip(no_q, ex.map(lambda x: SK.fetch_annual(x, A_DIR), no_q)):
+            if res:
+                quarters[s] = res
 
     currencies = set()
     for i in infos.values():

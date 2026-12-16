@@ -243,7 +243,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
       <select id="view"></select>
       <span class="count" id="count"></span>
     </div>
-    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Tous les secteurs » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent.</span></div>
+    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Tous les secteurs » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent. Pour les sociétés qui ne publient que tous les six mois, ils portent sur les comptes annuels (mention « annuel »).</span></div>
     <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
     <div class="legendbar">
       <span class="grade gA" style="width:17px;height:17px;font-size:10px">A</span>≥ 75
@@ -471,14 +471,17 @@ const SKSHORT={roe_t:"ROE 12m",roa_t:"ROA 12m",eff:"Coef. exploit.",nii_g:"Marge
   capex_da:"Capex/amort.",nd_ebitda:"DN/EBITDA",reinv:"Réinvest.",payout_fcf:"Retour/FCF",int_cov:"Couv. int.",div_ocf:"Div./CFO",ffo_m:"Mg FFO",p_ffo:"P/FFO",div_ffo:"Div./FFO",ltv:"LTV"};
 const skFmt=(id,v)=>{const f=(SKD[id]||{}).fmt;if(nul(v))return D;
   if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${(v*100).toFixed(1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${v.toFixed(0)} j`;if(f==='y')return v>=10?'> 10 ans':`${v.toFixed(1)} ans`;return n(v,2);};
-const skDelta=(id,v,p)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
-  return `<span class="delta ${good===null?'mut':good?'pos':'neg'}" title="Trimestre précédent : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
+const isAnn=c=>c&&c.sk_freq==='A';
+const prevLbl=c=>isAnn(c)?'Exercice précédent':'Trimestre précédent';
+const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
+  return `<span class="delta ${good===null?'mut':good?'pos':'neg'}" title="${prevLbl(c)} : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
 Object.entries(SKD).forEach(([id,k])=>{
-  G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (trimestre précédent : ${plain(skFmt(id,p))})`}`}};
-  COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'])}`};
+  G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (${prevLbl(c).toLowerCase()} : ${plain(skFmt(id,p))})${isAnn(c)?' — calculé sur les comptes annuels':''}`}`}};
+  COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'],c)}`};
 });
 const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('fr-FR',{month:'short',year:'numeric'});};
-COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
+const annTag=c=>isAnn(c)?' <span class="tag" title="Pas de comptes trimestriels publiés (société qui publie tous les six mois) : KPI calculés sur les comptes annuels">annuel</span>':'';
+COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
 COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
 COL.next_earnings={t:"Prochains rés.",cls:"l",v:c=>c.next_earnings,h:c=>c.next_earnings?`<span class="mut">${esc(c.next_earnings)}</span>`:D};
 VIEWS.sector=["KPI sectoriels",null];
@@ -705,29 +708,29 @@ const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=10
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
-  if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels indisponibles pour ce titre.</div></div>`;
+  if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div></div>`;
   const md=GRPMED[c.index+'|'+c.sk_group]||{};
   const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
     let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
-    return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p)}</span><span class="m">${nul(p)?'':'trim. préc. '+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
-  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">Dernier bilan : <b>${qDate(c.sk_last_q)}</b>${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span></h4>
+    return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p,c)}</span><span class="m">${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
+  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span></h4>
     <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
       <div class="kv" style="grid-template-columns:1fr auto auto auto">${rows}</div>
       <div>${qBars(c)}</div>
     </div>
-    <div class="help">KPI calculés sur les comptes trimestriels publiés (4 derniers trimestres glissants, ou trimestre comparé au même trimestre de l'an dernier). Ils sont recalculés automatiquement dès qu'une société publie un nouveau bilan. ▲▼ : évolution par rapport au trimestre précédent (vert = amélioration). « Pairs » : médiane des sociétés du même modèle dans l'indice.</div></div>`;
+    <div class="help">${isAnn(c)?`<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels (publication semestrielle, fréquente en Europe). Les KPI portent donc sur le dernier exercice complet, et les croissances comparent cet exercice au précédent. ▲▼ : évolution par rapport à l'exercice précédent (vert = amélioration). Ils sont recalculés dès la publication du rapport annuel suivant. « Pairs » : médiane des sociétés du même modèle dans l'indice.`:`KPI calculés sur les comptes trimestriels publiés (4 derniers trimestres glissants, ou trimestre comparé au même trimestre de l'an dernier). Ils sont recalculés automatiquement dès qu'une société publie un nouveau bilan. ▲▼ : évolution par rapport au trimestre précédent (vert = amélioration). « Pairs » : médiane des sociétés du même modèle dans l'indice.`}</div></div>`;
 }
 function qBars(c){
-  const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';
+  const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';const A=isAnn(c),lb=d=>A?d.slice(0,4):qDate(d);
   const N=q.rev.length,W=360,H=150,top=18,bh=H-top-30,mx=Math.max(...q.rev.filter(x=>!nul(x)).map(Math.abs),1),bw=W/N-8;
   const om=q.opm.filter(x=>!nul(x)),olo=Math.min(0,...om),ohi=Math.max(...om,0.01);
-  let g=`<text x="0" y="11" font-size="10.5" font-weight="700" fill="var(--text-2)">CA PAR TRIMESTRE</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#e8930c" font-weight="700">— marge opérationnelle</text>`, pts=[];
-  q.rev.forEach((v,i)=>{const X=i*(W/N)+4;if(!nul(v)){const h=Math.abs(v)/mx*bh;g+=`<rect x="${X}" y="${top+bh-h}" width="${bw}" height="${h}" rx="3" fill="${i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${qDate(q.dates[i])} : CA ${plain(money(v))}, bénéfice ${plain(money(q.ni[i]))}, marge op. ${plain(pct(q.opm[i]))}</title></rect>`}
-    g+=`<text x="${X+bw/2}" y="${H-14}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${qDate(q.dates[i]).replace(' ',' ')}</text>`;
+  let g=`<text x="0" y="11" font-size="10.5" font-weight="700" fill="var(--text-2)">CA PAR ${A?'EXERCICE':'TRIMESTRE'}</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#e8930c" font-weight="700">— marge opérationnelle</text>`, pts=[];
+  q.rev.forEach((v,i)=>{const X=i*(W/N)+4;if(!nul(v)){const h=Math.abs(v)/mx*bh;g+=`<rect x="${X}" y="${top+bh-h}" width="${bw}" height="${h}" rx="3" fill="${i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${A?'Exercice '+lb(q.dates[i]):lb(q.dates[i])} : CA ${plain(money(v))}, bénéfice ${plain(money(q.ni[i]))}, marge op. ${plain(pct(q.opm[i]))}</title></rect>`}
+    g+=`<text x="${X+bw/2}" y="${H-14}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${lb(q.dates[i]).replace(' ',' ')}</text>`;
     if(!nul(q.opm[i]))pts.push([X+bw/2,top+bh-(q.opm[i]-olo)/((ohi-olo)||1)*bh*.9]);});
   if(pts.length>1) g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#e8930c" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e8930c" stroke="var(--surface)" stroke-width="1.5"/>`).join('');
-  const last=N-1,yoy=N>4&&q.rev[last-4]?q.rev[last]/q.rev[last-4]-1:null;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="help" style="margin-top:2px">Dernier trimestre : CA <b>${plain(money(q.rev[last]))}</b>${nul(yoy)?'':` (${plain(pct(yoy,1,true))} sur un an)`}, marge op. <b>${plain(pct(q.opm[last]))}</b>. Survolez une barre pour le détail.</div>`;
+  const last=N-1,L=A?1:4,yoy=N>L&&q.rev[last-L]?q.rev[last]/q.rev[last-L]-1:null;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="help" style="margin-top:2px">${A?'Dernier exercice':'Dernier trimestre'} : CA <b>${plain(money(q.rev[last]))}</b>${nul(yoy)?'':` (${plain(pct(yoy,1,true))} sur un an)`}, marge op. <b>${plain(pct(q.opm[last]))}</b>. Survolez une barre pour le détail.</div>`;
 }
 function chartCard(c){
   if(!c.chart) return `<div class="card full"><h4>Graphique</h4><div class="mut">Historique de cours indisponible pour ce titre.</div></div>`;
@@ -946,7 +949,7 @@ function renderMethod(){
   for(const [t,keys] of groups){
     h+=`<div class="tcat">${t}</div><div class="glo">${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<div class="card"><h4>${g.n}</h4><p>${g.d}</p>${g.f?`<span class="f">${g.f}</span>`:''}<p><b>Lecture :</b> ${g.r||''}</p></div>`}).join('')}</div>`;
   }
-  h+=`<div class="tcat">KPI sectoriels (recalculés à chaque bilan trimestriel)</div><div class="glo">${Object.values(SKG).map(g=>`<div class="card"><h4>${esc(g.name)}</h4>${g.kpis.map(id=>{const k=SKD[id]||{};return `<p><b>${esc(k.n)}</b> : ${esc(k.d)} <span class="f">${esc(k.f)}</span><br><span class="mut">${esc(k.r)}</span></p>`}).join('')}</div>`).join('')}</div>`;
+  h+=`<div class="tcat">KPI sectoriels (recalculés à chaque bilan trimestriel ; sur les comptes annuels pour les sociétés à publication semestrielle)</div><div class="glo">${Object.values(SKG).map(g=>`<div class="card"><h4>${esc(g.name)}</h4>${g.kpis.map(id=>{const k=SKD[id]||{};return `<p><b>${esc(k.n)}</b> : ${esc(k.d)} <span class="f">${esc(k.f)}</span><br><span class="mut">${esc(k.r)}</span></p>`}).join('')}</div>`).join('')}</div>`;
   $('#method').innerHTML=h;
 }
 

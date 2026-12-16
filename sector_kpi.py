@@ -1,4 +1,5 @@
-"""KPI spécifiques à chaque secteur, calculés sur les comptes trimestriels.
+"""KPI spécifiques à chaque secteur, calculés sur les comptes trimestriels
+(ou annuels pour les sociétés qui ne publient pas de comptes trimestriels).
 
 Les comptes trimestriels sont mis en cache et ne sont retéléchargés que lorsqu'une
 société publie un nouveau bilan (champ `mostRecentQuarter` de Yahoo plus récent que
@@ -223,11 +224,56 @@ def fetch_quarterly(sym, mrq, cache_dir):
     return c
 
 
+A_TTL_DAYS = 30        # comptes annuels : publiés une fois par an, vérifiés chaque mois
+A_EMPTY_RETRY_DAYS = 7
+
+
+def fetch_annual(sym, cache_dir):
+    """Comptes annuels bruts : solution de repli pour les sociétés sans comptes trimestriels
+    (sociétés européennes qui ne publient que tous les six mois, ex. LVMH)."""
+    path = os.path.join(cache_dir, sym.replace("/", "_") + ".json")
+    try:
+        with open(path) as fh:
+            c = json.load(fh)
+    except Exception:
+        c = None
+    now = time.time()
+    if c and now - c.get("_ts", 0) < (A_TTL_DAYS if c.get("dates") else A_EMPTY_RETRY_DAYS) * 86400:
+        return c if c.get("dates") else None
+    for k in range(3):
+        try:
+            t = yf.Ticker(sym)
+            inc, bs, cf = t.income_stmt, t.balance_sheet, t.cashflow
+            if inc is not None and not inc.empty:
+                i, d_i = _extract(inc, INC, n=5)
+                b, d_b = _extract(bs, BS, n=5)
+                f, d_f = _extract(cf, CF, n=5)
+                d = {"_ts": now, "freq": "A", "dates": d_i, "dates_bs": d_b, "dates_cf": d_f, "inc": i, "bs": b, "cf": f}
+                with open(path, "w") as fh:
+                    json.dump(d, fh)
+                return d
+            break
+        except Exception:
+            time.sleep(2 * (k + 1))
+    if c and c.get("dates"):
+        return c
+    with open(path, "w") as fh:
+        json.dump({"_ts": now, "freq": "A", "dates": []}, fh)
+    return None
+
+
+def has_quarters(raw):
+    return bool(raw and raw.get("dates") and raw.get("inc", {}).get("rev"))
+
+
 # --------------------------------------------------------------------- calcul
 def compute(raw, sector, industry, mcap_fc):
-    """mcap_fc : capitalisation dans la devise des comptes."""
+    """mcap_fc : capitalisation dans la devise des comptes.
+    raw["freq"] == "A" : comptes annuels (1 période = 12 mois) ; sinon trimestriels (4 périodes)."""
     if not raw or not raw.get("dates"):
         return {}
+    annual = raw.get("freq") == "A"
+    P = 1 if annual else 4   # nombre de périodes dans 12 mois
     grp = group_of(sector, industry)
     dates = raw["dates"]
     # aligne bilan et flux sur les dates du compte de résultat
@@ -239,9 +285,9 @@ def compute(raw, sector, industry, mcap_fc):
     S.update({k: series("cf", k) for k in CF})
     nq = len(dates)
 
-    def F(k, i=0):  # flux sur 4 trimestres finissant au trimestre i
-        v = S[k][i:i + 4]
-        if len(v) < 4 or any(x is None for x in v):
+    def F(k, i=0):  # flux sur 12 mois finissant à la période i
+        v = S[k][i:i + P]
+        if len(v) < P or any(x is None for x in v):
             return None
         return sum(v)
 
@@ -267,14 +313,14 @@ def compute(raw, sector, industry, mcap_fc):
     def kpi(k, i):
         rev = F("rev", i)
         if k == "roe_t":
-            e0, e1 = B("eq", i), B("eq", min(i + 3, nq - 1))
+            e0, e1 = B("eq", i), B("eq", min(i + max(P - 1, 1), nq - 1))
             eq = (e0 + e1) / 2 if e0 is not None and e1 is not None else e0
             return div(F("ni", i), eq) if eq and eq > 0 else None
         if k == "roa_t": return div(F("ni", i), B("assets", i))
         if k == "eff":
             pre, prov = F("pretax", i), F("prov", i)
             return div(rev - pre - (prov or 0), rev) if rev and pre is not None else None
-        if k == "nii_g": return yoy(Q("nii", i), Q("nii", i + 4))
+        if k == "nii_g": return yoy(Q("nii", i), Q("nii", i + P))
         if k == "prov": return div(A("prov", i), rev)
         if k == "eq_assets": return div(B("eq", i), B("assets", i))
         if k == "p_tbv":
@@ -283,11 +329,11 @@ def compute(raw, sector, industry, mcap_fc):
         if k == "cost_rev":
             pre = F("pretax", i)
             return div(rev - pre, rev) if rev and pre is not None else None
-        if k == "bv_g": return yoy(B("eq", i), B("eq", i + 4))
+        if k == "bv_g": return yoy(B("eq", i), B("eq", i + P))
         if k == "p_b_t":
             e = B("eq", i)
             return div(mcap_fc, e) if i == 0 and e and e > 0 else None
-        if k == "rev_g": return yoy(Q("rev", i), Q("rev", i + 4))
+        if k == "rev_g": return yoy(Q("rev", i), Q("rev", i + P))
         if k == "opm_t": return div(F("opinc", i), rev)
         if k == "gm_t":
             gp = F("gp", i)
@@ -295,7 +341,7 @@ def compute(raw, sector, industry, mcap_fc):
                 gp = rev - F("cogs", i)
             return div(gp, rev)
         if k == "gm_d":
-            a, b = div(Q("gp", i), Q("rev", i)), div(Q("gp", i + 4), Q("rev", i + 4))
+            a, b = div(Q("gp", i), Q("rev", i)), div(Q("gp", i + P), Q("rev", i + P))
             return a - b if a is not None and b is not None else None
         if k == "fcfm_t":
             fcf = F("fcf", i)
@@ -308,7 +354,7 @@ def compute(raw, sector, industry, mcap_fc):
             return g + m if g is not None and m is not None else None
         if k == "rd": return div(F("rd", i), rev)
         if k == "sbc": return div(F("sbc", i), rev)
-        if k == "defrev_g": return yoy(B("defrev", i), B("defrev", i + 4))
+        if k == "defrev_g": return yoy(B("defrev", i), B("defrev", i + P))
         if k == "sga": return div(F("sga", i), rev)
         if k == "runway":
             fcf = F("fcf", i)
@@ -356,7 +402,7 @@ def compute(raw, sector, industry, mcap_fc):
         if k == "ltv": return div(B("debt", i), B("assets", i))
         return None
 
-    out = {"sk_group": grp, "sk_last_q": dates[0], "sk_nq": nq}
+    out = {"sk_group": grp, "sk_last_q": dates[0], "sk_nq": nq, "sk_freq": "A" if annual else "Q"}
     if grp:
         for k in GROUPS[grp][1]:
             for i, suf in ((0, ""), (1, "_p")):
@@ -369,5 +415,8 @@ def compute(raw, sector, industry, mcap_fc):
     n = min(nq, 8)
     rev = S["rev"][:n][::-1]
     opm = [div(o, r) if r else None for o, r in zip(S["opinc"][:n][::-1], rev)]
-    out["qseries"] = {"dates": dates[:n][::-1], "rev": rev, "ni": S["ni"][:n][::-1], "opm": opm}
+    ds, ni = dates[:n][::-1], S["ni"][:n][::-1]
+    while rev and rev[0] is None:   # périodes les plus anciennes sans données (fréquent en annuel)
+        ds, rev, ni, opm = ds[1:], rev[1:], ni[1:], opm[1:]
+    out["qseries"] = {"dates": ds, "rev": rev, "ni": ni, "opm": opm}
     return out

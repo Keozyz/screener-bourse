@@ -15,7 +15,9 @@ recalculé à chaque collecte et lisible hors connexion, plus un bouton « Graph
 (TradingView, nécessite internet).
 KPI sectoriels : vue « KPI sectoriels » du screener (choisir un secteur) et section dédiée
 dans la fiche. Ils sont tirés des comptes trimestriels, retéléchargés automatiquement dès qu'une
-société publie un nouveau bilan (filtre « Nouveaux résultats publiés »).
+société publie un nouveau bilan (filtre « Nouveaux résultats publiés »). Pour les sociétés qui ne
+publient pas de comptes trimestriels (publication semestrielle, ex. LVMH), ils sont calculés sur les
+comptes annuels et marqués « annuel ».
 Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 
 ## Installation (une seule fois, pour la mise à jour des données)
