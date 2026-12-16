@@ -120,3 +120,14 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # GitHub met parfois quelques secondes à rendre visible le paquet envoyé :
+      # on attend puis on réessaie la publication.
+      - name: Pause avant une nouvelle tentative de publication
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
