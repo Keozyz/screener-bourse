@@ -247,6 +247,27 @@ body.sidecol #side{margin-left:-252px}
 .seg button.on{background:var(--accent-2);color:#fff}
 .wrap{max-width:1560px;width:100%;margin:0 auto;padding:18px 24px 60px}
 #sideOv{display:none}
+.setw{position:relative;margin-left:auto}
+.setbtn{display:flex;align-items:center;gap:7px;background:#ffffff14;border:1px solid #ffffff1f;color:var(--hdr-text);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.setbtn span{font-size:15px;line-height:1}
+.setbtn b{font-weight:600}
+.setbtn:hover,.setbtn[aria-expanded=true]{background:#ffffff26}
+#setp{display:none;position:absolute;right:0;top:calc(100% + 8px);width:300px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.3);padding:6px 14px 14px;z-index:50}
+#setp.open{display:block}
+#setp .sg{padding:12px 0 4px;border-bottom:1px solid var(--border)}
+#setp .sg:last-child{border-bottom:0}
+#setp .sl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px}
+#setp .sh{font-size:11.5px;color:var(--text-3);margin:6px 0 4px;line-height:1.4}
+.sopt{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}
+.sopt button{flex:1;background:none;border:0;color:var(--text-2);padding:7px 6px;border-radius:6px;cursor:pointer;font:inherit;font-size:12.8px;font-weight:550}
+.sopt button.on{background:var(--accent-2);color:#fff}
+.sdl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 11px;margin-bottom:6px;cursor:pointer;font:inherit;font-size:13px}
+.sdl:hover{border-color:var(--accent-2);background:var(--accent-soft)}
+.sdl span{display:flex;flex-direction:column}
+.sdl small{color:var(--text-3);font-size:11px}
+.snav .sec.idx{display:flex;align-items:center;gap:8px;color:#fff;font-size:11.5px;padding-top:18px}
+.snav .sec.idx .chgpill{font-size:10.5px;letter-spacing:0;padding:1px 6px}
+.snav .ssub .cat{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--hdr-mut);padding:8px 10px 3px}
 /* ============ accueil ============ */
 .hhead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 14px}
 .hhead h1{margin:0;font-size:24px;letter-spacing:-.01em}
@@ -355,14 +376,16 @@ body.sidecol #side{margin-left:-252px}
   html,body{overflow-x:hidden}
   body{font-size:13px}
   .topbar .in{padding:8px 10px;gap:8px}
-  .ptitle{display:none}
-  #segIdx{margin-left:auto}
+  .ptitle{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .setw{margin-left:0}
+  .setbtn b{display:none}
+  .setbtn{padding:6px 10px}
+  #setp{position:fixed;left:10px;right:10px;top:56px;width:auto}
   .topbar .sp{display:none}
   .gsearch{order:9;flex:1 1 100%}
   .gsearch input{font-size:16px}
   .seg button{padding:5px 8px;font-size:12px}
   .tbtn{padding:5px 8px;font-size:12px}
-  #csvBtn{display:none}
   .wrap{padding:10px 10px 40px}
   .hhead h1{font-size:20px}
   .icards{grid-template-columns:minmax(0,1fr)}
@@ -443,10 +466,15 @@ body.sidecol #side{margin-left:-252px}
   <span class="ptitle" id="ptitle">Accueil</span>
   <div class="gsearch"><input type="search" id="gq" placeholder="Rechercher une action (ticker ou nom)…" autocomplete="off"><div id="gres"></div></div>
   <span class="sp"></span>
-  <div class="seg" id="segIdx"><button data-v="SP500">S&amp;P 500</button><button data-v="STOXX600">STOXX 600</button><button data-v="ALL">Les deux</button></div>
-  <div class="seg" id="segCcy"><button data-v="USD">$</button><button data-v="EUR">€</button></div>
-  <button class="tbtn" id="themeBtn" title="Clair / sombre">◐</button>
-  <button class="tbtn" id="csvBtn" title="Exporter la liste affichée en CSV">CSV</button>
+  <div class="setw"><button class="setbtn" id="setBtn" title="Paramètres" aria-haspopup="true" aria-expanded="false"><span>⚙</span><b>Paramètres</b></button>
+    <div id="setp" role="dialog" aria-label="Paramètres">
+      <div class="sg"><div class="sl">Apparence</div><div class="sopt" id="optMode"><button data-v="auto">Auto</button><button data-v="light">☀ Clair</button><button data-v="dark">☾ Sombre</button></div></div>
+      <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div><div class="sh">Capitalisations, chiffres d'affaires, bénéfices… Les cours restent dans la devise de cotation.</div></div>
+      <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
+        <button class="sdl" data-csv="list">⇩ <span>La liste affichée<small id="csvListN"></small></span></button>
+        <button class="sdl" data-csv="SP500">⇩ <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
+        <button class="sdl" data-csv="STOXX600">⇩ <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button></div>
+    </div></div>
 </div></div>
 <div class="wrap">
   <section id="tab-home"></section>
@@ -519,7 +547,7 @@ const IDXSHORT = {SP500:"US",STOXX600:"EU"};
 const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
 
 /* ============ état ============ */
-const st = {idx:localStorage.getItem('idx')||'SP500', ccy:localStorage.getItem('ccy')||'USD', q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"home"};
+const st = {idx:['SP500','STOXX600'].includes(localStorage.getItem('idx'))?localStorage.getItem('idx'):'SP500', ccy:localStorage.getItem('ccy')||'USD', q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"home"};
 const U = () => st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
 
 /* ============ formats ============ */
@@ -774,7 +802,7 @@ function renderTable(){
   $('#activeTheme').classList.toggle('on',!!th);
   if(th) $('#activeTheme').innerHTML=`<b style="white-space:nowrap">Thème : ${esc(th.name)}</b><span class="mut">${esc(th.desc)}</span><button onclick="setTheme('')">✕ Retirer</button>`;
 }
-function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=listTitle();document.querySelectorAll('#snav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===st.nav));}renderTable();}
+function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();}renderTable();}
 
 /* ============ bandeau marché ============ */
 function renderMarket(){}
@@ -1175,25 +1203,38 @@ function renderNews(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:'⌂',news:'✦',map:'▦',sectors:'◫',themes:'◆',method:'?',all:'≡'};
+const GLOBAL_NAV=['home','news','method'];
+const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
+function markSide(){
+  const k=navKey();
+  document.querySelectorAll('#snav a[data-nav]').forEach(a=>{const on=a.dataset.nav===k;a.classList.toggle('on',on);if(on){const d=a.closest('details');if(d)d.open=true;}});
+}
 function buildSide(){
-  const cnt=f=>U().filter(f).length;
   const cats={};THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
   const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
-  const a=(key,label,ic,nb)=>`<a data-nav="${esc(key)}" class="${st.nav===key?'on':''}"><span class="ic">${ic||''}</span>${label}${nb!==undefined?`<span class="nb">${nb}</span>`:''}</a>`;
+  const catList=order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)));
+  const cur=navKey();
+  const a=(key,label,ic,nb)=>`<a data-nav="${esc(key)}" class="${cur===key?'on':''}"><span class="ic">${ic||''}</span>${label}${nb!==undefined?`<span class="nb">${nb}</span>`:''}</a>`;
   const today=NEWS.filter(it=>Date.now()/1000-it.ts<86400).length;
-  const open=k=>st.nav.startsWith(k)?'open':'';
-  let h=a('home','Accueil','⌂')+a('news','Actualités','✦',today||undefined)
-    +`<span class="sec">Marchés</span>`+a('map','Carte du marché','▦')+a('sectors','Secteurs','◫')
-    +`<span class="sec">Actions · ${esc(st.idx==='ALL'?'S&P 500 + STOXX 600':DATA.indices[st.idx])}</span>`+a('list:all','Toutes les actions','≡',U().length)
-    +`<details ${st.nav.startsWith('preset:')?'open':''}><summary><span class="ic">★</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a('preset:'+p.k,p.t,'',cnt(p.f))).join('')}</div></details>`;
-  for(const cat of order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)))){
-    const isOpen=cats[cat].some(t=>st.nav==='theme:'+t.id);
-    h+=`<details ${isOpen?'open':''}><summary><span class="ic">◆</span>${esc(cat)}</summary><div class="ssub">${cats[cat].map(t=>a('theme:'+t.id,esc(t.name),'',U().filter(c=>c.id in t.members).length)).join('')}</div></details>`;
+  let h=a('home','Accueil','⌂')+a('news','Actualités','✦',today||undefined);
+  for(const ix of ['SP500','STOXX600']){
+    const L=ALL.filter(c=>c.index===ix),m=(DATA.markets||{})[ix]||{},P=ix+'/';
+    const inPreset=cur.startsWith(P+'preset:'),inTheme=cur.startsWith(P+'theme:');
+    h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(m.chg_1d)}</span>`
+      +a(P+'list:all','Toutes les actions','≡',L.length)
+      +a(P+'map','Carte du marché','▦')+a(P+'sectors','Secteurs','◫')
+      +`<details ${inPreset?'open':''}><summary><span class="ic">★</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
+      +`<details ${inTheme?'open':''}><summary><span class="ic">◆</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
-  h+=a('themes','Tous les thèmes','◇')+`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire','?');
+  h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire','?')+`<a data-settings="1"><span class="ic">⚙</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
 function navTo(key){
+  if(key.includes('/')){
+    const [ix,rest]=key.split('/');
+    if(ix!==st.idx){st.idx=ix;localStorage.setItem('idx',ix);refreshAll();}
+    key=rest;
+  }
   if(key.startsWith('list:')) goList('all');
   else if(key.startsWith('preset:')) goList('preset',key.slice(7));
   else if(key.startsWith('theme:')) goList('theme',key.slice(6));
@@ -1426,13 +1467,13 @@ function renderMethod(){
 }
 
 /* ============ export ============ */
-function exportCSV(){
+function exportCSV(list,label){
   const keys=["id","name","index","country","sector","industry","score","s_valuation","s_growth","s_profitability","s_health","s_dividend","s_technical","signal","trend","mcap","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","rev_growth","rev_cagr3","eps_growth","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","net_debt_ebitda","interest_cov","piotroski","altman_z","div_yield","payout","shareholder_yield","shares_cagr3","beta","volatility","upside","rsi","dist_sma200","sma_cross","perf_1m","perf_ytd","perf_1y"];
   const extra=c=>[c.moat?c.moat.w:'',c.mstruct?c.mstruct.t:'',c.ai?c.ai.e:'',(c.themes||[]).map(t=>TBYID[t]?TBYID[t].name:t).join(' | ')];
   const q=v=>v==null?'':typeof v==='string'?`"${v.replace(/"/g,'""')}"`:v;
-  const rows=(window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).join(';'));
+  const rows=(list||window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).join(';'));
   const blob=new Blob(["﻿"+keys.concat(["moat","structure","ia","themes"]).join(';')+'\n'+rows.join('\n')],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`screener_${DATA.generated.slice(0,10)}.csv`;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`screener_${label||'liste'}_${DATA.generated.slice(0,10)}.csv`;a.click();
 }
 
 /* ============ navigation ============ */
@@ -1441,8 +1482,9 @@ const TTITLE={home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du m
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
-  $('#ptitle').textContent=t==='list'?listTitle():TTITLE[t]||'';
-  document.querySelectorAll('#snav a[data-nav]').forEach(a=>{const on=a.dataset.nav===st.nav;a.classList.toggle('on',on);if(on){const d=a.closest('details');if(d)d.open=true;}});
+  const ixt=GLOBAL_NAV.includes(t)?'':DATA.indices[st.idx]+' · ';
+  $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
+  markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
   if(t==='home') renderHome(); if(t==='news') renderNews();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors();
@@ -1457,9 +1499,8 @@ function fillSelects(){
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
 function refreshAll(){
-  document.querySelectorAll('#segIdx button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.idx));
-  document.querySelectorAll('#segCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
-  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=listTitle();
+  document.querySelectorAll('#optCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
+  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();
   if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
 }
 function init(){
@@ -1467,9 +1508,19 @@ function init(){
   $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${DATA.generated} · données financières du ${(DATA.fundamentals_date||DATA.generated)} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
   computeMedians(); computeGroupMedians();
-  $('#segIdx').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.idx=b.dataset.v;localStorage.setItem('idx',st.idx);refreshAll();};
-  $('#segCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;localStorage.setItem('ccy',st.ccy);refreshAll();};
-  $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=listTitle();document.querySelectorAll('#snav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===st.nav));renderTable();};
+  const setOpen=o=>{$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);if(o){document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
+  const markMode=()=>{const m=localStorage.getItem('theme')||'auto';document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
+  $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
+  $('#setp').onclick=e=>e.stopPropagation();
+  $('#snav').addEventListener('click',e=>{if(e.target.closest('[data-settings]')){e.stopPropagation();document.body.classList.remove('sideopen');setOpen(true);}});
+  document.addEventListener('click',()=>setOpen(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
+  $('#optCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;localStorage.setItem('ccy',st.ccy);refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
+  $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
+    if(m==='auto'){delete r.dataset.theme;localStorage.removeItem('theme');}else{r.dataset.theme=m;localStorage.setItem('theme',m);}
+    markMode();if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();};
+  $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>c.index===v),v);});
+  $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();renderTable();};
   $('#q').oninput=e=>{st.q=e.target.value;renderTable()};
   $('#fTheme').onchange=e=>setTheme(e.target.value);
   [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
@@ -1491,9 +1542,7 @@ function init(){
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
-  $('#csvBtn').onclick=exportCSV;
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
-  $('#themeBtn').onclick=()=>{const r=document.documentElement;const dark=getComputedStyle(r).colorScheme==='dark';r.dataset.theme=dark?'light':'dark';localStorage.setItem('theme',r.dataset.theme);if(st.tab==='map')renderMap()};
   const saved=localStorage.getItem('theme'); if(saved) document.documentElement.dataset.theme=saved;
   document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
