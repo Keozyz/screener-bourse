@@ -255,6 +255,15 @@ body.sidecol #side{margin-left:-252px}
 .setbtn span{font-size:15px;line-height:1}
 .setbtn b{font-weight:600}
 .setbtn:hover,.setbtn[aria-expanded=true]{background:#ffffff26}
+/* watchlist */
+.wlb{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:3px;border:0;background:none;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;vertical-align:middle;opacity:.35;padding:0}
+tr:hover .wlb,.wlb:focus-visible{opacity:1}.wlb.on{opacity:1;color:#e0a100}
+@media (hover:none){.wlb{opacity:.8}}
+.wlbtn.on{background:#fff6dc;border-color:#e0a100;color:#8a5a00}
+:root[data-theme="dark"] .wlbtn.on{background:#3a2f0f;color:#f2c94c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wlbtn.on{background:#3a2f0f;color:#f2c94c}}
+.wlbanner{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-left:3px solid #e0a100;border-radius:8px;padding:9px 12px;margin:0 0 10px;font-size:12.8px}
+.wlbanner .sp{flex:1}.wlbanner button{background:var(--surface);border:1px solid var(--border-2);color:inherit;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
 /* comparateur */
 .cmpb{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border:1px solid var(--border-2);border-radius:5px;background:var(--surface);color:var(--text-3);font-size:13px;line-height:1;cursor:pointer;vertical-align:middle;opacity:.35;padding:0}
 tr:hover .cmpb,.cmpb:focus-visible{opacity:1}.cmpb.on{opacity:1;background:var(--accent-2);border-color:var(--accent-2);color:#fff}
@@ -529,6 +538,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
         <button class="sdl" id="wReset">↺ <span>Réinitialiser<small>pondérations par défaut</small></span></button></div>
       <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
         <button class="sdl" data-csv="list">⇩ <span>La liste affichée<small id="csvListN"></small></span></button>
+        <button class="sdl" data-csv="watch">⇩ <span>Ma liste<small id="csvWatchN"></small></span></button>
         <button class="sdl" data-csv="SP500">⇩ <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
         <button class="sdl" data-csv="STOXX600">⇩ <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button></div>
     </div></div>
@@ -537,6 +547,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
   <section id="tab-home"></section>
   <section id="tab-news" hidden></section>
   <section id="tab-list" hidden>
+    <div id="wlBanner"></div>
     <div id="wBanner"></div>
     <div class="activetheme" id="activeTheme"></div>
     <div class="chips" id="presets"></div>
@@ -653,7 +664,7 @@ const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque 
 
 /* ============ état ============ */
 const st = {idx:['SP500','STOXX600'].includes(localStorage.getItem('idx'))?localStorage.getItem('idx'):'SP500', ccy:localStorage.getItem('ccy')||'USD', q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"home"};
-const U = () => st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
+const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
 
 /* ============ formats ============ */
 const nul = v => v===null||v===undefined||Number.isNaN(v);
@@ -780,7 +791,7 @@ const qi = (k,c) => G[k]?`<span class="qi" data-g="${k}"${c?` data-c="${esc(c.id
 
 /* ============ colonnes ============ */
 const COL = {
-  ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`${cmpBtn(c)}<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>${c.cyc_peak?' <span class="tag cyc" title="Cyclique — bénéfices possiblement au pic">Pic ?</span>':''}`},
+  ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`${wlBtn(c)}${cmpBtn(c)}<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'||st.watch?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>${c.cyc_peak?' <span class="tag cyc" title="Cyclique — bénéfices possiblement au pic">Pic ?</span>':''}`},
   sector:{t:"Secteur",cls:"l",v:c=>c.sector,h:c=>`<span class="mut">${esc(c.sector)}</span>`},
   country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
   last_px:{t:"Cours",v:c=>c.last_px,h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(c.last_px,c)}</b>`},
@@ -851,7 +862,7 @@ COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_grou
 COL.next_earnings={t:"Prochains rés.",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
 VIEWS.sector=["KPI sectoriels",null];
 function viewCols(){
-  if(st.view!=='sector') return VIEWS[st.view][1];
+  if(st.view!=='sector') return st.watch ? [...VIEWS[st.view][1],'wl_d','wl_perf'] : VIEWS[st.view][1];
   const base=["ticker","score","sk_last_q"];
   if(!st.sector) return ["ticker","sector","sk_group","sk_last_q","k_rev_g","k_opm_t","k_fcfm_t","next_earnings"];
   const cnt={};U().filter(c=>c.sector===st.sector&&c.sk_group).forEach(c=>cnt[c.sk_group]=(cnt[c.sk_group]||0)+1);
@@ -899,6 +910,7 @@ function filtered(){
   });
 }
 function renderTable(){
+  wlBanner();
   const cols=viewCols(), rows=filtered(), col=COL[st.sort]||COL.score;
   rows.sort((a,b)=>{const va=col.v(a),vb=col.v(b); if(nul(va)&&nul(vb))return 0; if(nul(va))return 1; if(nul(vb))return -1; return (va>vb?1:va<vb?-1:0)*st.dir;});
   $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${c.g&&G[c.g]?'<span class="q">?</span>':''}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
@@ -1323,7 +1335,7 @@ function renderNews(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:'⌂',news:'✦',map:'▦',sectors:'◫',themes:'◆',method:'?',all:'≡'};
-const GLOBAL_NAV=['home','news','method','compare'];
+const GLOBAL_NAV=['home','news','method','compare','watch'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 function markSide(){
   const k=navKey();
@@ -1346,7 +1358,7 @@ function buildSide(){
       +`<details ${inPreset?'open':''}><summary><span class="ic">★</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
       +`<details ${inTheme?'open':''}><summary><span class="ic">◆</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
-  h+=`<span class="sec">Outils</span>`+a('compare','Comparateur','⇄',CMP.length||undefined);
+  h+=`<span class="sec">Outils</span>`+a('watch','Ma liste','★',wlShown().length||undefined)+a('compare','Comparateur','⇄',CMP.length||undefined);
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire','?')+`<a data-settings="1"><span class="ic">⚙</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
@@ -1356,12 +1368,17 @@ function navTo(key){
     if(ix!==st.idx){st.idx=ix;localStorage.setItem('idx',ix);refreshAll();}
     key=rest;
   }
-  if(key.startsWith('list:')) goList('all');
+  if(key==='watch') goWatch();
+  else if(key.startsWith('list:')) goList('all');
   else if(key.startsWith('preset:')) goList('preset',key.slice(7));
   else if(key.startsWith('theme:')) goList('theme',key.slice(6));
   else switchTab(key);
 }
+function goWatch(){
+  goList('all'); st.watch=true; st.nav='watch'; switchTab('list',true); fillSelects(); renderTable(); $('#ptitle').textContent=listTitle();
+}
 function goList(kind,val){
+  st.watch=false;
   st.preset=kind==='preset'?val:'';st.theme='';st.q='';$('#q').value='';
   st.sector='';st.country='';st.signal='';st.grade='';st.moat='';st.ai='';st.cap='';
   ['#fSector','#fCountry','#fSignal','#fGrade','#fMoat','#fAI','#fCap'].forEach(s=>$(s).value='');
@@ -1370,7 +1387,7 @@ function goList(kind,val){
   st.nav=kind==='preset'?'preset:'+val:kind==='theme'?'theme:'+val:'list:all';
   switchTab('list',true);renderTable();
 }
-function listTitle(){const th=TBYID[st.theme],pr=PRESETS.find(p=>p.k===st.preset);return th?th.name:pr?pr.t:'Toutes les actions';}
+function listTitle(){const th=TBYID[st.theme],pr=PRESETS.find(p=>p.k===st.preset);return (st.watch?'Ma liste':'')+(th?(st.watch?' · ':'')+th.name:pr?(st.watch?' · ':'')+pr.t:(st.watch?'':'Toutes les actions'));}
 function toggleSide(force){
   const mob=matchMedia('(max-width:900px)').matches;
   if(mob) document.body.classList.toggle('sideopen',force);
@@ -1639,7 +1656,7 @@ function openDetail(id,tab){
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
     <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank}) · Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${sigPill(c.signal)} ${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
-    <div style="margin-top:6px">${cmpBtn(c,true)}</div>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}</div>
     <div class="mut" style="font-size:11.5px;margin-top:4px">La note (lettre) juge les fondamentaux ; le signal mesure le timing technique, indépendamment de la note.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
@@ -1716,12 +1733,13 @@ function renderMethod(){
 }
 
 /* ============ export ============ */
-function exportCSV(list,label){
+function exportCSV(list,label,more){
+  more=more||[];
   const keys=["id","name","index","country","sector","industry","score","s_valuation","s_growth","s_profitability","s_health","s_dividend","s_technical","signal","trend","mcap","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","rev_growth","rev_cagr3","eps_growth","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","net_debt_ebitda","interest_cov","piotroski","altman_z","div_yield","payout","shareholder_yield","shares_cagr3","beta","volatility","upside","rsi","dist_sma200","sma_cross","perf_1m","perf_ytd","perf_1y"];
   const extra=c=>[c.moat?c.moat.w:'',c.mstruct?c.mstruct.t:'',c.ai?c.ai.e:'',(c.themes||[]).map(t=>TBYID[t]?TBYID[t].name:t).join(' | ')];
   const q=v=>v==null?'':typeof v==='string'?`"${v.replace(/"/g,'""')}"`:v;
-  const rows=(list||window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).join(';'));
-  const blob=new Blob(["﻿"+keys.concat(["moat","structure","ia","themes"]).join(';')+'\n'+rows.join('\n')],{type:'text/csv'});
+  const rows=(list||window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).concat(more.map(([,f])=>q(f(c)))).join(';'));
+  const blob=new Blob(["﻿"+keys.concat(["moat","structure","ia","themes"]).concat(more.map(([h])=>h)).join(';')+'\n'+rows.join('\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`screener_${label||'liste'}_${DATA.generated.slice(0,10)}.csv`;a.click();
 }
 
@@ -1731,7 +1749,8 @@ const TTITLE={compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Th
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
-  const ixt=GLOBAL_NAV.includes(t)?'':DATA.indices[st.idx]+' · ';
+  if(t!=='list') st.watch=false;
+  const ixt=GLOBAL_NAV.includes(t)||st.watch?'':DATA.indices[st.idx]+' · ';
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
@@ -1748,6 +1767,53 @@ function fillSelects(){
   $('#fTheme').value=st.theme;
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
+/* ============ ma liste (watchlist, gardée dans le navigateur) ============ */
+/*WATCH>*/
+// Stockage : [{id, d: date d'ajout AAAA-MM-JJ, px: cours à l'ajout (devise de cotation)}] ; tolère l'ancien format [id, …]
+function wlParse(raw){
+  let a; try{a=JSON.parse(raw||'[]');}catch(e){return [];}
+  if(!Array.isArray(a)) return [];
+  const seen=new Set(), out=[];
+  for(const x of a){
+    const e=typeof x==='string'?{id:x}:(x&&typeof x.id==='string'?{id:x.id,d:typeof x.d==='string'?x.d:null,px:typeof x.px==='number'&&x.px>0?x.px:null}:null);
+    if(e&&!seen.has(e.id)){seen.add(e.id);out.push({id:e.id,d:e.d||null,px:e.px||null});}
+  }
+  return out;
+}
+// Performance depuis l'ajout (même devise de cotation) ; null si cours d'ajout ou cours actuel inconnu
+const wlPerf = (e, px) => e&&e.px>0&&typeof px==='number'&&px>0 ? px/e.px-1 : null;
+/*<WATCH*/
+const WL = new Map(); // id -> {id,d,px}, ordre d'ajout ; sociétés sorties des indices gardées mais non affichées
+(()=>{let raw=null;try{raw=localStorage.getItem('watchlist');}catch(e){} wlParse(raw).forEach(e=>WL.set(e.id,e));})();
+st.watch=false;
+const wlShown = () => ALL.filter(c=>WL.has(c.id));
+function saveWL(){try{localStorage.setItem('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}}
+const wlBtn = (c,big) => { const on=WL.has(c.id);
+  return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
+             : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${esc(c.ticker)}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
+function toggleWL(id){
+  const c=BYID[id]; if(!c) return;
+  if(WL.has(id)) WL.delete(id); else WL.set(id,{id,d:TODAY,px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null});
+  saveWL(); syncWL();
+}
+function syncWL(){
+  document.querySelectorAll('.wlb[data-wl],.wlbtn[data-wl]').forEach(b=>{const c=BYID[b.dataset.wl];if(c)b.outerHTML=wlBtn(c,b.classList.contains('wlbtn'));});
+  buildSide(); markSide(); wlBanner();
+  if(st.watch){fillSelects();renderTable();}
+}
+function wlBanner(){
+  const el=$('#wlBanner'); if(!el) return;
+  if(!st.watch){el.innerHTML='';return;}
+  const n=wlShown().length, gone=WL.size-n;
+  el.innerHTML=`<div class="wlbanner"><span><b>Ma liste</b> · ${n} société${n>1?'s':''} (S&amp;P 500 et STOXX 600)${gone>0?` · ${gone} ne figure${gone>1?'nt':''} plus dans les indices`:''}. ${n?'Colonnes « Ajoutée le » et « Depuis l\'ajout » (cours, hors dividendes).':'Ajoutez des sociétés avec ☆ devant un nom ou « ☆ Ajouter à ma liste » dans une fiche.'} Gardée dans ce navigateur uniquement.</span><span class="sp"></span>${n?`<button type="button" data-wl-csv="1">⇩ Exporter en CSV</button><button type="button" data-wl-clear="1">Vider</button>`:''}</div>`;
+}
+function exportWatch(){
+  const list=wlShown(); if(!list.length){cmpTray('Ma liste est vide.');return;}
+  exportCSV(list,'ma_liste',[['ajoutee_le',c=>WL.get(c.id).d],['cours_ajout',c=>WL.get(c.id).px],['perf_depuis_ajout',c=>wlPerf(WL.get(c.id),c.last_px)]]);
+}
+COL.wl_d={t:"Ajoutée le",cls:"c",v:c=>(WL.get(c.id)||{}).d||null,h:c=>{const d=(WL.get(c.id)||{}).d;return d?`<span class="mut">${dfr(d)}</span>`:D;}};
+COL.wl_perf={t:"Depuis l'ajout",tip:"Variation du cours depuis l'ajout à la liste (devise de cotation, hors dividendes)",v:c=>wlPerf(WL.get(c.id),c.last_px),h:c=>pctC(wlPerf(WL.get(c.id),c.last_px))};
+
 /* ============ comparateur (2 à 4 sociétés) ============ */
 /*COMPARE>*/
 const CMP_MAX = 4, DAY = 86400000;
@@ -1880,7 +1946,7 @@ function setWeights(w, save){
 function refreshAll(){
   wBanner();
   document.querySelectorAll('#optCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
-  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();
+  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
   if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
 }
 function init(){
@@ -1894,7 +1960,7 @@ function init(){
     clearTimeout(window._wt);window._wt=setTimeout(()=>{if(!WKEYS.some(k=>WCUR[k]>0))return;setWeights(WCUR);wMeta();},150);};
   $('#wReset').onclick=()=>{setWeights({...W0});renderWeights();};
   $('#wBanner').onclick=e=>{if(e.target.closest('[data-wreset]')){setWeights({...W0});renderWeights();}};
-  const setOpen=o=>{$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);if(o){document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
+  const setOpen=o=>{$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
   const markMode=()=>{const m=localStorage.getItem('theme')||'auto';document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();
@@ -1905,14 +1971,14 @@ function init(){
   $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
     if(m==='auto'){delete r.dataset.theme;localStorage.removeItem('theme');}else{r.dataset.theme=m;localStorage.setItem('theme',m);}
     markMode();if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();};
-  $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>c.index===v),v);});
+  $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='watch')exportWatch();else if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>c.index===v),v);});
   $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();renderTable();};
   $('#q').oninput=e=>{st.q=e.target.value;renderTable()};
   $('#fTheme').onchange=e=>setTheme(e.target.value);
   [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=viewCols().find(k=>k.startsWith('s_'))||(st.view==='risk'?'perf_1y':'score');st.dir=-1}renderTable()};
   $('#tbl thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
-  $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
+  $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');
   if(localStorage.getItem('sidecol')&&!matchMedia('(max-width:900px)').matches) document.body.classList.add('sidecol');
@@ -1922,6 +1988,9 @@ function init(){
     else if(e.key==='Enter'){e.preventDefault();if(items[i]){openDetail(items[i].dataset.open);$('#gq').value='';box.style.display='none';$('#gq').blur();}}
     else if(e.key==='Escape'){box.style.display='none';$('#gq').blur();}};
   document.addEventListener('click',e=>{
+    const wb=e.target.closest('[data-wl]'); if(wb){e.preventDefault();toggleWL(wb.dataset.wl);return;}
+    if(e.target.closest('[data-wl-csv]')){exportWatch();return;}
+    if(e.target.closest('[data-wl-clear]')){if(confirm('Retirer les '+WL.size+' sociétés de votre liste ? (cette action ne peut pas être annulée)')){WL.clear();saveWL();syncWL();}return;}
     const cb=e.target.closest('[data-cmp]'); if(cb){e.preventDefault();const inAdd=cb.closest('#cmpRes');toggleCmp(cb.dataset.cmp);if(inAdd&&$('#cmpQ'))$('#cmpQ').focus();return;}
     if(e.target.closest('[data-nav-cmp]')){st.nav='compare';switchTab('compare');return;}
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
