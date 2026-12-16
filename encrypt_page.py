@@ -60,15 +60,17 @@ async function derive(pw){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
   return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(SALT),iterations:IT},base,256));
 }
-const saved=localStorage.getItem(KEY);
+const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},
+  rm(k){try{localStorage.removeItem(k);}catch(e){}}}; // stockage bloqué : la page reste utilisable (mot de passe à chaque visite)
+const saved=LS.get(KEY);
 __SITE_OPEN__
-if(saved){open_(b64(saved)).catch(()=>localStorage.removeItem(KEY));}
+if(saved){open_(b64(saved)).catch(()=>LS.rm(KEY));}
 document.getElementById("f").onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById("b"),er=document.getElementById("e");
   b.disabled=true;b.textContent="Déchiffrement…";er.textContent="";
   const remember=document.getElementById("r").checked;
   try{const raw=await derive(document.getElementById("p").value);
-    if(remember)localStorage.setItem(KEY,btoa(String.fromCharCode(...raw)));
+    if(remember)LS.set(KEY,btoa(String.fromCharCode(...raw)));
     await open_(raw);
   }catch(x){er.textContent="Mot de passe incorrect.";b.disabled=false;b.textContent="Ouvrir";}
 };
@@ -82,7 +84,8 @@ SITE_OPEN = r"""async function open_(raw){
   const r=await fetch("app.bin?v="+Date.now()); if(!r.ok) throw new Error("app.bin "+r.status);
   const b=new Uint8Array(await r.arrayBuffer());
   const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12));
-  sessionStorage.setItem("screener_k",btoa(String.fromCharCode(...raw)));
+  window.__screener_k=btoa(String.fromCharCode(...raw)); // gardée aussi en mémoire si le stockage est bloqué
+  try{sessionStorage.setItem("screener_k",window.__screener_k);}catch(e){}
   const html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   document.open();document.write(html);document.close();
 }"""

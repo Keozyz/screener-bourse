@@ -610,8 +610,18 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 
 <script>
 const DATA = /*__DATA__*/null;
+const DATA_VERSION = /*__DATA_VERSION__*/2; // doit égaler build_check.DATA_VERSION (contrôle bloquant du build)
+/*STORE>*/
+// Stockage local sûr : navigation privée, cookies bloqués ou quota plein ne doivent jamais casser la page (repli en mémoire).
+const store=(()=>{const mem=Object.create(null);let ok=false;
+  try{const k='__screener_test';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);ok=true;}catch(e){}
+  return {get(k){if(ok){try{return window.localStorage.getItem(k);}catch(e){}}return k in mem?mem[k]:null;},
+    set(k,v){v=String(v);mem[k]=v;if(ok){try{window.localStorage.setItem(k,v);return true;}catch(e){}}return false;},
+    remove(k){delete mem[k];if(ok){try{window.localStorage.removeItem(k);}catch(e){}}}};})();
+const pick=(v,allowed,def)=>allowed.includes(v)?v:def; // valeur lue validée
+/*<STORE*/
 const ALL = DATA.companies;
-const BYID = Object.fromEntries(ALL.map(c=>[c.id,c]));
+const BYID = Object.assign(Object.create(null), Object.fromEntries(ALL.map(c=>[c.id,c]))); // sans prototype : « __proto__ », « constructor »… venus d'une URL ne trouvent rien
 /* Mode site : le détail d'une fiche (graphique, actualités, description…) est chargé à son ouverture */
 const fileId = id => String(id).replace(/[^A-Za-z0-9._-]/g,'_');
 const DETAIL_P = {};
@@ -621,7 +631,7 @@ function ensureDetail(c){
     .then(d=>{Object.assign(c,d);c._full=true;return c;}));
 }
 const THEMES = DATA.themes||[];
-const TBYID = Object.fromEntries(THEMES.map(t=>[t.id,t]));
+const TBYID = Object.assign(Object.create(null), Object.fromEntries(THEMES.map(t=>[t.id,t])));
 const $ = s => document.querySelector(s);
 const PILL = ["valuation","growth","profitability","health","dividend","technical"];
 const PNAME = {valuation:"Valorisation",growth:"Croissance",profitability:"Rentabilité",health:"Solidité du bilan",dividend:"Rendement actionnaire",technical:"Timing technique"};
@@ -649,7 +659,7 @@ function reweight(list, w){
 /*<REWEIGHT*/
 const W0 = Object.fromEntries(WKEYS.map(k=>[k,Math.round(((DATA.weights||{})[k]||0)*100)]));
 const WMAX = 50;
-let WCUR = (()=>{try{const s=JSON.parse(localStorage.getItem('weights')||'null');
+let WCUR = (()=>{try{const s=JSON.parse(store.get('weights')||'null');
   if(s&&WKEYS.every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=WMAX)&&WKEYS.some(k=>s[k]>0))return s;}catch(e){}return {...W0};})();
 const wCustom = () => WKEYS.some(k=>WCUR[k]!==W0[k]);
 const baseScore = c => c._w0 ? c._w0.score : c.score; // note aux pondérations par défaut (comparaison avec la note précédente)
@@ -667,7 +677,7 @@ const IDXSHORT = {SP500:"US",STOXX600:"EU"};
 const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
 
 /* ============ état ============ */
-const st = {idx:['SP500','STOXX600'].includes(localStorage.getItem('idx'))?localStorage.getItem('idx'):'SP500', ccy:localStorage.getItem('ccy')||'USD', q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"home"};
+const st = {idx:pick(store.get('idx'),['SP500','STOXX600'],'SP500'), ccy:pick(store.get('ccy'),['USD','EUR'],'USD'), q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"home"};
 const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
 
 /* ============ formats ============ */
@@ -686,6 +696,10 @@ const gradeOf = s => nul(s)?null: s>=75?'A':s>=60?'B':s>=45?'C':s>=30?'D':'E';
 const gradeBadge = (s,z) => { const g=gradeOf(s); return g?`<span class="grade g${g}" ${z?`style="width:${z}px;height:${z}px;font-size:${z*.5}px"`:''}>${g}</span>`:D; };
 // Tendance technique : libellés descriptifs (pas des recommandations). SIG_OLD : anciens libellés (liens partagés, données en cache).
 const SIG_OLD = {"Achat fort":"Très positive","Achat":"Positive","Vente":"Négative","Vente forte":"Très négative"};
+const own = (o,k) => o!=null && typeof k==='string' && Object.prototype.hasOwnProperty.call(o,k);
+const normSig = s => own(SIG_OLD,s)?SIG_OLD[s]:s;
+// filet de sécurité : données anciennes (cache, fichier envoyé) -> nouveaux libellés partout (filtres, badges, CSV)
+ALL.forEach(c=>{c.signal=normSig(c.signal); if('signal_prev' in c) c.signal_prev=normSig(c.signal_prev);});
 const sigCls = {"Très positive":"sig-af","Positive":"sig-a","Neutre":"sig-n","Négative":"sig-v","Très négative":"sig-vf"};
 const sigIco = {"Très positive":"▲▲","Positive":"▲","Neutre":"●","Négative":"▼","Très négative":"▼▼"};
 const sigPill = (s,long) => s?`<span class="pill ${sigCls[s]||'sig-n'}" title="Tendance technique ${esc(s.toLowerCase())} : mesure le moment du marché, pas une recommandation">${sigIco[s]||''} ${long?'Tendance technique '+esc(s.toLowerCase()):esc(s)}</span>`:D;
@@ -1327,8 +1341,8 @@ function renderHome(){
   const H=$('#tab-home');
   H.querySelectorAll('[data-hix]').forEach(b=>b.onclick=()=>{st.hix=b.dataset.hix;renderHome();});
   H.querySelectorAll('[data-gonews]').forEach(a=>a.onclick=()=>{st.ncat=a.dataset.gonews;switchTab('news');});
-  H.querySelectorAll('[data-gomap]').forEach(a=>a.onclick=()=>{st.idx=a.dataset.gomap;localStorage.setItem('idx',st.idx);$('#mapMetric').value='chg_1d';refreshAll();switchTab('map');});
-  H.querySelectorAll('[data-gosec]').forEach(a=>a.onclick=()=>{st.idx=st.hix;localStorage.setItem('idx',st.idx);refreshAll();goList('all');st.sector=a.dataset.gosec;$('#fSector').value=st.sector;st.sort='chg_1d';st.dir=-1;renderTable();});
+  H.querySelectorAll('[data-gomap]').forEach(a=>a.onclick=()=>{st.idx=a.dataset.gomap;store.set('idx',st.idx);$('#mapMetric').value='chg_1d';refreshAll();switchTab('map');});
+  H.querySelectorAll('[data-gosec]').forEach(a=>a.onclick=()=>{st.idx=st.hix;store.set('idx',st.idx);refreshAll();goList('all');st.sector=a.dataset.gosec;$('#fSector').value=st.sector;st.sort='chg_1d';st.dir=-1;renderTable();});
 }
 
 /* ============ page actualités ============ */
@@ -1389,7 +1403,7 @@ function buildSide(){
 function navTo(key){
   if(key.includes('/')){
     const [ix,rest]=key.split('/');
-    if(ix!==st.idx){st.idx=ix;localStorage.setItem('idx',ix);refreshAll();}
+    if(ix!==st.idx){st.idx=ix;store.set('idx',ix);refreshAll();}
     key=rest;
   }
   if(key==='watch') goWatch();
@@ -1416,7 +1430,7 @@ function toggleSide(force){
   const mob=matchMedia('(max-width:900px)').matches;
   if(mob) document.body.classList.toggle('sideopen',force);
   else document.body.classList.toggle('sidecol',force===undefined?undefined:!force);
-  if(!mob){localStorage.setItem('sidecol',document.body.classList.contains('sidecol')?'1':'');setTimeout(()=>{if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();},230);}
+  if(!mob){store.set('sidecol',document.body.classList.contains('sidecol')?'1':'');setTimeout(()=>{if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();},230);}
 }
 
 /* ============ recherche globale ============ */
@@ -2035,23 +2049,23 @@ function applyState(o){
   HASH_LOCK=true;
   try{
     if(['SP500','STOXX600'].includes(o.idx)&&o.idx!==st.idx){st.idx=o.idx;refreshAll();}
-    const t=o.tab||'home', okP=PRESETS.some(p=>p.k===o.preset), okT=!!TBYID[o.theme];
+    const t=o.tab||'home', okP=PRESETS.some(p=>p.k===o.preset), okT=own(TBYID,o.theme);
     if(t==='list'||t==='watch'){
       if(t==='watch') goWatch(); else if(okP) goList('preset',o.preset); else if(okT) goList('theme',o.theme); else goList('all');
       if(okP&&st.preset!==o.preset){st.preset=o.preset;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));}
       if(okT&&st.theme!==o.theme) setTheme(o.theme);
-      st.view=VIEWS[o.view]?o.view:HDEF.view; $('#view').value=st.view; // vue exacte du lien : défauts si absents
+      st.view=own(VIEWS,o.view)?o.view:HDEF.view; $('#view').value=st.view; // vue exacte du lien : défauts si absents
       if(o.q){st.q=o.q;$('#q').value=o.q;}
       fillSelects();
       [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([sel,k])=>{
-        const v=k==='signal'?(SIG_OLD[o[k]]||o[k]):o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
-      st.sort=COL[o.sort]?o.sort:HDEF.sort; st.dir=o.dir||HDEF.dir;
+        const v=k==='signal'?normSig(o[k]):o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
+      st.sort=own(COL,o.sort)?o.sort:HDEF.sort; st.dir=o.dir===1||o.dir===-1?o.dir:HDEF.dir;
       renderTable(); $('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
     } else if(TABS.includes(t)){
-      if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>BYID[id]);if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
+      if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>own(BYID,id));if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
       st.nav=t; switchTab(t);
     }
-    if(o.fiche&&BYID[o.fiche]) openDetail(o.fiche, DTABS.some(([k])=>k===o.dtab)?o.dtab:undefined);
+    if(own(BYID,o.fiche)) openDetail(o.fiche, DTABS.some(([k])=>k===o.dtab)?o.dtab:undefined);
     else closeDetail();
   } finally { HASH_LOCK=false; }
   writeHash();
@@ -2079,10 +2093,10 @@ function wlParse(raw){
 const wlPerf = (e, px) => e&&e.px>0&&typeof px==='number'&&px>0 ? px/e.px-1 : null;
 /*<WATCH*/
 const WL = new Map(); // id -> {id,d,px}, ordre d'ajout ; sociétés sorties des indices gardées mais non affichées
-(()=>{let raw=null;try{raw=localStorage.getItem('watchlist');}catch(e){} wlParse(raw).forEach(e=>WL.set(e.id,e));})();
+(()=>{let raw=null;try{raw=store.get('watchlist');}catch(e){} wlParse(raw).forEach(e=>WL.set(e.id,e));})();
 st.watch=false;
 const wlShown = () => ALL.filter(c=>WL.has(c.id));
-function saveWL(){try{localStorage.setItem('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}}
+function saveWL(){try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}}
 const wlBtn = (c,big) => { const on=WL.has(c.id);
   return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
              : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${esc(c.ticker)}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
@@ -2132,13 +2146,13 @@ function cmpBest(vals, dir){
   return ok.filter(([v])=>v===b).map(([,i])=>i);
 }
 /*<COMPARE*/
-let CMP = (()=>{try{const a=JSON.parse(localStorage.getItem('compare')||'[]');return Array.isArray(a)?a.filter(id=>BYID[id]).slice(0,CMP_MAX):[];}catch(e){return [];}})();
+let CMP = (()=>{try{const a=JSON.parse(store.get('compare')||'[]');return Array.isArray(a)?a.filter(id=>BYID[id]).slice(0,CMP_MAX):[];}catch(e){return [];}})();
 const CMPCOL = ['#2f7fe0','#e8590c','#12a37b','#b34fd1'];
 st.cmpRange = 365;
 const cmpBtn = (c,big) => { const on=CMP.includes(c.id);
   return big ? `<button type="button" class="cmpbtn${on?' on':''}" data-cmp="${esc(c.id)}">${on?'✓ Dans le comparateur':'⇄ Comparer'}</button>`
              : `<button type="button" class="cmpb${on?' on':''}" data-cmp="${esc(c.id)}" title="${on?'Retirer du':'Ajouter au'} comparateur" aria-label="Comparateur : ${esc(c.ticker)}">${on?'✓':'+'}</button>`; };
-function saveCmp(){try{localStorage.setItem('compare',JSON.stringify(CMP));}catch(e){}}
+function saveCmp(){try{store.set('compare',JSON.stringify(CMP));}catch(e){}}
 function toggleCmp(id){
   if(!BYID[id]) return;
   if(CMP.includes(id)) CMP=CMP.filter(x=>x!==id);
@@ -2235,7 +2249,7 @@ function wMeta(){
   $('#wReset').disabled = !wCustom();
 }
 function setWeights(w, save){
-  WCUR = w; if(save!==false){try{wCustom()?localStorage.setItem('weights',JSON.stringify(WCUR)):localStorage.removeItem('weights');}catch(e){}}
+  WCUR = w; if(save!==false){try{wCustom()?store.set('weights',JSON.stringify(WCUR)):store.remove('weights');}catch(e){}}
   applyWeights(); computeMedians(); computeGroupMedians(); refreshAll(); renderMethod();
   if(st.tab==='home')renderHome(); if(window._dc&&$('#drawer').classList.contains('open'))openDetail(window._dc.id,st.dtab);
 }
@@ -2257,15 +2271,15 @@ function init(){
   $('#wReset').onclick=()=>{setWeights({...W0});renderWeights();};
   $('#wBanner').onclick=e=>{if(e.target.closest('[data-wreset]')){setWeights({...W0});renderWeights();}};
   const setOpen=o=>{$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
-  const markMode=()=>{const m=localStorage.getItem('theme')||'auto';document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
+  const markMode=()=>{const m=pick(store.get('theme'),['light','dark'],'auto');document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();
   $('#snav').addEventListener('click',e=>{if(e.target.closest('[data-settings]')){e.stopPropagation();document.body.classList.remove('sideopen');setOpen(true);}});
   document.addEventListener('click',()=>setOpen(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
-  $('#optCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;localStorage.setItem('ccy',st.ccy);refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
+  $('#optCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;store.set('ccy',st.ccy);refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
   $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
-    if(m==='auto'){delete r.dataset.theme;localStorage.removeItem('theme');}else{r.dataset.theme=m;localStorage.setItem('theme',m);}
+    if(m==='auto'){delete r.dataset.theme;store.remove('theme');}else{r.dataset.theme=m;store.set('theme',m);}
     markMode();if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();};
   $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='watch')exportWatch();else if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>c.index===v),v);});
   $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();renderTable();};
@@ -2277,7 +2291,7 @@ function init(){
   $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');
-  if(localStorage.getItem('sidecol')&&!matchMedia('(max-width:900px)').matches) document.body.classList.add('sidecol');
+  if(store.get('sidecol')&&!matchMedia('(max-width:900px)').matches) document.body.classList.add('sidecol');
   $('#gq').oninput=gsearch; $('#gq').onfocus=gsearch;
   $('#gq').onkeydown=e=>{const box=$('#gres'),items=[...box.querySelectorAll('a')];let i=items.findIndex(x=>x.classList.contains('on'));
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,j)=>x.classList.toggle('on',j===i));}
@@ -2298,7 +2312,7 @@ function init(){
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
-  const saved=localStorage.getItem('theme'); if(saved) document.documentElement.dataset.theme=saved;
+  const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
   document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});

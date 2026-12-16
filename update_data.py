@@ -25,6 +25,7 @@ import io
 import json
 import math
 import os
+import sys
 import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -50,6 +51,7 @@ import valhist as VH
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
+import build_check as BC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("SCREENER_DATA") or os.path.join(ROOT, "data")
@@ -787,10 +789,16 @@ def attach_news(payload):
     return out
 
 
-def build_html(payload):
+def build_html(payload, collected=False):
+    """collected=True : la page suit une collecte (complète ou du jour), la date de génération doit être neuve."""
     payload = attach_news(payload)
     with open(TEMPLATE, encoding="utf-8") as f:
         tpl = f.read()
+    try:
+        BC.check(payload, tpl, os.path.join(DATA_DIR, "last_build.json"), require_new=collected)
+    except BC.BuildError as e:
+        log(str(e))
+        sys.exit(2)
     if not SINGLE_FILE:
         sizes = SB.write_site(payload, tpl, OUTPUT_SITE)
         charts = sum(v for k, v in sizes.items() if k.startswith("data/charts/"))
@@ -833,6 +841,7 @@ def quick_update():
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
     ok = 0
     for row in rows:
+        row.setdefault("stale", False)
         bench = hist.get(INDICES[row["index"]]["bench"])
         t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None)
         if t:
@@ -855,10 +864,11 @@ def quick_update():
     qa = QA.build(companies, generated, fr, prev.get("failed"), fixed, STALE)
     QA.log_report(qa, log)
     payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS,
+                         data_version=BC.DATA_VERSION,
                          themes=themes, companies=companies, freshness=fr, quality=qa, score_perf=sperf,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
     save_json(MAIN_JSON, payload)
-    build_html(payload)
+    build_html(payload, collected=True)
     log(f"Mise à jour quotidienne en {time.time() - t0:.0f}s — {ok}/{len(rows)} titres avec des cours à jour")
     return True
 
@@ -964,7 +974,7 @@ def main():
     for u in universe:
         s = u["id"]
         info, fin = infos.get(s) or {}, dict(fins.get(s) or {})
-        row = dict(u)
+        row = dict(u, stale=False)  # True : comptes repris de la collecte précédente (Yahoo en échec)
         if info:
             row.update(fundamentals(info, fx, fin, today))
             if not row.get("next_earnings"):
@@ -1031,6 +1041,7 @@ def main():
     QA.log_report(qa, log)
     payload = clean({
         "generated": generated, "previous": previous, "freshness": fr, "quality": qa, "score_perf": sperf,
+        "data_version": BC.DATA_VERSION,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
@@ -1041,7 +1052,7 @@ def main():
     light = dict(payload, markets={k: {kk: vv for kk, vv in m.items() if kk != "chart"} for k, m in markets.items()},
                  companies=[{k: v for k, v in c.items() if k != "chart"} for c in payload["companies"]])
     save_json(os.path.join(HIST_DIR, now.strftime("%Y-%m-%d") + ".json"), light)  # instantané sans les courbes
-    build_html(payload)
+    build_html(payload, collected=True)
     log(f"Terminé en {time.time() - t0:.0f}s — {len(companies)} sociétés, {len(failed)} sans données fraîches {failed[:10]}")
 
 
