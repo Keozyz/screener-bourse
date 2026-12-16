@@ -44,6 +44,7 @@ import quality as QA
 import ratios as RT
 import sector_kpi as SK
 import site_build as SB
+import score_perf as SPF
 import snapshots as SN
 import valhist as VH
 
@@ -718,7 +719,22 @@ def history_and_previous(companies, generated):
     prev_gen, prev_rows = SN.reference(HIST_DIR, generated[:10])
     SN.apply_previous(companies, prev_rows)
     SN.save(HIST_DIR, companies, generated)
+    SN.prune(HIST_DIR, generated)
     return prev_gen
+
+
+def score_tracking(companies, hist):
+    """Performance ultérieure des quintiles de note (instantanés de data/history/), voir score_perf.py."""
+    try:
+        last = max((c.get("last_date") for c in companies if c.get("last_date")), default=date.today().isoformat())
+        res = SPF.from_history(HIST_DIR, hist, last, {c["id"]: c["index"] for c in companies})
+        h = res["horizons"]
+        log("Suivi de la note : " + ", ".join(f"{k} {v['n_starts']} date(s) de départ" + (f" (premier résultat vers le {v['next']})" if v.get("next") else "")
+                                             for k, v in h.items()))
+        return res
+    except Exception as e:  # jamais bloquant pour la publication
+        log(f"Suivi de la note indisponible : {e}")
+        return None
 
 
 def log_freshness(fr):
@@ -824,12 +840,13 @@ def quick_update():
     generated = now.strftime("%Y-%m-%d %H:%M")
     themes = KB.apply_themes(companies)
     previous = history_and_previous(companies, generated)
+    sperf = score_tracking(companies, hist)
     fr = FR.report(companies, markets)
     log_freshness(fr)
     qa = QA.build(companies, generated, fr, prev.get("failed"), fixed, STALE)
     QA.log_report(qa, log)
     payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS,
-                         themes=themes, companies=companies, freshness=fr, quality=qa,
+                         themes=themes, companies=companies, freshness=fr, quality=qa, score_perf=sperf,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
     save_json(MAIN_JSON, payload)
     build_html(payload)
@@ -998,12 +1015,13 @@ def main():
     now = datetime.now()
     generated = now.strftime("%Y-%m-%d %H:%M")
     previous = history_and_previous(companies, generated)
+    sperf = score_tracking(companies, hist)
     fr = FR.report(companies, markets)
     log_freshness(fr)
     qa = QA.build(companies, generated, fr, failed, fixed, STALE)
     QA.log_report(qa, log)
     payload = clean({
-        "generated": generated, "previous": previous, "freshness": fr, "quality": qa,
+        "generated": generated, "previous": previous, "freshness": fr, "quality": qa, "score_perf": sperf,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,

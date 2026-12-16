@@ -29,3 +29,4 @@
 !data_provider/*.py
 !site_build.py
 !valhist.py
+!score_perf.py

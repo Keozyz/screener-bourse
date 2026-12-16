@@ -57,6 +57,9 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
   listes, `data/charts/<symbole>.json` chargé à l'ouverture d'une fiche). Il s'ouvre via un serveur web :
   `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
   l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
+- `score_perf.py`   : suivi de la note — performance ultérieure (1, 3, 6 mois) des quintiles de note,
+                      à partir des instantanés de data/history/ (une date de départ par semaine) ;
+                      section « Suivi de la note » de la page Méthodologie, limites affichées
 - `valhist.py`      : PER et VE/EBITDA de chaque exercice publié et écart du multiple actuel à leur moyenne
                       (« décote / prime vs sa moyenne ») ; cours mensuels non ajustés sur 5 ans
 - `site_build.py`   : découpage des données et page du mode site

@@ -12,8 +12,9 @@ import re
 from datetime import date, timedelta
 
 FIELDS = ("score", "s_valuation", "s_growth", "s_profitability", "s_health", "s_dividend", "s_technical",
-          "signal", "sk_last_q")
+          "signal", "sk_last_q", "index")
 REF_DAYS = 7
+KEEP_ALL_DAYS = 14   # au-delà : un instantané par jour
 SNAP_RE = re.compile(r"^snap_(\d{4}-\d{2}-\d{2})_(\d{4})\.json$")
 LEGACY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")  # anciens instantanés hebdomadaires complets
 
@@ -30,6 +31,24 @@ def save(hist_dir, companies, generated):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(compact(companies, generated), f, ensure_ascii=False, separators=(",", ":"))
     return path
+
+
+def prune(hist_dir, today, keep_days=KEEP_ALL_DAYS):
+    """Au-delà de `keep_days` jours, ne garde que le dernier instantané compact de chaque journée
+    (le suivi de la note n'utilise qu'un instantané par semaine). Renvoie les fichiers supprimés."""
+    if isinstance(today, str):
+        today = date.fromisoformat(today[:10])
+    limit = (today - timedelta(days=keep_days)).isoformat()
+    by_day = {}
+    for day, hhmm, name in _list(hist_dir):
+        if SNAP_RE.match(name) and day < limit:
+            by_day.setdefault(day, []).append(name)
+    gone = []
+    for names in by_day.values():
+        for n in names[:-1]:
+            os.remove(os.path.join(hist_dir, n))
+            gone.append(n)
+    return gone
 
 
 def _list(hist_dir):
