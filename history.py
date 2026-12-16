@@ -15,6 +15,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import hist_rules as HR
 import segments as S  # requêtes SEC (limite de débit, User-Agent générique)
 
 CACHE = "data/cache/hist"
@@ -239,10 +240,36 @@ def revenue(facts, ends, A):
     return out
 
 
+def rev_breaks(facts, ends, rev):
+    """Ruptures de périmètre (scission, fusion) : exercice retraité dans un rapport ultérieur (voir hist_rules)."""
+    ents = []
+    for c in FLOW["rev"]:
+        ents += [e for e in entries(facts, c, "USD") if e.get("start") and e.get("accn")
+                 and str(e.get("form", "")).startswith(("10-K", "20-F", "40-F")) and 340 <= days(e["start"], e["end"]) <= 380]
+
+    def of_year(i):
+        return [e for e in ents if abs(days(e["end"], ends[i])) <= 10]
+
+    def latest_filing_of(i):
+        es = of_year(i)
+        return max(es, key=lambda e: e["filed"])["accn"] if es else None
+
+    def value_in_filing(f, i):
+        vs = [e["val"] for e in of_year(i) if e["accn"] == f]
+        return max(vs) if vs else None
+
+    return HR.restated_breaks([label(e) for e in ends], rev, latest_filing_of, value_in_filing)
+
+
+SEC_V = 2  # version du cache SEC (2 : ruptures de périmètre)
+
+
 def sec_company(cik):
     path = os.path.join(CACHE, f"sec_{cik}.json")
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < TTL:
-        return json.load(open(path))
+        d = json.load(open(path))
+        if d is None or d.get("v") == SEC_V:
+            return d
     r = S.get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")
     if not r:
         return None
@@ -310,7 +337,8 @@ def from_facts(facts):
     QQ = {"end": uniq}
     for key, qd in Q.items():
         QQ[key] = [near(qd, e, 6) for e in uniq]
-    return {"src": "sec", "cur": "USD", "A": A, "Q": QQ}
+    brk = rev_breaks(facts, ends, A["rev"])
+    return {"src": "sec", "cur": "USD", "A": A, "Q": QQ, "v": SEC_V, "flags": {"breaks": brk} if brk else {}}
 
 
 # ---------------------------------------------------------------- Yahoo Finance (Europe, repli)
@@ -414,10 +442,15 @@ def r4(x):
 
 
 def finish(d, fx):
+    flags = dict(d.pop("flags", None) or {})
+    d.pop("v", None)
     for f in ("A", "Q"):
         X = d.get(f)
         if not X:
             continue
+        fl = HR.clean_frame(X)  # D1 / D4 : zéros et CA négatifs -> None
+        if f == "A":
+            flags.update(fl)
         n = len(X["end"])
         # dérivés
         if any(v is None for v in X.get("gp", [])):
@@ -432,6 +465,11 @@ def finish(d, fx):
             X[k] = [r4(v * mult) if v is not None else None for v in X[k]]
             if all(v is None for v in X[k]):
                 del X[k]
+    g = HR.gaps(d["A"]["y"]) if d.get("A") else []
+    if g:
+        flags["gaps"] = g  # D2
+    if flags:
+        d["flags"] = flags
     return d
 
 

@@ -52,6 +52,7 @@ import valhist as VH
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
 import build_check as BC
+import hist_rules as HR
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("SCREENER_DATA") or os.path.join(ROOT, "data")
@@ -96,7 +97,25 @@ COUNTRY_FR = {
     "Jersey": "Jersey", "Guernsey": "Guernesey", "Isle of Man": "Île de Man", "Bermuda": "Bermudes",
     "Vereinigte Staaten": "États-Unis", "Südafrika": "Afrique du Sud", "Griechenland": "Grèce", "Zypern": "Chypre",
     "Ungarn": "Hongrie", "Israel": "Israël", "Färöer-Inseln": "Îles Féroé", "Kaimaninseln": "Îles Caïmans",
+    "Vereinigte Staaten von Amerika": "États-Unis", "Australien": "Australie", "Bermudas": "Bermudes",
+    "China": "Chine", "Singapur": "Singapour", "Chile": "Chili", "Brasilien": "Brésil", "Jordanien": "Jordanie",
+    "Georgien": "Géorgie", "Hongkong": "Hong Kong", "Kanada": "Canada", "Mexiko": "Mexique", "Japan": "Japon",
+    "Indien": "Inde", "Russland": "Russie", "Türkei": "Turquie", "Kasachstan": "Kazakhstan", "Island": "Islande",
+    "Litauen": "Lituanie", "Lettland": "Lettonie", "Estland": "Estonie", "Rumänien": "Roumanie", "Kroatien": "Croatie",
+    "Slowenien": "Slovénie", "Slowakei": "Slovaquie", "Bulgarien": "Bulgarie", "Malta": "Malte",
+    "Vereinigte Arabische Emirate": "Émirats arabes unis", "Neuseeland": "Nouvelle-Zélande", "Marokko": "Maroc",
+    "Ägypten": "Égypte", "Argentinien": "Argentine", "Kolumbien": "Colombie", "Peru": "Pérou",
+    "Britische Jungferninseln": "Îles Vierges britanniques", "Curaçao": "Curaçao", "Panama": "Panama",
 }
+
+
+def country_fr(name):
+    """D6 : nom de pays du fichier iShares (allemand) -> français ; inconnu -> nom d'origine, signalé dans le journal."""
+    name = str(name or "").strip()
+    if name in COUNTRY_FR or name in COUNTRY_FR.values():
+        return COUNTRY_FR.get(name, name)
+    log(f"  pays non traduit : {name!r} (à ajouter dans COUNTRY_FR)")
+    return name
 
 
 def log(*a):
@@ -177,7 +196,7 @@ def get_stoxx600():
         out.append({
             "id": sym, "ticker": sym.split(".")[0], "index": "STOXX600", "isin": x["ISIN"],
             "name": str(x["Name"]).title(), "sector": None, "industry": None, "hq": None,
-            "country": COUNTRY_FR.get(str(x["Country"]), str(x["Country"])),
+            "country": country_fr(x["Country"]),
             "weight": float(x["Weighting"]) if pd.notna(x["Weighting"]) else None,
         })
     return out
@@ -421,11 +440,13 @@ def compute_fin(inc, bs, cf):
     ops = _series(inc, ["Operating Income", "EBIT"])
     fcfs, ocfs = _series(cf, ["Free Cash Flow"]), _series(cf, ["Operating Cash Flow"])
 
-    def cagr(s):
-        s = [v for v in s if v is not None]
-        if len(s) >= 3 and s[0] and s[0] > 0 and s[-1] > 0:
-            return (s[-1] / s[0]) ** (1 / (len(s) - 1)) - 1
-        return None
+    yrs = [c.year for c in inc.columns[:4]][::-1]
+
+    def cagr(s):  # D2 : sur les années réelles, jamais à travers un exercice manquant
+        s = [None if (v is None or v == 0) else v for v in s]
+        if len(s) != len(yrs) or sum(v is not None for v in s) < 3:
+            return None
+        return HR.cagr(s, yrs)
     d["rev_cagr3"], d["ni_cagr3"], d["fcf_cagr3"] = cagr(revs), cagr(nis), cagr(fcfs)
     opm = [(o / r) if (o is not None and r) else None for o, r in zip(ops, revs)]
     d["op_margin_trend"] = (opm[-1] - opm[0]) if (len(opm) >= 3 and opm[0] is not None and opm[-1] is not None) else None
@@ -694,11 +715,24 @@ def refresh_stale(out, now=None):
     return still
 
 
-def finalize_rows(rows, today_iso):
+def finalize_rows(rows, today_iso, hist=None):
     """Contrôles communs aux modes complet et --quick : ratios aberrants -> None, dates de résultats
-    passées -> None, champs des cycliques. Renvoie {champ: [symboles dont la valeur a été annulée]}."""
+    passées -> None, champs des cycliques, règles des séries (hist_rules : zéros, CA négatif, ruptures,
+    VE des financières). Renvoie {champ: [symboles dont la valeur a été annulée]}."""
     fixed = {}
+    if hist is None:
+        hist = load_json(os.path.join(DATA_DIR, "history.json"), {}).get("items", {})
+    # D7 : même ticker aux États-Unis et en Europe (MRK / MRK.DE, BA / BA.L) -> le titre européen garde son suffixe
+    seen = {}
     for r in rows:
+        seen[r.get("ticker")] = seen.get(r.get("ticker"), 0) + 1
+    for r in rows:
+        if seen.get(r.get("ticker"), 0) > 1 and r.get("index") != "SP500" and r.get("id"):
+            r["ticker"] = r["id"]
+    for r in rows:
+        if r.get("country") in COUNTRY_FR:  # lignes reprises d'une collecte antérieure
+            r["country"] = COUNTRY_FR[r["country"]]
+        HR.row_rules(r, hist.get(r["id"]))
         for k in RT.sanitize_row(r):
             fixed.setdefault(k, []).append(r["id"])
         if r.get("next_earnings") and not RT.future_or_none(r["next_earnings"], today_iso):

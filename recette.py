@@ -15,6 +15,10 @@ FIN = {"Finance"}
 TICKERS = ["SNDK", "MU", "EOG", "DVA", "MCD"]
 
 
+def by_id(C, t):
+    return next((c for c in C if c["id"] == t), {})
+
+
 def main(path="data/screener.json"):
     d = json.load(open(path))
     C = d["companies"]
@@ -37,6 +41,19 @@ def main(path="data/screener.json"):
     print(f"   P/B < 0 : {len(pb)} {pb[:5]}")
     print(f"   |ROE| > 200 % : {len(roe)} {roe[:5]}")
     print(f"   VE < 0 chez les financières : {len(ev)} {ev[:5]}  (corrigé en phase 2, D5)")
+
+    print("\n   Phase 2 (données)")
+    de = {"Deutschland", "Schweiz", "Australien", "Bermudas", "China", "Singapur", "Chile", "Brasilien", "Jordanien",
+          "Georgien", "Vereinigte Staaten von Amerika"}
+    print(f"   pays encore en allemand : {sum(c.get('country') in de for c in C)}")
+    tk = Counter(c.get("ticker") for c in C)
+    print(f"   tickers en double : {sum(1 for v in tk.values() if v > 1)} · MRK -> {[c['ticker'] for c in C if c['id'] in ('MRK', 'MRK.DE')]}")
+    print(f"   VE ou multiples VE renseignés chez les financières : "
+          f"{sum(1 for c in C if c.get('sector') in FIN and any(c.get(k) is not None for k in ('ev', 'ev_ebitda', 'ev_sales', 'ev_fcf')))}")
+    print(f"   CA nul ou négatif dans le tableau : {sum(1 for c in C if c.get('revenue') is not None and c['revenue'] <= 0)} · "
+          f"CA négatif signalé (rev_neg) : {sum(1 for c in C if c.get('rev_neg'))} · croissance du CA chez eux : "
+          f"{sum(1 for c in C if c.get('rev_neg') and c.get('rev_growth') is not None)}")
+    print(f"   ruptures de périmètre (break_year) : {sum(1 for c in C if c.get('break_year'))} · GE {by_id(C, 'GE').get('break_year')} · MMM {by_id(C, 'MMM').get('break_year')}")
 
     print("\n4. Notes et rangs")
     by = {c["id"]: c for c in C}
