@@ -46,6 +46,8 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
                       Investing.com, Le Monde, Le Figaro, BFM Business) + actualités par société (Yahoo).
                       Seuls titre, court extrait et lien sont conservés (7 jours) ; l'article se lit chez l'éditeur.
                       `python news.py` (flux) · `python news.py --stocks` (par société)
+- `segments.py`     : chiffre d'affaires par produit, division et zone (sociétés américaines, rapports 10-K/10-Q
+                      de la SEC) — onglet « Activités & ventes » de la fiche. Cache data/cache/seg/
 - `plan_run.py`     : choisit sur GitHub le type de mise à jour (actualités / cours du jour / complète)
 - `update_data.py --quick` : cours, signaux et notes du jour sans retélécharger les états financiers
 - `template.html`   : modèle du tableau de bord

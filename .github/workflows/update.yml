@@ -61,6 +61,10 @@ jobs:
         if: steps.plan.outputs.mode != 'news'
         run: python -W ignore news.py --stocks || echo "::warning::actualités par société indisponibles"
 
+      - name: Ventilation du chiffre d'affaires (SEC)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore segments.py || echo "::warning::ventilation indisponible"
+
       - name: Collecte complète
         if: steps.plan.outputs.mode == 'full'
         run: python -W ignore update_data.py

@@ -334,6 +334,18 @@ body.sidecol #side{margin-left:-252px}
 #ov{z-index:40}
 .dprice{margin-left:auto;text-align:right;line-height:1.15}
 .dlg{display:flex;align-items:center;gap:10px;flex:none}
+.bizg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start}
+.sharebar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:4px 0 12px}
+.sharebar i{display:block;min-width:2px}
+.biztab{width:100%;border-collapse:collapse;font-size:13px}
+.biztab th{font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.biztab td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.biztab .l{text-align:left;white-space:normal}
+.biztab td.l{font-weight:600}
+.biztab .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.biztab td:nth-child(3){min-width:120px}
+.biztab .shr{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--surface-3);margin-right:8px;vertical-align:middle;overflow:hidden}
+.biztab .shr i{display:block;height:100%;border-radius:3px}
 .logo{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:12px;background:#fff;border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .logo i{font-style:normal;font-weight:800;color:var(--accent-2);font-size:17px;letter-spacing:-.02em}
 .logo img{position:absolute;inset:12%;width:76%;height:76%;object-fit:contain;background:#fff}
@@ -440,6 +452,9 @@ body.sidecol #side{margin-left:-252px}
   .card div[style*="grid-template-columns"]:not(.kv){grid-template-columns:minmax(0,1fr) !important;gap:12px !important}
   .card svg{max-width:100%;height:auto}
   .ktiles{grid-template-columns:1fr 1fr;gap:8px}
+  .bizg{grid-template-columns:minmax(0,1fr);gap:12px}
+  .biztab .shr{width:36px}
+  .biztab td,.biztab th{padding:6px 5px}
   .kt{padding:10px 11px}
   .kt .kv2{font-size:20px}
   .kt .ks{flex-direction:column;gap:1px}
@@ -1368,9 +1383,96 @@ function riskCard(c){
   return `<div class="card"><h4>Risque</h4>${kv(c,[["beta","Bêta",v=>n(v,2)],["corr","Corrélation à l'indice",v=>n(v,2)],["volatility","Volatilité annualisée",v=>pct(v,0)],["sharpe","Sharpe (1 an)",v=>n(v,2)],["sortino","Sortino (1 an)",v=>n(v,2)],["max_dd","Drawdown max (1 an)",pctC],["short_float","Vente à découvert",v=>pct(v,1)],["institutions","Détention institutionnelle",v=>pct(v,0)],["mom_12_1","Momentum 12-1",pctC],["rs_6m","Force relative 6 mois",pctC]])}</div>`;
 }
 
+/* ============ activités & ventes (ventilation du chiffre d'affaires) ============ */
+const BIZCOL=['#3d63f5','#f0a030','#16a394','#d9477e','#8b62d9','#4fb0e8','#a8743f'],BIZOTHER='#8c96a8';
+const fyLbl=d=>'Ex. '+d.slice(0,4), qLbl=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
+const dLong=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+function bizFold(ax,max=7){
+  // regroupe au-delà de 7 lignes dans « Autres » (couleurs fixes, jamais recyclées)
+  const n=ax.names.length; if(n<=max+1) return {names:ax.names.map(x=>x[1]),keys:ax.names.map(x=>x[0]),data:ax.data,op:ax.op};
+  const fold=row=>row.slice(0,max).concat([row.slice(max).reduce((s,v)=>s+(v||0),0)]);
+  const data={},op={};for(const d in ax.data)data[d]=fold(ax.data[d]);
+  return {names:ax.names.slice(0,max).map(x=>x[1]).concat(['Autres ('+(n-max)+')']),keys:ax.names.slice(0,max).map(x=>x[0]).concat(['_other']),data,op:null,folded:true};
+}
+const bizColor=(i,f)=>f.keys[i]==='_other'?BIZOTHER:BIZCOL[i%BIZCOL.length];
+function stackChart(f,lbl){
+  const P=Object.keys(f.data).sort(),W=520,H=230,top=26,bot=26,N=P.length,bw=Math.min(92,W/N*.55);
+  const tot=P.map(d=>f.data[d].reduce((s,v)=>s+(v>0?v:0),0)),mx=Math.max(...tot)||1,y=v=>(H-top-bot)*v/mx;
+  let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
+  P.forEach((d,i)=>{const X=i*(W/N)+(W/N-bw)/2;let yy=H-bot;
+    f.data[d].forEach((v,j)=>{if(!(v>0))return;const h=y(v);yy-=h;
+      g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"><title>${esc(f.names[j])} · ${lbl(d)} : ${plain(money(v))} (${(v/tot[i]*100).toFixed(0)} %)</title></rect>`;});
+    g+=`<text x="${X+bw/2}" y="${yy-7}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(money(tot[i]))}</text><text x="${X+bw/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(lbl(d))}</text>`;});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+function shareBar(f,d){
+  const row=f.data[d],t=row.reduce((s,v)=>s+(v>0?v:0),0);
+  return `<div class="sharebar">${row.map((v,j)=>v>0?`<i style="flex:${v};background:${bizColor(j,f)}" title="${esc(f.names[j])} : ${(v/t*100).toFixed(1)} %"></i>`:'').join('')}</div>`;
+}
+function qYoY(Q,key,member){
+  const ax=Q&&Q[key]; if(!ax) return null;
+  const P=Object.keys(ax.data).sort(),dl=P[P.length-1],dp=P.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-364)<25);
+  if(!dp) return null; const j=ax.names.findIndex(x=>x[0]===member); if(j<0) return null;
+  const a=ax.data[dl][j],b=ax.data[dp][j]; return a>0&&b>0?a/b-1:null;
+}
+function bizCard(c,key,title,help){
+  const S=c.seg||{},A=S.A&&S.A[key]?S.A:null,Q=S.Q,src=A||(Q&&Q[key]?Q:null); if(!src) return '';
+  const ax=src[key],f=bizFold(ax),P=Object.keys(f.data).sort(),dl=P[P.length-1],dp=P.length>1?P[P.length-2]:null;
+  const isA=!!A,lbl=isA?fyLbl:qLbl,row=f.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
+  const opRow=ax.op&&ax.op[dl]&&!f.folded?ax.op[dl]:null;
+  const hasQ=f.keys.some(k=>k!=='_other'&&qYoY(Q,key,k)!==null);
+  const rows=f.names.map((nm,j)=>{const v=row[j];if(!(v>0))return '';const pv=dp?f.data[dp][j]:null,gr=v>0&&pv>0?v/pv-1:null,qy=f.keys[j]==='_other'?null:qYoY(Q,key,f.keys[j]);
+    const om=opRow&&!nul(opRow[j])?opRow[j]/v:null;
+    return `<tr><td class="l"><span class="sw" style="background:${bizColor(j,f)}"></span>${esc(nm)}</td><td class="num">${money(v)}</td>
+      <td><div class="shr"><i style="width:${(v/t*100).toFixed(1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${(v/t*100).toFixed(1)} %</span></td>
+      <td class="num">${isA&&dp?pctC(gr):D}</td>${hasQ?`<td class="num">${pctC(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
+  return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
+    <div class="bizg"><div>${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${esc(nm)}</span>`).join('')}</div></div>
+    <div style="min-width:0;overflow-x:auto">${shareBar(f,dl)}<table class="biztab"><thead><tr><th class="l">${key==='geo'?'Zone':key==='segments'?'Division':'Activité'}</th><th>CA ${isA?fyLbl(dl).toLowerCase():'trim.'}</th><th>Part</th><th>${isA?'Croiss. annuelle':''}</th>${hasQ?`<th title="Dernier trimestre comparé au même trimestre de l'an dernier">Dernier trim.</th>`:''}${opRow?'<th title="Résultat opérationnel de la division / son chiffre d\'affaires">Marge op.</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="help">${help}</div></div>`;
+}
+function bizKpis(c){
+  const S=c.seg||{},A=S.A||{},Q=S.Q||{},tiles=[];
+  const main=A.products||A.segments||Q.products||Q.segments;
+  const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
+  if(main){const P=Object.keys(main.data).sort(),dl=P[P.length-1],row=main.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
+    tiles.push(tile('Activité n° 1',esc(main.names[0][1]),`${(row[0]/t*100).toFixed(0)} % du chiffre d'affaires`));
+    const top3=row.slice(0,3).reduce((s,v)=>s+(v||0),0)/t;
+    tiles.push(tile('Concentration',`${(top3*100).toFixed(0)} %`,`part des 3 premières activités sur ${main.names.length}`));
+    if(P.length>1){const dp=P[P.length-2];let best=null;row.forEach((v,j)=>{const pv=main.data[dp][j];if(v>0&&pv>0){const dv=v-pv;if(!best||dv>best.dv)best={j,dv,g:v/pv-1};}});
+      if(best&&best.dv>0)tiles.push(tile('Moteur de croissance',esc(main.names[best.j][1]),`+${plain(money(best.dv))} sur un an (${plain(pct(best.g,0,true))})`));}
+  }
+  const geo=A.geo||Q.geo;
+  if(geo){const P=Object.keys(geo.data).sort(),row=geo.data[P[P.length-1]],t=row.reduce((s,v)=>s+(v>0?v:0),0),j=geo.names.findIndex(x=>/^(US|UnitedStatesMember)$/.test(x[0])||x[1]==='États-Unis');
+    if(j>=0)tiles.push(tile('Hors États-Unis',`${((1-row[j]/t)*100).toFixed(0)} %`,'part du chiffre d\'affaires réalisée à l\'étranger'));
+    const k=geo.names.findIndex(x=>/^Chine/.test(x[1]));if(k>=0)tiles.push(tile('Exposition à la Chine',`${(row[k]/t*100).toFixed(0)} %`,esc(geo.names[k][1])));}
+  const sg=A.segments;
+  if(sg&&sg.op){const d=Object.keys(sg.op).sort().pop(),r=sg.data[d],o=sg.op[d];let b=null;r.forEach((v,j)=>{if(v>0&&!nul(o[j])){const m=o[j]/v;if(!b||m>b.m)b={j,m};}});
+    if(b)tiles.push(tile('Division la plus rentable',esc(sg.names[b.j][1]),`marge opérationnelle ${plain(pct(b.m,1))}`));}
+  const qt=Q.total&&Object.keys(Q.total).sort();
+  if(qt&&qt.length){const dl=qt[qt.length-1],dp=qt.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-364)<25);
+    if(dp)tiles.push(tile('Dernier trimestre',plain(pct(Q.total[dl]/Q.total[dp]-1,1,true)),`chiffre d'affaires vs même trimestre ${dp.slice(0,4)} · ${plain(money(Q.total[dl]))}`));}
+  return tiles.length?`<div class="ktiles">${tiles.join('')}</div>`:'';
+}
+function bizTab(c){
+  if(!c.seg) return `<div class="card"><h4>Activités &amp; ventes</h4><p class="mut" style="margin:0">${c.index==='SP500'?
+    "Cette société ne publie pas de ventilation exploitable de son chiffre d'affaires dans ses rapports à la SEC (cas fréquent des banques, assureurs et sociétés mono-activité).":
+    "La ventilation par produit et par division est disponible pour les sociétés américaines (rapports officiels déposés à la SEC). Les groupes européens ne publient leur information sectorielle que sous forme de texte dans leur rapport annuel, sans données structurées exploitables automatiquement."}</p>
+    <p class="mut" style="margin:10px 0 0">Voir l'onglet <a class="lnk" data-dtab="growth">Croissance &amp; rentabilité</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>`;
+  const S=c.seg;
+  return `<div class="gtitle">Activités &amp; ventes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· d'après ${S.A_date?'le rapport annuel 10-K':''}${S.A_date&&S.Q_date?' et ':''}${S.Q_date?'le dernier rapport trimestriel 10-Q':''} déposés à la SEC</span></div>
+    ${bizKpis(c)}
+    <div class="dgrid" style="margin-top:12px">
+    ${bizCard(c,'products','Chiffre d\'affaires par produit et service',"Ventilation publiée par la société. « Croiss. annuelle » : dernier exercice comparé au précédent. « Dernier trim. » : dernier trimestre publié comparé au même trimestre de l'année précédente.")}
+    ${bizCard(c,'segments','Chiffre d\'affaires par division',"Divisions (« segments ») telles que la direction les pilote. La marge opérationnelle est le résultat opérationnel de la division rapporté à son chiffre d'affaires, avant frais centraux non répartis.")}
+    ${bizCard(c,'geo','Chiffre d\'affaires par zone géographique',"Selon la localisation des clients, telle que publiée. Certaines sociétés ne détaillent que les principaux pays.")}
+    </div><div class="help">Montants en ${st.ccy==='EUR'?'euros (convertis au cours du jour)':'dollars'}. Les sous-totaux en double sont retirés automatiquement ; « ventilation partielle » signale que la somme des lignes ne reconstitue pas exactement le total publié.</div>`;
+}
+
 /* ============ fiche société : onglets ============ */
-const DTABS=[['gen','Cours & technique'],['valo','Valorisation'],['growth','Croissance & rentabilité'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
+const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['valo','Valorisation'],['growth','Croissance & rentabilité'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
 const DT={
+  biz:c=>bizTab(c),
   gen:c=>`<div class="dgrid">${chartCard(c)}${techCard(c)}${perfCard(c)}<div class="card"><h4>Analystes</h4>${analystBox(c)}</div>${riskCard(c)}
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
   valo:c=>`<div class="gtitle">${gradeBadge(c.s_valuation,20)} Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· note ${n(c.s_valuation,0)}/100, comparée aux sociétés du même secteur</span></div>

@@ -719,7 +719,10 @@ def attach_news(payload):
     sn = load_json(os.path.join(DATA_DIR, "stock_news.json"), {})
     out = dict(payload, news={"updated": nj.get("updated"), "sources": nj.get("sources", []), "items": nj.get("items", [])})
     if sn:
-        out["companies"] = [dict(c, news=sn.get(c["id"]) or []) for c in payload.get("companies", [])]
+        out["companies"] = [dict(c, news=sn.get(c["id"]) or []) for c in out.get("companies", [])]
+    seg = load_json(os.path.join(DATA_DIR, "segments.json"), {}).get("items", {})
+    if seg:  # ventilation du chiffre d'affaires (segments.py, rapports SEC)
+        out["companies"] = [dict(c, seg=seg[c["id"]]) if c["id"] in seg else c for c in out.get("companies", [])]
     return out
 
 
