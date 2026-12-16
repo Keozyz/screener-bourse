@@ -333,6 +333,10 @@ body.sidecol #side{margin-left:-252px}
 #drawer{width:min(1240px,100vw);z-index:41}
 #ov{z-index:40}
 .dprice{margin-left:auto;text-align:right;line-height:1.15}
+.dlg{display:flex;align-items:center;gap:10px;flex:none}
+.logo{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:12px;background:#fff;border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.logo i{font-style:normal;font-weight:800;color:var(--accent-2);font-size:17px;letter-spacing:-.02em}
+.logo img{position:absolute;inset:12%;width:76%;height:76%;object-fit:contain;background:#fff}
 .dprice .px{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
 .dprice .pc{font-size:14px;font-weight:700}
 .dprice .pd{font-size:11px;color:var(--text-3)}
@@ -423,8 +427,9 @@ body.sidecol #side{margin-left:-252px}
   .dhead{padding:10px 12px;gap:10px;flex-wrap:wrap}
   .dhead .t{font-size:16px;line-height:1.25}
   .dhead .t span{display:block;font-size:13px}
-  .dhead>div:nth-child(2){flex:1 1 calc(100% - 110px)}
-  .dprice{order:5;margin-left:56px;text-align:left;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .dhead>div:nth-child(2){flex:1 1 calc(100% - 140px)}
+  .dlg .logo{width:46px !important;height:46px !important}
+  .dprice{order:5;margin-left:0;text-align:left;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
   .dprice .px{font-size:20px}
   .close{position:absolute;right:10px;top:8px}
   .dtabs{padding:0 6px}
@@ -1409,11 +1414,17 @@ const DT={
     </div></div></div>`;},
   news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · ${esc(c.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div><div class="help">Sources : Yahoo Finance (actualités liées au titre) et flux d'actualités du site où la société est citée.</div>`;},
 };
+/* logos : Financial Modeling Prep (par symbole), sinon icône du site de la société, sinon initiales */
+const domainOf=c=>{try{return new URL(c.website).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function logoHTML(c,sz){
+  return `<span class="logo" style="width:${sz}px;height:${sz}px" title="${esc(c.name)}"><i>${esc((c.ticker||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,3))}</i><img alt="" referrerpolicy="no-referrer" src="https://financialmodelingprep.com/image-stock/${encodeURIComponent(c.id)}.png" data-d="${esc(domainOf(c))}" onerror="logoFail(this)"></span>`;
+}
+window.logoFail=img=>{const d=img.dataset.d;if(d&&!img.dataset.g){img.dataset.g=1;img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=128';}else img.remove();};
 function openDetail(id,tab){
   const c=BYID[id]; if(!c) return; hideTip(); $('#gres').style.display='none';
   st.dtab=tab||'gen'; window._dc=c;
   $('#drawer').innerHTML=`
-  <div class="dhead">${gradeBadge(c.score,42)}
+  <div class="dhead"><div class="dlg">${logoHTML(c,58)}${gradeBadge(c.score,36)}</div>
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
     <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank})${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${sigPill(c.signal)} ${moatTag(c)} ${aiTag(c)}</div></div>
