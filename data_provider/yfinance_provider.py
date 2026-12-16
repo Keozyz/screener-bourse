@@ -1,0 +1,59 @@
+# -*- coding: utf-8 -*-
+"""Implémentation Yahoo Finance (bibliothèque yfinance, non officielle, usage personnel)."""
+import time
+
+import yfinance as yf
+
+from .base import MarketDataProvider
+
+
+class YFinanceProvider(MarketDataProvider):
+    name = "yfinance"
+
+    def history(self, symbols, period=None, start=None, end=None, threads=True):
+        symbols = list(symbols)
+        if not symbols:
+            return {}
+        kw = {"start": start, "end": end} if start else {"period": period or "2y"}
+        df = yf.download(symbols, interval="1d", group_by="ticker", auto_adjust=True,
+                         threads=threads, progress=False, **kw)
+        out = {}
+        for s in symbols:
+            try:
+                out[s] = (df[s] if len(symbols) > 1 else df).dropna(how="all")
+            except Exception:
+                pass
+        return out
+
+    def info(self, symbol):
+        return yf.Ticker(symbol).info or {}
+
+    def annual_statements(self, symbol):
+        t = yf.Ticker(symbol)
+        return t.income_stmt, t.balance_sheet, t.cashflow
+
+    def quarterly_statements(self, symbol):
+        t = yf.Ticker(symbol)
+        return t.quarterly_income_stmt, t.quarterly_balance_sheet, t.quarterly_cashflow
+
+    def calendar(self, symbol):
+        return yf.Ticker(symbol).calendar or {}
+
+    def symbol_for_isin(self, isin, session=None):
+        import requests
+        sess = session or requests.Session()
+        if session is None:  # la recherche Yahoo refuse les UA navigateur complets (429)
+            sess.headers.update({"User-Agent": "Mozilla/5.0"})
+        for attempt in range(3):
+            try:
+                r = sess.get("https://query2.finance.yahoo.com/v1/finance/search",
+                             params={"q": isin, "quotesCount": 10, "newsCount": 0}, timeout=20)
+                if r.status_code == 200:
+                    qs = [q for q in r.json().get("quotes", []) if q.get("quoteType") == "EQUITY"]
+                    eu = [q for q in qs if "." in q.get("symbol", "")]
+                    pick = (eu or qs or [None])[0]
+                    return pick["symbol"] if pick else None
+            except Exception:
+                pass
+            time.sleep(2 * (attempt + 1))
+        return None

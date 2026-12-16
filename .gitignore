@@ -24,3 +24,6 @@
 !requirements-dev.txt
 !tests/
 !tests/*.py
+!quality.py
+!data_provider/
+!data_provider/*.py

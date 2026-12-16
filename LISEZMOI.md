@@ -65,11 +65,18 @@ Pondérations des piliers : variable `WEIGHTS` dans `scoring.py`.
 - `freshness.py`    : séance attendue par place de cotation, alerte de retard des cours
 - `snapshots.py`    : instantané compact à chaque génération (`data/history/snap_*.json`), comparaison
                       avec l'instantané d'il y a ~7 jours (« Note en hausse », « Nouveaux résultats publiés »)
+- `data_provider/`  : accès aux données de marché derrière une interface unique (`base.py`) ;
+                      implémentation `yfinance_provider.py` (défaut, `SCREENER_PROVIDER=yfinance`).
+                      Pour une autre source : une classe qui hérite de `MarketDataProvider`, enregistrée dans
+                      `data_provider/__init__.py` ; le reste du code ne change pas.
+- `quality.py`      : rapport qualité à chaque génération (console + page Méthodologie) : remplissage par
+                      champ, valeurs aberrantes, incohérences, sociétés en échec, fraîcheur des cours
 - `knowledge.py`    : `NO_MOAT` = sociétés évaluées SANS MOAT (les autres absentes de `MOAT` sont « non évaluées »)
 
 ## Tests
     .venv/bin/pip install -r requirements-dev.txt
     .venv/bin/python -m pytest -q tests
+    SCREENER_JSON=data/screener.json .venv/bin/python -m pytest -q tests/test_data_coherence.py   # contrôles sur les données générées
     # collecte de test sur quelques symboles, dans un dossier séparé :
     SCREENER_DATA=/tmp/test SCREENER_HTML=/tmp/test/screener.html .venv/bin/python update_data.py --tickers EOG,MU,AZN.L,NESN.SW
 Les thèmes qualitatifs sont des appréciations analytiques, pas des données de marché.

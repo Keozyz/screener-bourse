@@ -12,7 +12,7 @@ import os
 import time
 from datetime import datetime, timezone
 
-import yfinance as yf
+from data_provider import get_provider
 
 Q_TTL_DAYS = 100        # sécurité : on retélécharge au moins tous les 100 jours
 Q_LAG_RETRY_DAYS = 6    # Yahoo publie parfois les comptes quelques jours après la date du trimestre
@@ -208,8 +208,7 @@ def fetch_quarterly(sym, mrq, cache_dir):
             return c
     for k in range(3):
         try:
-            t = yf.Ticker(sym)
-            inc, bs, cf = t.quarterly_income_stmt, t.quarterly_balance_sheet, t.quarterly_cashflow
+            inc, bs, cf = get_provider().quarterly_statements(sym)
             if inc is not None and not inc.empty:
                 i, d_i = _extract(inc, INC)
                 b, d_b = _extract(bs, BS)
@@ -242,8 +241,7 @@ def fetch_annual(sym, cache_dir):
         return c if c.get("dates") else None
     for k in range(3):
         try:
-            t = yf.Ticker(sym)
-            inc, bs, cf = t.income_stmt, t.balance_sheet, t.cashflow
+            inc, bs, cf = get_provider().annual_statements(sym)
             if inc is not None and not inc.empty:
                 i, d_i = _extract(inc, INC, n=5)
                 b, d_b = _extract(bs, BS, n=5)

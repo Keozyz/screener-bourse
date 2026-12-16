@@ -35,13 +35,17 @@ warnings.filterwarnings("ignore")
 import numpy as np
 import pandas as pd
 import requests
-import yfinance as yf
+
+from data_provider import get_provider
 
 import freshness as FR
 import knowledge as KB
+import quality as QA
 import ratios as RT
 import sector_kpi as SK
 import snapshots as SN
+
+P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -126,19 +130,7 @@ def get_sp500():
 
 
 def yahoo_symbol_for_isin(isin, sess):
-    for attempt in range(3):
-        try:
-            r = sess.get("https://query2.finance.yahoo.com/v1/finance/search",
-                         params={"q": isin, "quotesCount": 10, "newsCount": 0}, timeout=20)
-            if r.status_code == 200:
-                qs = [q for q in r.json().get("quotes", []) if q.get("quoteType") == "EQUITY"]
-                eu = [q for q in qs if "." in q.get("symbol", "")]
-                pick = (eu or qs or [None])[0]
-                return pick["symbol"] if pick else None
-        except Exception:
-            pass
-        time.sleep(2 * (attempt + 1))
-    return None
+    return P.symbol_for_isin(isin, sess)
 
 
 def get_stoxx600():
@@ -196,17 +188,7 @@ def get_fx(currencies):
     """{devise: USD pour 1 unité}."""
     majors = {major(c) for c in currencies if c}
     majors |= {"EUR"}
-    majors.discard("USD")
-    rates = {"USD": 1.0}
-    syms = [f"{m}USD=X" for m in sorted(majors)]
-    px = yf.download(syms, period="10d", progress=False, auto_adjust=True)["Close"]
-    if isinstance(px, pd.Series):
-        px = px.to_frame(syms[0])
-    for m in majors:
-        s = px.get(f"{m}USD=X")
-        if s is not None and s.dropna().size:
-            rates[m] = float(s.dropna().iloc[-1])
-    return rates
+    return P.fx_to_usd(majors)
 
 
 # =============================================================== 3. Profil & KPI
@@ -223,7 +205,7 @@ def num(v):
 def fetch_info(sym, retries=3):
     for k in range(retries):
         try:
-            info = yf.Ticker(sym).info
+            info = P.info(sym)
             if info and len(info) > 20:
                 return info
         except Exception:
@@ -348,8 +330,7 @@ def statements(sym):
     d = None
     for k in range(3):
         try:
-            t = yf.Ticker(sym)
-            inc, bs, cf = t.income_stmt, t.balance_sheet, t.cashflow
+            inc, bs, cf = P.annual_statements(sym)
             if inc is not None and not inc.empty:
                 d = compute_fin(inc, bs, cf)
                 break
@@ -616,25 +597,20 @@ def download_history(symbols):
     out = {}
     for i in range(0, len(symbols), 100):
         chunk = symbols[i:i + 100]
-        df = None
+        got = None
         for _ in range(3):
             try:
-                df = yf.download(chunk, period="2y", interval="1d", group_by="ticker",
-                                 auto_adjust=True, threads=True, progress=False)
+                got = P.history(chunk, period="2y")
                 break
             except Exception as e:
                 log("  nouvel essai", e)
                 time.sleep(5)
-        if df is None:
+        if got is None:
             continue
-        for s in chunk:
-            try:
-                out[s] = (df[s] if len(chunk) > 1 else df).dropna(how="all")
-            except Exception:
-                pass
+        out.update(got)
         log(f"  {min(i + 100, len(symbols))}/{len(symbols)}")
-    refresh_stale(out)
-    # yf.download ne lève pas d'erreur en cas de limitation : on reprend les titres vides
+    STALE[:] = refresh_stale(out)
+    # le fournisseur ne lève pas forcément d'erreur en cas de limitation : on reprend les titres vides
     for rnd in range(3):
         missing = [s for s in symbols if s not in out or out[s] is None or len(out[s].dropna(subset=["Close"]) if "Close" in out[s] else []) < 50]
         if not missing:
@@ -644,16 +620,13 @@ def download_history(symbols):
         for i in range(0, len(missing), 40):
             chunk = missing[i:i + 40]
             try:
-                df = yf.download(chunk, period="2y", interval="1d", group_by="ticker",
-                                 auto_adjust=True, threads=False, progress=False)
+                out.update(P.history(chunk, period="2y", threads=False))
             except Exception:
                 continue
-            for s in chunk:
-                try:
-                    out[s] = (df[s] if len(chunk) > 1 else df).dropna(how="all")
-                except Exception:
-                    pass
     return out
+
+
+STALE = []  # titres encore sans la séance attendue après le nouvel essai (rapport qualité)
 
 
 def _last_close_date(df):
@@ -678,15 +651,13 @@ def refresh_stale(out, now=None):
     for i in range(0, len(stale), 50):
         chunk = stale[i:i + 50]
         try:
-            df = yf.download(chunk, start=start, end=end, interval="1d", group_by="ticker",
-                             auto_adjust=True, threads=True, progress=False)
+            got = P.history(chunk, start=start, end=end)
         except Exception as e:
             log("  échec du nouvel essai", e)
             continue
         for s in chunk:
-            try:
-                x = (df[s] if len(chunk) > 1 else df).dropna(how="all")
-            except Exception:
+            x = got.get(s)
+            if x is None:
                 continue
             if (_last_close_date(x) or date.min) > (_last_close_date(out[s]) or date.min):
                 out[s] = x
@@ -698,13 +669,13 @@ def refresh_stale(out, now=None):
 
 def finalize_rows(rows, today_iso):
     """Contrôles communs aux modes complet et --quick : ratios aberrants -> None, dates de résultats
-    passées -> None, champs des cycliques. Renvoie {champ: nb de valeurs annulées}."""
+    passées -> None, champs des cycliques. Renvoie {champ: [symboles dont la valeur a été annulée]}."""
     fixed = {}
     for r in rows:
         for k in RT.sanitize_row(r):
-            fixed[k] = fixed.get(k, 0) + 1
+            fixed.setdefault(k, []).append(r["id"])
         if r.get("next_earnings") and not RT.future_or_none(r["next_earnings"], today_iso):
-            fixed["next_earnings"] = fixed.get("next_earnings", 0) + 1
+            fixed.setdefault("next_earnings", []).append(r["id"])
             r["next_earnings"] = None
         r.update(RT.cyclical_fields(r))
     return fixed
@@ -713,7 +684,7 @@ def finalize_rows(rows, today_iso):
 def fetch_calendar_earnings(sym, today):
     """Prochaine date de résultats via le calendrier Yahoo (si .info ne donne qu'une date passée)."""
     try:
-        return RT.next_from_calendar(yf.Ticker(sym).calendar, today)
+        return RT.next_from_calendar(P.calendar(sym), today)
     except Exception:
         return None
 
@@ -825,9 +796,10 @@ def quick_update():
     previous = history_and_previous(companies, generated)
     fr = FR.report(companies, markets)
     log_freshness(fr)
-    log(f"Valeurs aberrantes mises à n.d. : {fixed}")
+    qa = QA.build(companies, generated, fr, prev.get("failed"), fixed, STALE)
+    QA.log_report(qa, log)
     payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS,
-                         themes=themes, companies=companies, freshness=fr,
+                         themes=themes, companies=companies, freshness=fr, quality=qa,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
     save_json(MAIN_JSON, payload)
     build_html(payload)
@@ -970,7 +942,6 @@ def main():
         rows.append(row)
 
     fixed = finalize_rows(rows, today.isoformat())
-    log(f"Valeurs aberrantes mises à n.d. : {fixed}")
     companies = to_companies(score(pd.DataFrame(rows)))
     themes = KB.apply_themes(companies)
 
@@ -984,8 +955,10 @@ def main():
     previous = history_and_previous(companies, generated)
     fr = FR.report(companies, markets)
     log_freshness(fr)
+    qa = QA.build(companies, generated, fr, failed, fixed, STALE)
+    QA.log_report(qa, log)
     payload = clean({
-        "generated": generated, "previous": previous, "freshness": fr,
+        "generated": generated, "previous": previous, "freshness": fr, "quality": qa,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
