@@ -7,7 +7,7 @@ Sur le site : actualités toutes les 30 minutes, cours et signaux chaque soir de
 données financières complètes chaque samedi.
 
 ## Ouvrir le screener
-Double-cliquez sur `screener.html` (fonctionne hors connexion, toutes les données sont dedans).
+Double-cliquez sur `screener.html` (produit par `./run_weekly.sh` ou `update_data.py --single-file` : fonctionne hors connexion, toutes les données sont dedans). Le site en ligne utilise le mode site, plus léger (voir « Fichiers »).
 
 Menu à gauche (repliable avec ☰) : Accueil (indices du jour, cartes S&P 500 et STOXX 600 en
 variation du jour, actualités macro et marchés, plus fortes hausses/baisses, secteurs du jour,
@@ -53,6 +53,13 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
                       Seuls les tableaux qui se somment au CA publié sont retenus. Cache data/cache/esef/
 - `plan_run.py`     : choisit sur GitHub le type de mise à jour (actualités / cours du jour / complète)
 - `update_data.py --quick` : cours, signaux et notes du jour sans retélécharger les états financiers
+- Sortie : par défaut un **site léger** dans `web/` (`index.html`, `data/main.json` pour l'accueil et les
+  listes, `data/charts/<symbole>.json` chargé à l'ouverture d'une fiche). Il s'ouvre via un serveur web :
+  `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
+  l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
+- `site_build.py`   : découpage des données et page du mode site
+- `encrypt_page.py --site web site` : chiffre chaque fichier du site (GitHub) ;
+  `encrypt_page.py screener.html site/index.html` : chiffre le fichier unique
 - `template.html`   : modèle du tableau de bord
 - `screener.html`   : tableau de bord généré
 - `data/screener.json` : dernières données · `data/history/` : un instantané par semaine

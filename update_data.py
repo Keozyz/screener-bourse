@@ -43,6 +43,7 @@ import knowledge as KB
 import quality as QA
 import ratios as RT
 import sector_kpi as SK
+import site_build as SB
 import snapshots as SN
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
@@ -57,6 +58,8 @@ Q_DIR = os.path.join(CACHE_DIR, "quarterly")
 A_DIR = os.path.join(CACHE_DIR, "annual")
 TEMPLATE = os.path.join(ROOT, "template.html")
 OUTPUT_HTML = os.environ.get("SCREENER_HTML") or os.path.join(ROOT, "screener.html")
+OUTPUT_SITE = os.environ.get("SCREENER_SITE") or os.path.join(ROOT, "web")  # mode site (défaut)
+SINGLE_FILE = False  # --single-file : tout dans screener.html (ancien mode)
 MAIN_JSON = os.path.join(DATA_DIR, "screener.json")
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
@@ -742,6 +745,12 @@ def build_html(payload):
     payload = attach_news(payload)
     with open(TEMPLATE, encoding="utf-8") as f:
         tpl = f.read()
+    if not SINGLE_FILE:
+        sizes = SB.write_site(payload, tpl, OUTPUT_SITE)
+        charts = sum(v for k, v in sizes.items() if k.startswith("data/charts/"))
+        log(f"Site écrit : {OUTPUT_SITE} (index.html {sizes['index.html'] / 1e3:.0f} Ko, data/main.json "
+            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 2} fiches {charts / 1e6:.1f} Mo)")
+        return
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
         f.write(tpl.replace("/*__DATA__*/null", data))
@@ -814,7 +823,11 @@ def main():
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
     ap.add_argument("--quick", action="store_true", help="cours et signaux du jour seulement")
+    ap.add_argument("--single-file", action="store_true",
+                    help="un seul fichier screener.html (sinon : site web/ avec données chargées à la demande)")
     args = ap.parse_args()
+    global SINGLE_FILE
+    SINGLE_FILE = args.single_file
     for d in (HIST_DIR, FIN_DIR, Q_DIR, A_DIR):
         os.makedirs(d, exist_ok=True)
     if args.html_only:

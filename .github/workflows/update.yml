@@ -89,12 +89,14 @@ jobs:
           path: data
           key: screener-data-${{ github.run_id }}
 
-      - name: Chiffrement de la page
+      # Mode site : web/index.html + web/data/main.json + web/data/charts/*.json, chacun chiffré
+      # dans site/ (seuls index.html, la page de mot de passe, et des fichiers .bin chiffrés sont publiés).
+      - name: Chiffrement du site
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
         run: |
-          PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py screener.html site/index.html
-          rm -f screener.html
+          PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py --site web site
+          rm -rf web
 
       - uses: actions/upload-pages-artifact@v3
         with:

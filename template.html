@@ -560,6 +560,14 @@ body.sidecol #side{margin-left:-252px}
 const DATA = /*__DATA__*/null;
 const ALL = DATA.companies;
 const BYID = Object.fromEntries(ALL.map(c=>[c.id,c]));
+/* Mode site : le détail d'une fiche (graphique, actualités, description…) est chargé à son ouverture */
+const fileId = id => String(id).replace(/[^A-Za-z0-9._-]/g,'_');
+const DETAIL_P = {};
+function ensureDetail(c){
+  if(!DATA.split||c._full) return Promise.resolve(c);
+  return DETAIL_P[c.id]||(DETAIL_P[c.id]=window.__fetchJSON('data/charts/'+encodeURIComponent(fileId(c.id))+'.json',DATA.generated)
+    .then(d=>{Object.assign(c,d);c._full=true;return c;}));
+}
 const THEMES = DATA.themes||[];
 const TBYID = Object.fromEntries(THEMES.map(t=>[t.id,t]));
 const $ = s => document.querySelector(s);
@@ -1546,7 +1554,14 @@ function logoHTML(c,sz){
 }
 window.logoFail=img=>{const d=img.dataset.d;if(d&&!img.dataset.g){img.dataset.g=1;img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=128';}else img.remove();};
 function openDetail(id,tab){
-  const c=BYID[id]; if(!c) return; hideTip(); $('#gres').style.display='none';
+  const c=BYID[id]; if(!c) return;
+  if(DATA.split&&!c._full){
+    document.body.style.cursor='progress';
+    ensureDetail(c).catch(e=>{console.warn('Fiche '+id+' : détail indisponible',e);c._full=true;})
+      .finally(()=>{document.body.style.cursor='';openDetail(id,tab);});
+    return;
+  }
+  hideTip(); $('#gres').style.display='none';
   st.dtab=tab||'gen'; window._dc=c;
   $('#drawer').innerHTML=`
   <div class="dhead"><div class="dlg">${logoHTML(c,58)}${gradeBadge(c.score,36)}</div>

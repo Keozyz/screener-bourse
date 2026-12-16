@@ -3,4 +3,4 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 mkdir -p data
-"$DIR/.venv/bin/python" -W ignore update_data.py >> data/weekly.log 2>&1
+"$DIR/.venv/bin/python" -W ignore update_data.py --single-file >> data/weekly.log 2>&1

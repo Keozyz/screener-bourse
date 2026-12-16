@@ -1,6 +1,11 @@
-"""Chiffre screener.html en une page protégée par mot de passe.
+"""Chiffre le screener en une page protégée par mot de passe.
 
-Usage : PAGE_PASSWORD=... python encrypt_page.py screener.html site/index.html
+Usage : PAGE_PASSWORD=... python encrypt_page.py screener.html site/index.html   (fichier unique)
+        PAGE_PASSWORD=... python encrypt_page.py --site web site                (mode site)
+
+Mode site : chaque fichier de web/ (interface, data/main.json, data/charts/*.json) est compressé
+puis chiffré dans site/<fichier>.bin ; site/index.html demande le mot de passe, déchiffre
+l'interface, qui déchiffre ensuite ses données avec la même clé (gardée pour la session).
 
 La page produite ne contient que des données chiffrées (AES-256-GCM, clé dérivée du mot
 de passe par PBKDF2-SHA256, 600 000 itérations). Elle se déchiffre dans le navigateur
@@ -10,6 +15,7 @@ import base64
 import hashlib
 import gzip
 import os
+import shutil
 import sys
 
 from cryptography.hazmat.primitives import hashes
@@ -55,6 +61,7 @@ async function derive(pw){
   return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(SALT),iterations:IT},base,256));
 }
 const saved=localStorage.getItem(KEY);
+__SITE_OPEN__
 if(saved){open_(b64(saved)).catch(()=>localStorage.removeItem(KEY));}
 document.getElementById("f").onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById("b"),er=document.getElementById("e");
@@ -68,22 +75,90 @@ document.getElementById("f").onsubmit=async e=>{
 </script></body></html>"""
 
 
+# Mode site : l'interface est dans app.bin ; la clé est gardée pour la session (sessionStorage) afin
+# que l'interface déchiffre data/main.json.bin et les fiches data/charts/*.json.bin.
+SITE_OPEN = r"""async function open_(raw){
+  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const r=await fetch("app.bin?v="+Date.now()); if(!r.ok) throw new Error("app.bin "+r.status);
+  const b=new Uint8Array(await r.arrayBuffer());
+  const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12));
+  sessionStorage.setItem("screener_k",btoa(String.fromCharCode(...raw)));
+  const html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  document.open();document.write(html);document.close();
+}"""
+ENC_MARK = "/*__ENC__*/false"
+
+
+def site_salt():
+    # Sel fixe (propre à ce site) : la clé mémorisée par « Se souvenir sur cet appareil »
+    # reste valable d'une mise à jour à l'autre. Le vecteur d'initialisation reste aléatoire.
+    return hashlib.sha256(("screener-bourse/" + os.environ.get("PAGE_SALT", "v1")).encode()).digest()[:16]
+
+
+def derive(pw, salt):
+    return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(pw.encode())
+
+
+def encrypt_blob(key, data):
+    """gzip puis AES-256-GCM -> iv (12 octets) + texte chiffré (format lu par le navigateur)."""
+    iv = os.urandom(12)
+    return iv + AESGCM(key).encrypt(iv, gzip.compress(data, 9), None)
+
+
+def decrypt_blob(key, blob):
+    return gzip.decompress(AESGCM(key).decrypt(blob[:12], blob[12:], None))
+
+
+def password_page(salt, iv=b"", ct=b"", site=False):
+    e = lambda b: base64.b64encode(b).decode()
+    date = os.environ.get("PAGE_DATE", "")
+    page = PAGE
+    if site:  # remplace la fonction open_ (contenu chiffré inline) par la version qui lit app.bin
+        a = page.index("async function open_(raw){")
+        b = page.index("}\n", page.index("document.close();", a)) + 2
+        page = page[:a] + page[b:]
+    page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "")
+    return (page.replace("__SALT__", e(salt)).replace("__IV__", e(iv)).replace("__ITER__", str(ITER))
+            .replace("__DATE__", date or "chaque samedi").replace("__CT__", e(ct)))
+
+
+def encrypt_site(src_dir, dst_dir, pw):
+    salt = site_salt()
+    key = derive(pw, salt)
+    shutil.rmtree(dst_dir, ignore_errors=True)
+    n, total = 0, 0
+    for root, _, files in os.walk(src_dir):
+        for name in files:
+            src = os.path.join(root, name)
+            rel = os.path.relpath(src, src_dir)
+            data = open(src, "rb").read()
+            if rel == "index.html":
+                rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true")
+                assert b"const ENC=true" in data, "marqueur de chiffrement absent de index.html"
+            else:
+                rel += ".bin"
+            dst = os.path.join(dst_dir, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            blob = encrypt_blob(key, data)
+            open(dst, "wb").write(blob)
+            n, total = n + 1, total + len(blob)
+    page = password_page(salt, site=True)
+    open(os.path.join(dst_dir, "index.html"), "w").write(page)
+    print(f"Site chiffré : {dst_dir} ({n} fichiers, {total / 1e6:.1f} Mo)")
+
+
 def main():
-    src, dst = sys.argv[1], sys.argv[2]
     pw = os.environ.get("PAGE_PASSWORD")
     if not pw:
         sys.exit("PAGE_PASSWORD manquant")
+    if sys.argv[1] == "--site":
+        return encrypt_site(sys.argv[2], sys.argv[3], pw)
+    src, dst = sys.argv[1], sys.argv[2]
     data = gzip.compress(open(src, "rb").read(), 9)
-    # Sel fixe (propre à ce site) : la clé mémorisée par « Se souvenir sur cet appareil »
-    # reste valable d'une mise à jour à l'autre. Le vecteur d'initialisation reste aléatoire.
-    salt = hashlib.sha256(("screener-bourse/" + os.environ.get("PAGE_SALT", "v1")).encode()).digest()[:16]
+    salt = site_salt()
     iv = os.urandom(12)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(pw.encode())
-    ct = AESGCM(key).encrypt(iv, data, None)
-    e = lambda b: base64.b64encode(b).decode()
-    date = os.environ.get("PAGE_DATE", "")
-    out = (PAGE.replace("__SALT__", e(salt)).replace("__IV__", e(iv)).replace("__ITER__", str(ITER))
-           .replace("__DATE__", date or "chaque samedi").replace("__CT__", e(ct)))
+    ct = AESGCM(derive(pw, salt)).encrypt(iv, data, None)
+    out = password_page(salt, iv, ct)
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     open(dst, "w").write(out)
     print(f"Page chiffrée : {dst} ({len(out) / 1e6:.1f} Mo)")
