@@ -7,6 +7,7 @@ de passe par PBKDF2-SHA256, 600 000 itérations). Elle se déchiffre dans le nav
 (WebCrypto) une fois le bon mot de passe saisi. Sans le mot de passe, rien n'est lisible.
 """
 import base64
+import hashlib
 import gzip
 import os
 import sys
@@ -38,7 +39,7 @@ button:disabled{opacity:.6;cursor:wait}#e{color:var(--err);font-size:13px;min-he
   <input type="password" id="p" placeholder="Mot de passe" autocomplete="current-password" required autofocus>
   <label><input type="checkbox" id="r"> Se souvenir sur cet appareil</label>
   <button id="b">Ouvrir</button><div id="e"></div>
-  <p style="font-size:12px">Données mises à jour chaque semaine (__DATE__).</p>
+  <p style="font-size:12px">Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).</p>
 </form>
 <script>
 const SALT="__SALT__",IV="__IV__",IT=__ITER__,CT="__CT__",KEY="screener_key";
@@ -73,7 +74,10 @@ def main():
     if not pw:
         sys.exit("PAGE_PASSWORD manquant")
     data = gzip.compress(open(src, "rb").read(), 9)
-    salt, iv = os.urandom(16), os.urandom(12)
+    # Sel fixe (propre à ce site) : la clé mémorisée par « Se souvenir sur cet appareil »
+    # reste valable d'une mise à jour à l'autre. Le vecteur d'initialisation reste aléatoire.
+    salt = hashlib.sha256(("screener-bourse/" + os.environ.get("PAGE_SALT", "v1")).encode()).digest()[:16]
+    iv = os.urandom(12)
     key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(pw.encode())
     ct = AESGCM(key).encrypt(iv, data, None)
     e = lambda b: base64.b64encode(b).decode()

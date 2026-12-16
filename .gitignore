@@ -13,3 +13,5 @@
 !run_weekly.sh
 !install_weekly.sh
 !LISEZMOI.md
+!news.py
+!plan_run.py

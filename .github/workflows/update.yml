@@ -1,0 +1,96 @@
+name: Mise à jour du site
+
+# Une exécution toutes les 30 minutes ; plan_run.py choisit quoi faire :
+#  - samedi matin : collecte complète (états financiers, KPI sectoriels, notes)
+#  - en semaine après la clôture européenne puis américaine : cours, signaux et notes du jour
+#  - le reste du temps : actualités seulement (flux RSS des sites financiers)
+on:
+  schedule:
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Type de mise à jour"
+        type: choice
+        options: [auto, news, quick, full]
+        default: auto
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # Données conservées d'une exécution à l'autre (états financiers, KPI, cours, actualités).
+      - uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: screener-data-${{ github.run_id }}
+          restore-keys: screener-data-
+
+      - name: Choix de la mise à jour
+        id: plan
+        env:
+          MODE: ${{ inputs.mode || 'auto' }}
+        run: echo "mode=$(python plan_run.py)" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Actualités
+        run: python -W ignore news.py || echo "::warning::actualités indisponibles"
+
+      - name: Actualités par société
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore news.py --stocks || echo "::warning::actualités par société indisponibles"
+
+      - name: Collecte complète
+        if: steps.plan.outputs.mode == 'full'
+        run: python -W ignore update_data.py
+
+      - name: Cours et signaux du jour
+        if: steps.plan.outputs.mode == 'quick'
+        run: python -W ignore update_data.py --quick
+
+      - name: Page seulement
+        if: steps.plan.outputs.mode == 'news'
+        run: python -W ignore update_data.py --html-only
+
+      - run: python plan_run.py done ${{ steps.plan.outputs.mode }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data
+          key: screener-data-${{ github.run_id }}
+
+      - name: Chiffrement de la page
+        env:
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: |
+          PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py screener.html site/index.html
+          rm -f screener.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

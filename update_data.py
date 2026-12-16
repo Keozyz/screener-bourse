@@ -142,7 +142,8 @@ def get_stoxx600():
     hdr_row = raw.index[raw.iloc[:, 1].astype(str).str.strip().eq("Name")][0]
     df = raw.iloc[hdr_row + 1:, 1:].copy()
     df.columns = [str(c).strip() for c in raw.iloc[hdr_row, 1:]]
-    df = df[df["Type of Security"].astype(str).str.contains("Aktie", na=False)]
+    # actions ordinaires, foncières cotées (REIT), actions de préférence et certificats de dépôt
+    df = df[df["Type of Security"].astype(str).str.contains("Aktie|Real Estate Investment Trust|Preferred Stock|Depository Receipt", na=False)]
     df = df[df["ISIN"].astype(str).str.len() == 12]
 
     cache_path = os.path.join(CACHE_DIR, "isin_map.json")
@@ -598,6 +599,7 @@ def technicals(df, bench):
         "mom_12_1": f(mom_12_1), "rs_6m": f(rs_6m), "beta": f(beta), "corr": f(corr),
         "volatility": f(vol_ann), "sharpe": f(sharpe), "sortino": f(sortino), "max_dd": f(max_dd),
         "vol_ratio": f(vol_ratio), "spark": spark, "chart": chart,
+        "chg_1d": f(last / c.iloc[-2] - 1), "chg_5d": f(perf(5)), "last_px": f(last), "last_date": c.index[-1].strftime("%Y-%m-%d"),
     }
 
 
@@ -711,7 +713,18 @@ def clean(o):
     return o
 
 
+def attach_news(payload):
+    """Ajoute les actualités (data/news.json, data/stock_news.json) au moment de construire la page."""
+    nj = load_json(os.path.join(DATA_DIR, "news.json"), {})
+    sn = load_json(os.path.join(DATA_DIR, "stock_news.json"), {})
+    out = dict(payload, news={"updated": nj.get("updated"), "sources": nj.get("sources", []), "items": nj.get("items", [])})
+    if sn:
+        out["companies"] = [dict(c, news=sn.get(c["id"]) or []) for c in payload.get("companies", [])]
+    return out
+
+
 def build_html(payload):
+    payload = attach_news(payload)
     with open(TEMPLATE, encoding="utf-8") as f:
         tpl = f.read()
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -720,16 +733,64 @@ def build_html(payload):
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
 
 
+MARKET_KEYS = ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_ytd", "perf_1y", "dist_sma200", "from_high",
+               "volatility", "spark", "tech_checks", "tech_raw", "chg_1d", "last_px", "last_date", "chart"]
+
+
+def quick_update():
+    """Mise à jour quotidienne : cours, variation du jour, signaux techniques et notes.
+    Les données financières (comptes, KPI) restent celles de la dernière collecte complète."""
+    t0 = time.time()
+    prev = load_json(MAIN_JSON, {})
+    rows = prev.get("companies") or []
+    if not rows:
+        log("Pas de collecte complète disponible : lancement d'une collecte complète.")
+        return False
+    syms = [c["id"] for c in rows]
+    hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    ok = 0
+    for row in rows:
+        bench = hist.get(INDICES[row["index"]]["bench"])
+        t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None)
+        if t:
+            row.update(t)
+            ok += 1
+    keep = {c["id"]: (c.get("score_prev"), c.get("signal_prev")) for c in rows}
+    df = score(pd.DataFrame(rows))
+    df["score_prev"] = df["id"].map(lambda i: keep[i][0])
+    df["signal_prev"] = df["id"].map(lambda i: keep[i][1])
+    companies = clean(df.astype(object).where(df.notna(), None).to_dict(orient="records"))
+    for c in companies:
+        for k in ("rank", "n_index", "sector_rank"):
+            if c.get(k) is not None:
+                c[k] = int(c[k])
+    markets = dict(prev.get("markets") or {})
+    for k, v in INDICES.items():
+        t = technicals(hist.get(v["bench"]), None)
+        if t:
+            markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
+    payload = clean(dict(prev, generated=datetime.now().strftime("%Y-%m-%d %H:%M"), markets=markets,
+                         themes=KB.apply_themes(companies), companies=companies,
+                         fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
+    save_json(MAIN_JSON, payload)
+    build_html(payload)
+    log(f"Mise à jour quotidienne en {time.time() - t0:.0f}s — {ok}/{len(rows)} titres avec des cours à jour")
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="nb de sociétés par indice (test)")
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
+    ap.add_argument("--quick", action="store_true", help="cours et signaux du jour seulement")
     args = ap.parse_args()
     for d in (HIST_DIR, FIN_DIR, Q_DIR, A_DIR):
         os.makedirs(d, exist_ok=True)
     if args.html_only:
         build_html(load_json(MAIN_JSON, {}))
+        return
+    if args.quick and quick_update():
         return
 
     t0 = time.time()
@@ -852,18 +913,19 @@ def main():
     for k, v in INDICES.items():
         t = technicals(hist.get(v["bench"]), None)
         if t:
-            markets[k] = {kk: t.get(kk) for kk in ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_ytd",
-                                                    "perf_1y", "dist_sma200", "from_high", "volatility", "spark", "tech_checks", "tech_raw"]}
+            markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     now = datetime.now()
     payload = clean({
         "generated": now.strftime("%Y-%m-%d %H:%M"), "previous": prev_payload.get("generated"),
+        "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
         "themes": themes, "companies": companies,
     })
     save_json(MAIN_JSON, payload)
-    light = dict(payload, companies=[{k: v for k, v in c.items() if k != "chart"} for c in payload["companies"]])
+    light = dict(payload, markets={k: {kk: vv for kk, vv in m.items() if kk != "chart"} for k, m in markets.items()},
+                 companies=[{k: v for k, v in c.items() if k != "chart"} for c in payload["companies"]])
     save_json(os.path.join(HIST_DIR, now.strftime("%Y-%m-%d") + ".json"), light)  # instantané sans les courbes
     build_html(payload)
     log(f"Terminé en {time.time() - t0:.0f}s — {len(companies)} sociétés, {len(failed)} sans données fraîches {failed[:10]}")

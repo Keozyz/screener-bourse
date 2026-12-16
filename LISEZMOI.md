@@ -2,15 +2,21 @@
 
 Tableau de bord visuel des ~1 100 sociétés du S&P 500 et du STOXX Europe 600 :
 données financières, KPI, notes par pilier, thèmes (MOAT, monopoles, exposition à l'IA…),
-et signaux d'analyse technique expliqués. Aucun cours n'est affiché. Mise à jour hebdomadaire.
+signaux d'analyse technique expliqués, cours du jour et actualités financières.
+Sur le site : actualités toutes les 30 minutes, cours et signaux chaque soir de semaine,
+données financières complètes chaque samedi.
 
 ## Ouvrir le screener
 Double-cliquez sur `screener.html` (fonctionne hors connexion, toutes les données sont dedans).
 
-Onglets : Screener (filtres, 9 vues, 15 filtres rapides) · Thèmes · Carte du marché ·
-Secteurs · Méthodologie & glossaire. Survolez un « ? » pour la définition, la formule
-et la lecture de chaque indicateur. Cliquez sur une ligne pour ouvrir la fiche société.
-Dans la fiche : graphique sur 1 an (cours, MM50, MM200, Bollinger, volumes, RSI, MACD),
+Menu à gauche (repliable avec ☰) : Accueil (indices du jour, cartes S&P 500 et STOXX 600 en
+variation du jour, actualités macro et marchés, plus fortes hausses/baisses, secteurs du jour,
+agenda des résultats, signaux techniques) · Actualités · Carte du marché · Secteurs ·
+Toutes les actions · Sélections · thèmes (MOAT, structure de marché, IA…) · Méthodologie.
+Recherche d'une action dans la barre du haut. Survolez un « ? » pour la définition, la formule
+et la lecture de chaque indicateur. Cliquez sur une ligne pour ouvrir la fiche société, organisée en onglets :
+Cours & technique · Valorisation · Croissance & rentabilité · Bilan & dividende · KPI sectoriels ·
+Profil & MOAT · Actualités. Onglet Cours & technique : graphique sur 1 an (cours, MM50, MM200, Bollinger, volumes, RSI, MACD),
 recalculé à chaque collecte et lisible hors connexion, plus un bouton « Graphique en temps réel »
 (TradingView, nécessite internet).
 KPI sectoriels : vue « KPI sectoriels » du screener (choisir un secteur) et section dédiée
@@ -36,6 +42,12 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
                       matériaux, énergie, services publics, foncières, télécoms, médias)
 - `knowledge.py`    : base d'analyse qualitative (MOAT, structures de marché, exposition à l'IA,
                       aristocrates du dividende, thèmes) — modifiable à la main
+- `news.py`         : actualités — flux RSS publics (Fed, BCE, CNBC, MarketWatch, Financial Times,
+                      Investing.com, Le Monde, Le Figaro, BFM Business) + actualités par société (Yahoo).
+                      Seuls titre, court extrait et lien sont conservés (7 jours) ; l'article se lit chez l'éditeur.
+                      `python news.py` (flux) · `python news.py --stocks` (par société)
+- `plan_run.py`     : choisit sur GitHub le type de mise à jour (actualités / cours du jour / complète)
+- `update_data.py --quick` : cours, signaux et notes du jour sans retélécharger les états financiers
 - `template.html`   : modèle du tableau de bord
 - `screener.html`   : tableau de bord généré
 - `data/screener.json` : dernières données · `data/history/` : un instantané par semaine
@@ -45,3 +57,8 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 Pondérations des piliers : variable `WEIGHTS` dans `update_data.py`.
 Les thèmes qualitatifs sont des appréciations analytiques, pas des données de marché.
 Outil d'aide à l'analyse, pas un conseil en investissement.
+
+## Site GitHub
+Le workflow `.github/workflows/update.yml` tourne toutes les 30 minutes (bouton « Run workflow »
+pour forcer un type de mise à jour). GitHub suspend les tâches planifiées d'un dépôt public sans
+aucun commit pendant 60 jours : il suffit alors de cliquer « Enable workflow » dans l'onglet Actions.
