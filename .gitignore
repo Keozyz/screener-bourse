@@ -1,0 +1,15 @@
+# Dépôt public : uniquement le code. Les données et la page en clair ne sont jamais publiées.
+*
+!.gitignore
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
+!update_data.py
+!sector_kpi.py
+!knowledge.py
+!encrypt_page.py
+!template.html
+!requirements.txt
+!run_weekly.sh
+!install_weekly.sh
+!LISEZMOI.md

@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+"""
+Screener S&P 500 + STOXX Europe 600 — collecte hebdomadaire.
+
+Étapes
+  1. Univers : S&P 500 (Wikipedia) + STOXX Europe 600 (composition de l'ETF Xtrackers,
+     ISIN -> symbole Yahoo via la recherche Yahoo, mis en cache).
+  2. Profil et KPI de chaque société (Yahoo Finance / yfinance).
+  3. États financiers annuels (cache 28 jours) -> ROIC, Piotroski, Altman Z, CAGR,
+     rachats d'actions, historiques sur 4 ans…
+  4. Analyse technique calculée à partir de l'historique (les cours ne sont pas affichés).
+  5. Conversion de toutes les données monétaires en USD (taux du jour).
+  6. Notes 0-100 par pilier, percentiles calculés au sein de chaque indice.
+  7. Thèmes (MOAT, structures de marché, exposition IA…) depuis knowledge.py.
+  8. Écrit data/screener.json, un instantané hebdomadaire et screener.html.
+
+Usage :  .venv/bin/python update_data.py              (complet, ~15-30 min la 1re fois)
+         .venv/bin/python update_data.py --limit 15   (test rapide, 15 sociétés par indice)
+         .venv/bin/python update_data.py --html-only  (régénère le HTML)
+"""
+import argparse
+import io
+import json
+import math
+import os
+import time
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+warnings.filterwarnings("ignore")
+
+import numpy as np
+import pandas as pd
+import requests
+import yfinance as yf
+
+import knowledge as KB
+import sector_kpi as SK
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(ROOT, "data")
+HIST_DIR = os.path.join(DATA_DIR, "history")
+CACHE_DIR = os.path.join(DATA_DIR, "cache")
+FIN_DIR = os.path.join(CACHE_DIR, "fin")
+Q_DIR = os.path.join(CACHE_DIR, "quarterly")
+TEMPLATE = os.path.join(ROOT, "template.html")
+OUTPUT_HTML = os.path.join(ROOT, "screener.html")
+MAIN_JSON = os.path.join(DATA_DIR, "screener.json")
+
+WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+DWS_URL = "https://etf.dws.com/etfdata/export/DEU/DEU/excel/product/constituent/LU0328475792/"
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"}
+FIN_TTL_DAYS = 28
+
+INDICES = {
+    "SP500": {"name": "S&P 500", "bench": "^GSPC"},
+    "STOXX600": {"name": "STOXX 600", "bench": "^STOXX"},
+}
+
+GICS_FR = {
+    "Information Technology": "Technologie", "Health Care": "Santé", "Financials": "Finance",
+    "Consumer Discretionary": "Conso. discrétionnaire", "Communication Services": "Communication",
+    "Industrials": "Industrie", "Consumer Staples": "Conso. de base", "Energy": "Énergie",
+    "Utilities": "Services publics", "Real Estate": "Immobilier", "Materials": "Matériaux",
+}
+YAHOO_FR = {
+    "Technology": "Technologie", "Healthcare": "Santé", "Financial Services": "Finance",
+    "Consumer Cyclical": "Conso. discrétionnaire", "Communication Services": "Communication",
+    "Industrials": "Industrie", "Consumer Defensive": "Conso. de base", "Energy": "Énergie",
+    "Utilities": "Services publics", "Real Estate": "Immobilier", "Basic Materials": "Matériaux",
+}
+COUNTRY_FR = {
+    "Niederlande": "Pays-Bas", "Schweiz": "Suisse", "Großbritannien (UK)": "Royaume-Uni", "Frankreich": "France",
+    "Deutschland": "Allemagne", "Dänemark": "Danemark", "Schweden": "Suède", "Spanien": "Espagne", "Italien": "Italie",
+    "Belgien": "Belgique", "Finnland": "Finlande", "Norwegen": "Norvège", "Irland": "Irlande", "Österreich": "Autriche",
+    "Portugal": "Portugal", "Polen": "Pologne", "Luxemburg": "Luxembourg", "Tschechische Republik": "Rép. tchèque",
+    "Jersey": "Jersey", "Guernsey": "Guernesey", "Isle of Man": "Île de Man", "Bermuda": "Bermudes",
+    "Vereinigte Staaten": "États-Unis", "Südafrika": "Afrique du Sud", "Griechenland": "Grèce", "Zypern": "Chypre",
+    "Ungarn": "Hongrie", "Israel": "Israël", "Färöer-Inseln": "Îles Féroé", "Kaimaninseln": "Îles Caïmans",
+}
+
+
+def log(*a):
+    print(datetime.now().strftime("%H:%M:%S"), *a, flush=True)
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False)
+
+
+# =============================================================== 1. Univers
+def get_sp500():
+    r = requests.get(WIKI_URL, headers=UA, timeout=30)
+    r.raise_for_status()
+    t = pd.read_html(io.StringIO(r.text))[0]
+    out = []
+    for _, x in t.iterrows():
+        sym = str(x["Symbol"]).strip()
+        out.append({
+            "id": sym.replace(".", "-"), "ticker": sym, "index": "SP500",
+            "name": str(x["Security"]),
+            "sector": GICS_FR.get(str(x["GICS Sector"]), str(x["GICS Sector"])),
+            "industry": str(x["GICS Sub-Industry"]),
+            "hq": str(x["Headquarters Location"]), "country": "États-Unis",
+            "founded": str(x["Founded"]),
+        })
+    return out
+
+
+def yahoo_symbol_for_isin(isin, sess):
+    for attempt in range(3):
+        try:
+            r = sess.get("https://query2.finance.yahoo.com/v1/finance/search",
+                         params={"q": isin, "quotesCount": 10, "newsCount": 0}, timeout=20)
+            if r.status_code == 200:
+                qs = [q for q in r.json().get("quotes", []) if q.get("quoteType") == "EQUITY"]
+                eu = [q for q in qs if "." in q.get("symbol", "")]
+                pick = (eu or qs or [None])[0]
+                return pick["symbol"] if pick else None
+        except Exception:
+            pass
+        time.sleep(2 * (attempt + 1))
+    return None
+
+
+def get_stoxx600():
+    r = requests.get(DWS_URL, headers=UA, timeout=60)
+    r.raise_for_status()
+    raw = pd.read_excel(io.BytesIO(r.content), header=None)
+    hdr_row = raw.index[raw.iloc[:, 1].astype(str).str.strip().eq("Name")][0]
+    df = raw.iloc[hdr_row + 1:, 1:].copy()
+    df.columns = [str(c).strip() for c in raw.iloc[hdr_row, 1:]]
+    df = df[df["Type of Security"].astype(str).str.contains("Aktie", na=False)]
+    df = df[df["ISIN"].astype(str).str.len() == 12]
+
+    cache_path = os.path.join(CACHE_DIR, "isin_map.json")
+    cache = load_json(cache_path, {})
+    cache.update(KB.ISIN_OVERRIDES)
+    sess = requests.Session()
+    sess.headers.update({"User-Agent": "Mozilla/5.0"})  # la recherche Yahoo refuse les UA navigateur complets (429)
+    todo = [i for i in df["ISIN"] if i not in cache]
+    if todo:
+        log(f"Recherche des symboles Yahoo pour {len(todo)} ISIN…")
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for k, (isin, sym) in enumerate(zip(todo, ex.map(lambda i: yahoo_symbol_for_isin(i, sess), todo)), 1):
+                if sym:
+                    cache[isin] = sym
+                if k % 100 == 0:
+                    save_json(cache_path, cache)
+                    log(f"  {k}/{len(todo)}")
+        save_json(cache_path, cache)
+
+    out, seen = [], set()
+    for _, x in df.iterrows():
+        sym = cache.get(x["ISIN"])
+        if not sym or sym in seen:
+            continue
+        seen.add(sym)
+        out.append({
+            "id": sym, "ticker": sym.split(".")[0], "index": "STOXX600", "isin": x["ISIN"],
+            "name": str(x["Name"]).title(), "sector": None, "industry": None, "hq": None,
+            "country": COUNTRY_FR.get(str(x["Country"]), str(x["Country"])),
+            "weight": float(x["Weighting"]) if pd.notna(x["Weighting"]) else None,
+        })
+    return out
+
+
+# =============================================================== 2. Devises
+SUB_UNITS = {"GBp": ("GBP", 0.01), "GBX": ("GBP", 0.01), "ZAc": ("ZAR", 0.01), "ILA": ("ILS", 0.01)}
+
+
+def major(c):
+    return SUB_UNITS.get(c, (c, 1))[0]
+
+
+def get_fx(currencies):
+    """{devise: USD pour 1 unité}."""
+    majors = {major(c) for c in currencies if c}
+    majors |= {"EUR"}
+    majors.discard("USD")
+    rates = {"USD": 1.0}
+    syms = [f"{m}USD=X" for m in sorted(majors)]
+    px = yf.download(syms, period="10d", progress=False, auto_adjust=True)["Close"]
+    if isinstance(px, pd.Series):
+        px = px.to_frame(syms[0])
+    for m in majors:
+        s = px.get(f"{m}USD=X")
+        if s is not None and s.dropna().size:
+            rates[m] = float(s.dropna().iloc[-1])
+    return rates
+
+
+# =============================================================== 3. Profil & KPI
+def num(v):
+    try:
+        if v is None:
+            return None
+        f = float(v)
+        return None if (math.isnan(f) or math.isinf(f)) else f
+    except (TypeError, ValueError):
+        return None
+
+
+def fetch_info(sym, retries=3):
+    for k in range(retries):
+        try:
+            info = yf.Ticker(sym).info
+            if info and len(info) > 20:
+                return info
+        except Exception:
+            pass
+        time.sleep(1.5 * (k + 1))
+    return {}
+
+
+def safe_div(a, b):
+    return a / b if (a is not None and b not in (None, 0)) else None
+
+
+def fundamentals(info, fx, fin):
+    """Toutes les grandeurs monétaires sont converties en USD. Les ratios sont recalculés
+    pour éviter les incohérences de devise (cotation en GBp, comptes en USD, etc.)."""
+    g = lambda k: num(info.get(k))
+    qc = info.get("currency") or "USD"
+    fc = info.get("financialCurrency") or qc
+    fxq, fxf = fx.get(major(qc)), fx.get(major(fc))
+    if fxq is None or fxf is None:
+        return {}
+    usd_q = lambda v: v * fxq if v is not None else None
+    usd_f = lambda v: v * fxf if v is not None else None
+    same_ccy = major(qc) == major(fc)
+
+    mcap = usd_q(g("marketCap"))  # marketCap est exprimée en devise "majeure" (GBP et non GBp)
+    rev, ni = usd_f(g("totalRevenue")), usd_f(g("netIncomeToCommon"))
+    ebitda, fcf, ocf = usd_f(g("ebitda")), usd_f(g("freeCashflow")), usd_f(g("operatingCashflow"))
+    cash, debt = usd_f(g("totalCash")), usd_f(g("totalDebt"))
+    equity = usd_f(fin.get("equity")) if fin.get("equity") else None
+    ev = (mcap + debt - cash) if (mcap and debt is not None and cash is not None) else usd_q(g("enterpriseValue"))
+
+    price, target = g("currentPrice") or g("regularMarketPrice"), g("targetMeanPrice")
+    eps_t, eps_f = g("trailingEps"), g("forwardEps")
+    pe = safe_div(mcap, ni) if (ni and ni > 0) else None
+    if pe and eps_t and eps_f and eps_t > 0 and eps_f > 0:
+        fpe = pe * eps_t / eps_f
+    else:
+        fpe = g("forwardPE") if same_ccy else None
+    eps_fwd_growth = (eps_f / eps_t - 1) if (eps_f and eps_t and eps_t > 0) else None
+    peg = (pe / (eps_fwd_growth * 100)) if (pe and eps_fwd_growth and eps_fwd_growth > 0) else \
+          (g("trailingPegRatio") if same_ccy else None)
+    dy = g("dividendYield")
+    de = g("debtToEquity")
+    out = {
+        "currency": major(qc), "fin_currency": major(fc), "px_ccy": qc,
+        "mcap": mcap, "ev": ev, "revenue": rev, "net_income": ni, "ebitda": ebitda, "fcf": fcf, "ocf": ocf,
+        "cash": cash, "debt": debt, "net_cash": (cash - debt) if (cash is not None and debt is not None) else None,
+        "employees": g("fullTimeEmployees"),
+        "pe": pe, "fpe": fpe if (fpe and fpe > 0) else None, "peg": peg,
+        "ps": safe_div(mcap, rev),
+        "pb": safe_div(mcap, equity) if (equity and equity > 0) else (g("priceToBook") if same_ccy else None),
+        "ev_ebitda": safe_div(ev, ebitda) if (ebitda and ebitda > 0) else None,
+        "ev_sales": safe_div(ev, rev), "ev_fcf": safe_div(ev, fcf) if (fcf and fcf > 0) else None,
+        "fcf_yield": safe_div(fcf, mcap), "earn_yield": safe_div(ni, mcap),
+        "rev_growth": g("revenueGrowth"), "eps_growth": g("earningsGrowth"),
+        "eps_q_growth": g("earningsQuarterlyGrowth"), "eps_fwd_growth": eps_fwd_growth,
+        "gross_margin": g("grossMargins"), "op_margin": g("operatingMargins"), "ebitda_margin": g("ebitdaMargins"),
+        "net_margin": g("profitMargins"), "roe": g("returnOnEquity"), "roa": g("returnOnAssets"),
+        "fcf_margin": safe_div(fcf, rev), "fcf_conv": safe_div(fcf, ni) if (ni and ni > 0) else None,
+        "debt_eq": de / 100 if de is not None else None,
+        "net_debt_ebitda": ((debt - cash) / ebitda) if (debt is not None and cash is not None and ebitda and ebitda > 0) else None,
+        "current_ratio": g("currentRatio"), "quick_ratio": g("quickRatio"),
+        "div_yield": dy / 100 if dy is not None else 0.0, "payout": g("payoutRatio"),
+        "div_5y_avg": g("fiveYearAvgDividendYield") / 100 if g("fiveYearAvgDividendYield") else None,
+        "short_float": g("shortPercentOfFloat"),
+        "insiders": g("heldPercentInsiders"), "institutions": g("heldPercentInstitutions"),
+        "reco": info.get("recommendationKey"), "reco_mean": g("recommendationMean"),
+        "n_analysts": g("numberOfAnalystOpinions"),
+        "upside": (target / price - 1) if (target and price) else None,
+        "target_low": (g("targetLowPrice") / price - 1) if (g("targetLowPrice") and price) else None,
+        "target_high": (g("targetHighPrice") / price - 1) if (g("targetHighPrice") and price) else None,
+        "summary": (info.get("longBusinessSummary") or "")[:900],
+        "website": info.get("website"),
+        "yahoo_sector": info.get("sector"), "yahoo_industry": info.get("industry"),
+        "long_name": info.get("longName") or info.get("shortName"), "city": info.get("city"),
+        "next_earnings": (datetime.fromtimestamp(info["earningsTimestamp"], timezone.utc).strftime("%Y-%m-%d")
+                          if info.get("earningsTimestamp") else None),
+    }
+    for k, v in fin.items():
+        if k == "series":
+            s = dict(v)
+            for m in ("revenue", "net_income", "fcf", "ocf"):
+                s[m] = [x * fxf if x is not None else None for x in s.get(m, [])]
+            out["series"] = s
+        elif k == "buyback_net":
+            out["buyback_yield"] = safe_div(v * fxf if v is not None else None, mcap)
+        elif k not in ("equity", "_altman_parts"):
+            out[k] = v
+    by = out.get("buyback_yield")
+    out["shareholder_yield"] = out["div_yield"] + (by or 0)
+    out["rule40"] = (out["rev_growth"] + out["fcf_margin"]) if (out["rev_growth"] is not None and out["fcf_margin"] is not None) else None
+    return out
+
+
+# =============================================================== 4. États financiers
+def _row(df, names, col=0):
+    if df is None or df.empty or col >= df.shape[1]:
+        return None
+    for n in names:
+        if n in df.index:
+            return num(df.loc[n].iloc[col])
+    return None
+
+
+def _series(df, names, n=4):
+    if df is None or df.empty:
+        return []
+    for nm in names:
+        if nm in df.index:
+            return [num(v) for v in df.loc[nm].iloc[:n].tolist()][::-1]  # ancien -> récent
+    return [None] * min(n, df.shape[1])
+
+
+def statements(sym):
+    path = os.path.join(FIN_DIR, sym.replace("/", "_") + ".json")
+    c = load_json(path, None)
+    if c and (time.time() - c.get("_ts", 0)) < FIN_TTL_DAYS * 86400:
+        return c["d"]
+    d = None
+    for k in range(3):
+        try:
+            t = yf.Ticker(sym)
+            inc, bs, cf = t.income_stmt, t.balance_sheet, t.cashflow
+            if inc is not None and not inc.empty:
+                d = compute_fin(inc, bs, cf)
+                break
+        except Exception:
+            pass
+        time.sleep(2 * (k + 1))
+    if d is None:
+        return (c or {}).get("d") or {}
+    save_json(path, {"_ts": time.time(), "d": clean(d)})
+    return d
+
+
+def compute_fin(inc, bs, cf):
+    R = _row
+    REV, NI = ["Total Revenue", "Operating Revenue"], ["Net Income Common Stockholders", "Net Income"]
+    rev0, rev1 = R(inc, REV), R(inc, REV, 1)
+    ni0, ni1 = R(inc, NI), R(inc, NI, 1)
+    ebit0 = R(inc, ["EBIT", "Operating Income"])
+    gp0, gp1 = R(inc, ["Gross Profit"]), R(inc, ["Gross Profit"], 1)
+    intexp = R(inc, ["Interest Expense", "Interest Expense Non Operating"])
+    pretax, tax = R(inc, ["Pretax Income"]), R(inc, ["Tax Provision"])
+    rd = R(inc, ["Research And Development"])
+    ta0, ta1 = R(bs, ["Total Assets"]), R(bs, ["Total Assets"], 1)
+    tl0 = R(bs, ["Total Liabilities Net Minority Interest"])
+    ca0, ca1 = R(bs, ["Current Assets"]), R(bs, ["Current Assets"], 1)
+    cl0, cl1 = R(bs, ["Current Liabilities"]), R(bs, ["Current Liabilities"], 1)
+    LTD = ["Long Term Debt", "Long Term Debt And Capital Lease Obligation"]
+    ltd0, ltd1 = R(bs, LTD), R(bs, LTD, 1)
+    re0 = R(bs, ["Retained Earnings"])
+    eq0 = R(bs, ["Stockholders Equity", "Common Stock Equity"])
+    ic0, ic1 = R(bs, ["Invested Capital"]), R(bs, ["Invested Capital"], 1)
+    gw = R(bs, ["Goodwill And Other Intangible Assets", "Goodwill"])
+    sh = _series(bs, ["Ordinary Shares Number", "Share Issued"], 5)
+    ocf0 = R(cf, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"])
+    capex0 = R(cf, ["Capital Expenditure"])
+    sbc = R(cf, ["Stock Based Compensation"])
+    rep = R(cf, ["Repurchase Of Capital Stock", "Common Stock Payments"])
+    iss = R(cf, ["Issuance Of Capital Stock", "Common Stock Issuance"])
+
+    d = {"equity": eq0}
+    tr = (tax / pretax) if (tax is not None and pretax and pretax > 0) else 0.21
+    tr = min(max(tr, 0), 0.35)
+    ics = [v for v in (ic0, ic1) if v]
+    ic = sum(ics) / len(ics) if ics else None
+    d["roic"] = (ebit0 * (1 - tr) / ic) if (ebit0 is not None and ic and ic > 0) else None
+    d["interest_cov"] = (ebit0 / abs(intexp)) if (ebit0 is not None and intexp) else None
+    d["rd_intensity"] = (rd / rev0) if (rd and rev0) else None
+    d["capex_intensity"] = (abs(capex0) / rev0) if (capex0 is not None and rev0) else None
+    d["sbc_pct"] = (sbc / rev0) if (sbc is not None and rev0) else None
+    d["goodwill_assets"] = (gw / ta0) if (gw is not None and ta0) else None
+    d["accruals"] = ((ni0 - ocf0) / ta0) if (ni0 is not None and ocf0 is not None and ta0) else None
+    d["buyback_net"] = -((rep or 0) + (iss or 0)) if (rep is not None or iss is not None) else None
+    if ta0 and tl0 and ca0 is not None and cl0 is not None and re0 is not None and ebit0 is not None and rev0:
+        d["_altman_parts"] = [(ca0 - cl0) / ta0, re0 / ta0, ebit0 / ta0, tl0, rev0 / ta0]
+
+    p, n_ok = 0, 0
+    def crit(cond):
+        nonlocal p, n_ok
+        if cond is None:
+            return None
+        n_ok += 1
+        p += 1 if cond else 0
+        return bool(cond)
+    roa0 = (ni0 / ta0) if (ni0 is not None and ta0) else None
+    roa1 = (ni1 / ta1) if (ni1 is not None and ta1) else None
+    d["piotroski_detail"] = {
+        "Bénéfice net positif": crit(ni0 > 0 if ni0 is not None else None),
+        "Cash-flow opérationnel positif": crit(ocf0 > 0 if ocf0 is not None else None),
+        "ROA en hausse sur 1 an": crit(roa0 > roa1 if (roa0 is not None and roa1 is not None) else None),
+        "Cash-flow opérationnel > bénéfice net": crit(ocf0 > ni0 if (ocf0 is not None and ni0 is not None) else None),
+        "Endettement long terme en baisse": crit((ltd0 or 0) / ta0 <= (ltd1 or 0) / ta1 if (ta0 and ta1) else None),
+        "Ratio de liquidité en hausse": crit(ca0 / cl0 > ca1 / cl1 if (ca0 and cl0 and ca1 and cl1) else None),
+        "Pas d'émission d'actions (dilution)": crit(sh[-1] <= sh[-2] * 1.005 if (len(sh) >= 2 and sh[-1] and sh[-2]) else None),
+        "Marge brute en hausse": crit(gp0 / rev0 > gp1 / rev1 if (gp0 and rev0 and gp1 and rev1) else None),
+        "Rotation des actifs en hausse": crit(rev0 / ta0 > rev1 / ta1 if (rev0 and ta0 and rev1 and ta1) else None),
+    }
+    d["piotroski"] = p if n_ok >= 7 else None
+
+    revs, nis = _series(inc, REV), _series(inc, NI)
+    ops = _series(inc, ["Operating Income", "EBIT"])
+    fcfs, ocfs = _series(cf, ["Free Cash Flow"]), _series(cf, ["Operating Cash Flow"])
+
+    def cagr(s):
+        s = [v for v in s if v is not None]
+        if len(s) >= 3 and s[0] and s[0] > 0 and s[-1] > 0:
+            return (s[-1] / s[0]) ** (1 / (len(s) - 1)) - 1
+        return None
+    d["rev_cagr3"], d["ni_cagr3"], d["fcf_cagr3"] = cagr(revs), cagr(nis), cagr(fcfs)
+    opm = [(o / r) if (o is not None and r) else None for o, r in zip(ops, revs)]
+    d["op_margin_trend"] = (opm[-1] - opm[0]) if (len(opm) >= 3 and opm[0] is not None and opm[-1] is not None) else None
+    shs = [v for v in sh if v]
+    if len(shs) >= 2:
+        n = min(3, len(shs) - 1)
+        d["shares_cagr3"] = (shs[-1] / shs[-1 - n]) ** (1 / n) - 1
+    years = [str(c.year) for c in inc.columns[:4]][::-1]
+    d["series"] = {"years": years, "revenue": revs, "net_income": nis, "fcf": fcfs, "ocf": ocfs, "op_margin": opm}
+    return d
+
+
+# =============================================================== 5. Technique
+def rsi(c, n=14):
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return 100 - 100 / (1 + up / dn)
+
+
+def adx(h, l, c, n=14):
+    up, dn = h.diff(), -l.diff()
+    pdm = pd.Series(np.where((up > dn) & (up > 0), up, 0.0), index=c.index)
+    mdm = pd.Series(np.where((dn > up) & (dn > 0), dn, 0.0), index=c.index)
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    atr = tr.ewm(alpha=1 / n, adjust=False).mean()
+    pdi = 100 * pdm.ewm(alpha=1 / n, adjust=False).mean() / atr
+    mdi = 100 * mdm.ewm(alpha=1 / n, adjust=False).mean() / atr
+    dx = 100 * (pdi - mdi).abs() / (pdi + mdi)
+    return dx.ewm(alpha=1 / n, adjust=False).mean(), pdi, mdi, atr
+
+
+def technicals(df, bench):
+    """Signaux uniquement — aucun cours n'est exporté."""
+    if df is None or "Close" not in df:
+        return None
+    df = df.dropna(subset=["Close"])
+    if len(df) < 210:
+        return None
+    c, h, l, v = df["Close"], df["High"], df["Low"], df["Volume"].fillna(0)
+    last = c.iloc[-1]
+    sma20, sma50, sma200 = c.rolling(20).mean(), c.rolling(50).mean(), c.rolling(200).mean()
+    macd = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
+    sig = macd.ewm(span=9, adjust=False).mean()
+    hist = macd - sig
+    r = rsi(c)
+    a, pdi, mdi, atr = adx(h, l, c)
+    std20 = c.rolling(20).std()
+    bb_up, bb_lo = sma20 + 2 * std20, sma20 - 2 * std20
+    bb_w = (bb_up - bb_lo) / sma20
+    low14, high14 = l.rolling(14).min(), h.rolling(14).max()
+    stoch = 100 * (c - low14) / (high14 - low14)
+    willr = -100 * (high14 - c) / (high14 - low14)
+    tp = (h + l + c) / 3
+    mf = tp * v
+    pos_mf = mf.where(tp > tp.shift(), 0).rolling(14).sum()
+    neg_mf = mf.where(tp < tp.shift(), 0).rolling(14).sum()
+    mfi = 100 - 100 / (1 + pos_mf / neg_mf.replace(0, np.nan))
+    obv = (np.sign(c.diff()).fillna(0) * v).cumsum()
+    vm = v.iloc[-21:].mean()
+    obv_slope = float((obv.iloc[-1] - obv.iloc[-21]) / (vm * 20)) if vm else None
+    tenkan = (h.rolling(9).max() + l.rolling(9).min()) / 2
+    kijun = (h.rolling(26).max() + l.rolling(26).min()) / 2
+    span_a = ((tenkan + kijun) / 2).shift(26)
+    span_b = ((h.rolling(52).max() + l.rolling(52).min()) / 2).shift(26)
+    ctop, cbot = max(span_a.iloc[-1], span_b.iloc[-1]), min(span_a.iloc[-1], span_b.iloc[-1])
+    ichi = "au-dessus" if last > ctop else "en dessous" if last < cbot else "dans le nuage"
+    don_hi, don_lo = h.iloc[-56:-1].max(), l.iloc[-56:-1].min()
+    breakout = "haussière" if last > don_hi else "baissière" if last < don_lo else None
+    res3m, sup3m = h.iloc[-63:].max(), l.iloc[-63:].min()
+
+    perf = lambda d: float(last / c.iloc[-d - 1] - 1) if len(c) > d else None
+    hi52, lo52 = h.iloc[-252:].max(), l.iloc[-252:].min()
+    r1y = c.pct_change().dropna().iloc[-252:]
+    vol_ann = float(r1y.std() * math.sqrt(252))
+    down = r1y[r1y < 0]
+    ann_ret = float((1 + r1y).prod() ** (252 / len(r1y)) - 1)
+    sharpe = (ann_ret - 0.03) / vol_ann if vol_ann else None
+    sortino = (ann_ret - 0.03) / float(down.std() * math.sqrt(252)) if len(down) > 5 and down.std() else None
+    w = c.iloc[-252:]
+    max_dd = float((w / w.cummax() - 1).min())
+    atr_pct = atr / c
+    vol_regime = float(atr_pct.iloc[-1] / atr_pct.iloc[-252:].mean()) if atr_pct.iloc[-252:].mean() else None
+
+    cross, cross_days = None, None
+    sg = np.sign((sma50 - sma200).iloc[-61:].values)
+    for i in range(len(sg) - 1, 0, -1):
+        if sg[i] != sg[i - 1] and sg[i] != 0:
+            cross, cross_days = ("golden" if sg[i] > 0 else "death"), len(sg) - 1 - i
+            break
+    macd_cross = None
+    hs = np.sign(hist.iloc[-11:].values)
+    for i in range(len(hs) - 1, 0, -1):
+        if hs[i] != hs[i - 1] and hs[i] != 0:
+            macd_cross = "haussier" if hs[i] > 0 else "baissier"
+            break
+
+    rs_6m = beta = corr = None
+    if bench is not None:
+        b = bench.reindex(c.index).ffill()
+        if b.dropna().size > 200:
+            rs_6m = float((last / c.iloc[-127]) / (b.iloc[-1] / b.iloc[-127]) - 1)
+            m = pd.concat([r1y, b.pct_change().reindex(r1y.index)], axis=1).dropna()
+            if len(m) > 100:
+                cv = np.cov(m.iloc[:, 0], m.iloc[:, 1])
+                beta = float(cv[0, 1] / cv[1, 1])
+                corr = float(np.corrcoef(m.iloc[:, 0], m.iloc[:, 1])[0, 1])
+    mom_12_1 = float(c.iloc[-22] / c.iloc[-253] - 1) if len(c) > 253 else None
+    vol_ratio = float(v.iloc[-5:].mean() / v.iloc[-50:].mean()) if v.iloc[-50:].mean() else None
+
+    above50, above200 = last > sma50.iloc[-1], last > sma200.iloc[-1]
+    s50_up = sma50.iloc[-1] > sma50.iloc[-21]
+    if above50 and above200 and sma50.iloc[-1] > sma200.iloc[-1] and s50_up:
+        trend = "Haussière forte"
+    elif above200 and (above50 or s50_up):
+        trend = "Haussière"
+    elif not above50 and not above200 and sma50.iloc[-1] < sma200.iloc[-1] and not s50_up:
+        trend = "Baissière forte"
+    elif not above200:
+        trend = "Baissière"
+    else:
+        trend = "Neutre"
+    checks = {
+        "Cours au-dessus de la MM50": above50, "Cours au-dessus de la MM200": above200,
+        "MM50 au-dessus de la MM200": sma50.iloc[-1] > sma200.iloc[-1], "MACD au-dessus de son signal": macd.iloc[-1] > sig.iloc[-1],
+        "RSI en zone haussière saine (45-70)": 45 <= r.iloc[-1] <= 70, "+DI > -DI (pression acheteuse)": pdi.iloc[-1] > mdi.iloc[-1],
+        "Surperforme son indice sur 6 mois": (rs_6m or 0) > 0, "En hausse sur 3 mois": (perf(63) or 0) > 0,
+        "Au-dessus du nuage Ichimoku": ichi == "au-dessus", "OBV en hausse (volumes acheteurs)": (obv_slope or 0) > 0,
+    }
+    raw = sum(1 if bool(x) else -1 for x in checks.values())
+    signal = ("Achat fort" if raw >= 6 else "Achat" if raw >= 2 else "Neutre" if raw > -2 else
+              "Vente" if raw > -6 else "Vente forte")
+    # Courbes pour la fiche : 1 an, un point toutes les 2 séances (aligné sur la dernière séance)
+    def sig4(x):
+        if x is None or (isinstance(x, float) and math.isnan(x)):
+            return None
+        x = float(x)
+        return 0 if x == 0 else float(f"{x:.4g}")
+    idx = list(range(len(c) - 1, max(len(c) - 253, 0) - 1, -2))[::-1]
+    pick = lambda ser, fn=sig4: [fn(ser.iloc[i]) for i in idx]
+    d0 = c.index[idx[0]]
+    chart = {
+        "d0": d0.strftime("%Y-%m-%d"), "dt": [int((c.index[i] - d0).days) for i in idx],
+        "c": pick(c), "s50": pick(sma50), "s200": pick(sma200), "bu": pick(bb_up), "bl": pick(bb_lo),
+        "rsi": pick(r, lambda x: None if math.isnan(x) else round(float(x))),
+        "macd": pick(macd), "sig": pick(sig),
+        "v": [int(v.iloc[max(0, i - 1):i + 1].mean() / 1000) for i in idx],
+    }
+    wk = c.iloc[-252:].iloc[::5]
+    spark = [round(float(x / wk.iloc[0] * 100), 1) for x in wk]
+    f = lambda x: None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), 4)
+    return {
+        "trend": trend, "signal": signal, "tech_raw": raw, "tech_checks": {k: bool(v) for k, v in checks.items()},
+        "rsi": f(r.iloc[-1]), "stoch": f(stoch.iloc[-1]), "willr": f(willr.iloc[-1]), "mfi": f(mfi.iloc[-1]),
+        "macd_pos": bool(macd.iloc[-1] > sig.iloc[-1]), "macd_hist_pct": f(hist.iloc[-1] / last), "macd_cross": macd_cross,
+        "adx": f(a.iloc[-1]), "di_pos": bool(pdi.iloc[-1] > mdi.iloc[-1]),
+        "dist_sma20": f(last / sma20.iloc[-1] - 1), "dist_sma50": f(last / sma50.iloc[-1] - 1),
+        "dist_sma200": f(last / sma200.iloc[-1] - 1), "sma_cross": cross, "sma_cross_days": cross_days,
+        "pct_b": f((last - bb_lo.iloc[-1]) / (bb_up.iloc[-1] - bb_lo.iloc[-1])) if (bb_up.iloc[-1] - bb_lo.iloc[-1]) else None,
+        "bb_squeeze": f(bb_w.iloc[-1] / bb_w.iloc[-126:].mean()) if bb_w.iloc[-126:].mean() else None,
+        "atr_pct": f(atr_pct.iloc[-1]), "vol_regime": f(vol_regime),
+        "ichimoku": ichi, "obv_trend": f(obv_slope), "breakout55": breakout,
+        "dist_res3m": f(last / res3m - 1), "dist_sup3m": f(last / sup3m - 1),
+        "from_high": f(last / hi52 - 1), "from_low": f(last / lo52 - 1),
+        "range_pos": f((last - lo52) / (hi52 - lo52)) if hi52 != lo52 else None,
+        "perf_1w": f(perf(5)), "perf_1m": f(perf(21)), "perf_3m": f(perf(63)), "perf_6m": f(perf(126)),
+        "perf_1y": f(perf(252)), "perf_ytd": f(last / c[c.index.year == c.index[-1].year].iloc[0] - 1),
+        "mom_12_1": f(mom_12_1), "rs_6m": f(rs_6m), "beta": f(beta), "corr": f(corr),
+        "volatility": f(vol_ann), "sharpe": f(sharpe), "sortino": f(sortino), "max_dd": f(max_dd),
+        "vol_ratio": f(vol_ratio), "spark": spark, "chart": chart,
+    }
+
+
+def download_history(symbols):
+    log(f"Historique de {len(symbols)} titres…")
+    out = {}
+    for i in range(0, len(symbols), 100):
+        chunk = symbols[i:i + 100]
+        df = None
+        for _ in range(3):
+            try:
+                df = yf.download(chunk, period="2y", interval="1d", group_by="ticker",
+                                 auto_adjust=True, threads=True, progress=False)
+                break
+            except Exception as e:
+                log("  nouvel essai", e)
+                time.sleep(5)
+        if df is None:
+            continue
+        for s in chunk:
+            try:
+                out[s] = (df[s] if len(chunk) > 1 else df).dropna(how="all")
+            except Exception:
+                pass
+        log(f"  {min(i + 100, len(symbols))}/{len(symbols)}")
+    # yf.download ne lève pas d'erreur en cas de limitation : on reprend les titres vides
+    for rnd in range(3):
+        missing = [s for s in symbols if s not in out or out[s] is None or len(out[s].dropna(subset=["Close"]) if "Close" in out[s] else []) < 50]
+        if not missing:
+            break
+        log(f"  reprise historique {rnd + 1} : {len(missing)} titres, pause…")
+        time.sleep(20 * (rnd + 1))
+        for i in range(0, len(missing), 40):
+            chunk = missing[i:i + 40]
+            try:
+                df = yf.download(chunk, period="2y", interval="1d", group_by="ticker",
+                                 auto_adjust=True, threads=False, progress=False)
+            except Exception:
+                continue
+            for s in chunk:
+                try:
+                    out[s] = (df[s] if len(chunk) > 1 else df).dropna(how="all")
+                except Exception:
+                    pass
+    return out
+
+
+# =============================================================== 6. Notes
+PILLARS = {
+    "valuation": [("pe", -1), ("fpe", -1), ("peg", -1), ("ev_ebitda", -1), ("ev_sales", -1), ("fcf_yield", +1)],
+    "growth": [("rev_growth", +1), ("eps_growth", +1), ("eps_fwd_growth", +1), ("rev_cagr3", +1), ("ni_cagr3", +1)],
+    "profitability": [("roic", +1), ("roe", +1), ("op_margin", +1), ("net_margin", +1), ("fcf_margin", +1), ("gross_margin", +1)],
+    "health": [("net_debt_ebitda", -1), ("debt_eq", -1), ("interest_cov", +1), ("current_ratio", +1), ("piotroski", +1), ("altman_z", +1)],
+    "dividend": [("shareholder_yield", +1), ("div_yield", +1), ("payout", -1), ("shares_cagr3", -1)],
+    "technical": [("tech_raw", +1), ("rs_6m", +1), ("mom_12_1", +1), ("dist_sma200", +1)],
+}
+WEIGHTS = {"valuation": 0.20, "growth": 0.18, "profitability": 0.22, "health": 0.15, "dividend": 0.07, "technical": 0.18}
+SECTOR_RELATIVE = {"valuation", "health"}
+FIN_SECTORS = {"Finance", "Immobilier"}
+
+
+def score(df):
+    df = df.copy()
+    for k in PILLARS.values():
+        for col, _ in k:
+            if col not in df:
+                df[col] = np.nan
+    if "buyback_yield" not in df:
+        df["buyback_yield"] = np.nan
+    df["peg"] = df["peg"].where(df["peg"] > 0)
+    df["net_debt_ebitda"] = df["net_debt_ebitda"].where(df["net_debt_ebitda"] > 0)
+    df.loc[df.get("net_cash", pd.Series(dtype=float)) > 0, "net_debt_ebitda"] = -1  # trésorerie nette = meilleur cas
+    df["payout"] = df["payout"].clip(upper=1.5)
+    for idx in df["index"].unique():
+        m_idx = df["index"] == idx
+        sub = df[m_idx]
+        for p, metrics in PILLARS.items():
+            parts = []
+            for k, d in metrics:
+                s = pd.to_numeric(sub[k], errors="coerce")
+                if p == "health" and k in ("altman_z", "net_debt_ebitda", "interest_cov", "current_ratio"):
+                    s = s.where(~sub["sector"].isin(FIN_SECTORS))
+                grp = sub["sector"] if p in SECTOR_RELATIVE else pd.Series("all", index=sub.index)
+                parts.append(s.groupby(grp).rank(pct=True, ascending=d > 0))
+            m = pd.concat(parts, axis=1)
+            mean = m.mean(axis=1, skipna=True).where(m.notna().sum(axis=1) >= 2)
+            df.loc[m_idx, "s_" + p] = (mean.rank(pct=True) * 100).round(0)
+        no_ret = m_idx & (df["div_yield"].fillna(0) <= 0) & (df["buyback_yield"].fillna(0) <= 0)
+        df.loc[no_ret, "s_dividend"] = 0
+        tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items())
+        df.loc[m_idx, "score"] = (tot.rank(pct=True) * 100).round(0)
+        df.loc[m_idx, "rank"] = df.loc[m_idx, "score"].rank(ascending=False, method="min")
+        df.loc[m_idx, "n_index"] = int(m_idx.sum())
+        df.loc[m_idx, "sector_rank"] = df[m_idx].groupby("sector")["score"].rank(ascending=False, method="min")
+    return df
+
+
+# =============================================================== 7. Main
+def clean(o):
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, (np.floating, float)):
+        f = float(o)
+        return None if (math.isnan(f) or math.isinf(f)) else round(f, 5)
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, np.bool_):
+        return bool(o)
+    return o
+
+
+def build_html(payload):
+    with open(TEMPLATE, encoding="utf-8") as f:
+        tpl = f.read()
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
+        f.write(tpl.replace("/*__DATA__*/null", data))
+    log(f"Tableau de bord écrit : {OUTPUT_HTML}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=0, help="nb de sociétés par indice (test)")
+    ap.add_argument("--workers", type=int, default=5)
+    ap.add_argument("--html-only", action="store_true")
+    args = ap.parse_args()
+    for d in (HIST_DIR, FIN_DIR, Q_DIR):
+        os.makedirs(d, exist_ok=True)
+    if args.html_only:
+        build_html(load_json(MAIN_JSON, {}))
+        return
+
+    t0 = time.time()
+    sp, st = get_sp500(), get_stoxx600()
+    if args.limit:
+        sp, st = sp[: args.limit], st[: args.limit]
+    universe = sp + st
+    log(f"Univers : {len(sp)} S&P 500 + {len(st)} STOXX 600")
+    syms = [u["id"] for u in universe]
+
+    hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+
+    log("Profils & KPI…")
+    infos = {}
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        for k, (s, res) in enumerate(zip(syms, ex.map(fetch_info, syms)), 1):
+            infos[s] = res
+            if k % 100 == 0:
+                log(f"  {k}/{len(syms)}")
+    for rnd in range(3):
+        missing = [s for s in syms if not infos.get(s)]
+        if not missing:
+            break
+        log(f"  reprise {rnd + 1} : {len(missing)} titres, pause…")
+        time.sleep(30 * (rnd + 1))
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            for s, res in zip(missing, ex.map(fetch_info, missing)):
+                infos[s] = res
+
+    log("États financiers (cache 28 j)…")
+    fins = {}
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        for k, (s, res) in enumerate(zip(syms, ex.map(statements, syms)), 1):
+            fins[s] = res
+            if k % 100 == 0:
+                log(f"  {k}/{len(syms)}")
+
+    log("Comptes trimestriels (retéléchargés seulement après une nouvelle publication)…")
+    quarters = {}
+    qmrq = lambda s: SK.fetch_quarterly(s, (infos.get(s) or {}).get("mostRecentQuarter"), Q_DIR)
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        for k, (s, res) in enumerate(zip(syms, ex.map(qmrq, syms)), 1):
+            quarters[s] = res
+            if k % 100 == 0:
+                log(f"  {k}/{len(syms)}")
+
+    currencies = set()
+    for i in infos.values():
+        if i:
+            currencies |= {i.get("currency"), i.get("financialCurrency")}
+    fx = get_fx({c for c in currencies if c})
+    log(f"Taux de change (USD pour 1) : { {k: round(v, 4) for k, v in fx.items()} }")
+
+    prev_payload = load_json(MAIN_JSON, {})
+    prev = {r["id"]: r for r in prev_payload.get("companies", [])}
+
+    rows, failed = [], []
+    for u in universe:
+        s = u["id"]
+        info, fin = infos.get(s) or {}, dict(fins.get(s) or {})
+        row = dict(u)
+        if info:
+            row.update(fundamentals(info, fx, fin))
+        elif s in prev:
+            row.update({k: v for k, v in prev[s].items() if k not in u and not k.startswith(("s_", "score", "rank", "theme"))})
+            row["stale"] = True
+            failed.append(s)
+        else:
+            failed.append(s)
+        if u["index"] == "STOXX600":
+            row["sector"] = YAHOO_FR.get(row.get("yahoo_sector"), row.get("yahoo_sector") or "Autre")
+            row["industry"] = row.get("yahoo_industry") or ""
+            if row.get("long_name"):
+                row["name"] = row["long_name"]
+            row["hq"] = ", ".join(x for x in [row.get("city"), row.get("country")] if x)
+        parts = fin.get("_altman_parts")
+        if parts and row.get("mcap") and row["sector"] not in FIN_SECTORS and info:
+            fxf = fx.get(major(info.get("financialCurrency") or info.get("currency") or "USD"), 1)
+            if parts[3]:
+                row["altman_z"] = 1.2 * parts[0] + 1.4 * parts[1] + 3.3 * parts[2] + 0.6 * (row["mcap"] / fxf) / parts[3] + 1.0 * parts[4]
+        if quarters.get(s) and row.get("mcap"):
+            fxq = fx.get(major((info or {}).get("financialCurrency") or (info or {}).get("currency") or "USD"), 1)
+            sk = SK.compute(quarters[s], row.get("sector"), row.get("industry"), row["mcap"] / fxq)
+            qs = sk.get("qseries")
+            if qs:
+                for m in ("rev", "ni"):
+                    qs[m] = [x * fxq if x is not None else None for x in qs[m]]
+            prev_q = (prev.get(s) or {}).get("sk_last_q")
+            sk["sk_new"] = bool(prev_q and sk.get("sk_last_q") and sk["sk_last_q"] > prev_q)
+            row.update(sk)
+        elif s in prev:
+            row.update({k: v for k, v in prev[s].items() if k.startswith(("k_", "sk_", "qseries"))})
+        bench = hist.get(INDICES[u["index"]]["bench"])
+        t = technicals(hist.get(s), bench["Close"] if bench is not None and "Close" in bench else None)
+        if t:
+            row.update(t)
+        rows.append(row)
+
+    df = score(pd.DataFrame(rows))
+    df["score_prev"] = df["id"].map(lambda i: (prev.get(i) or {}).get("score"))
+    df["signal_prev"] = df["id"].map(lambda i: (prev.get(i) or {}).get("signal"))
+    companies = clean(df.astype(object).where(df.notna(), None).to_dict(orient="records"))
+    for c in companies:
+        for k in ("long_name", "yahoo_sector", "yahoo_industry", "city"):
+            c.pop(k, None)
+        for k in ("rank", "n_index", "sector_rank"):
+            if c.get(k) is not None:
+                c[k] = int(c[k])
+
+    themes = KB.apply_themes(companies)
+
+    markets = {}
+    for k, v in INDICES.items():
+        t = technicals(hist.get(v["bench"]), None)
+        if t:
+            markets[k] = {kk: t.get(kk) for kk in ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_ytd",
+                                                    "perf_1y", "dist_sma200", "from_high", "volatility", "spark", "tech_checks", "tech_raw"]}
+    now = datetime.now()
+    payload = clean({
+        "generated": now.strftime("%Y-%m-%d %H:%M"), "previous": prev_payload.get("generated"),
+        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
+        "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
+        "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
+        "themes": themes, "companies": companies,
+    })
+    save_json(MAIN_JSON, payload)
+    light = dict(payload, companies=[{k: v for k, v in c.items() if k != "chart"} for c in payload["companies"]])
+    save_json(os.path.join(HIST_DIR, now.strftime("%Y-%m-%d") + ".json"), light)  # instantané sans les courbes
+    build_html(payload)
+    log(f"Terminé en {time.time() - t0:.0f}s — {len(companies)} sociétés, {len(failed)} sans données fraîches {failed[:10]}")
+
+
+if __name__ == "__main__":
+    main()

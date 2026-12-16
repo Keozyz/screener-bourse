@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equity Screener — S&P 500 · STOXX 600</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#f3f4f6; --surface-3:#e9ebef; --border:#e1e4e8; --border-2:#cfd4da;
+  --text:#14171c; --text-2:#5b636e; --text-3:#8b929c;
+  --accent:#1f6fd1; --accent-2:#257de0; --accent-soft:#e8f1fc;
+  --good:#0aac23; --neutral:#a3a8b0; --critical:#dc3c3d;
+  --good-ink:#08791b; --crit-ink:#b42323; --warn-ink:#8a5a00;
+  --div-neg:#ec4647; --div-mid:#efefef; --div-pos:#257de0;
+  --bar:#257de0; --bar-2:#9dc8f7;
+  --hdr:#0f1621; --hdr-text:#e8edf3; --hdr-2:#93a1b3;
+  --shadow:0 1px 2px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#0e1013; --surface:#16181c; --surface-2:#1d2025; --surface-3:#262a30; --border:#2a2e35; --border-2:#3a3f47;
+    --text:#eceff3; --text-2:#a3abb6; --text-3:#727a86;
+    --accent:#4a9af0; --accent-2:#338ced; --accent-soft:#18263a;
+    --good-ink:#4fd163; --crit-ink:#ff7b7b; --warn-ink:#f6c450;
+    --div-mid:#383838; --div-pos:#338ced; --div-neg:#eb6263; --bar:#338ced; --bar-2:#1757ac;
+    --hdr:#0a0c0f; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0e1013; --surface:#16181c; --surface-2:#1d2025; --surface-3:#262a30; --border:#2a2e35; --border-2:#3a3f47;
+  --text:#eceff3; --text-2:#a3abb6; --text-3:#727a86;
+  --accent:#4a9af0; --accent-2:#338ced; --accent-soft:#18263a;
+  --good-ink:#4fd163; --crit-ink:#ff7b7b; --warn-ink:#f6c450;
+  --div-mid:#383838; --div-pos:#338ced; --div-neg:#eb6263; --bar:#338ced; --bar-2:#1757ac;
+  --hdr:#0a0c0f; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:13.5px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--accent)}
+.num{font-variant-numeric:tabular-nums}
+.topbar{background:var(--hdr);color:var(--hdr-text);position:sticky;top:0;z-index:15}
+.topbar .in{max-width:1560px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent-2);box-shadow:12px 0 0 #00b894,24px 0 0 #f2a600;margin-right:30px}
+.seg{display:inline-flex;background:#ffffff14;border-radius:7px;padding:2px}
+.seg button{background:none;border:0;color:var(--hdr-2);padding:5px 12px;border-radius:5px;cursor:pointer;font-weight:550;font-size:12.5px}
+.seg button.on{background:#ffffff;color:#0f1621}
+.topbar .meta{color:var(--hdr-2);font-size:12px}
+.topbar .sp{flex:1}
+.tbtn{background:#ffffff14;border:0;color:var(--hdr-text);padding:6px 11px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.tbtn:hover{background:#ffffff26}
+.nav{max-width:1560px;margin:0 auto;padding:0 24px;display:flex;gap:2px;border-bottom:1px solid var(--border)}
+.nav button{background:none;border:0;padding:12px 14px;cursor:pointer;color:var(--text-2);font-weight:600;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.nav button.on{color:var(--text);border-bottom-color:var(--accent)}
+.wrap{max-width:1560px;margin:0 auto;padding:16px 24px 60px}
+.mkt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 14px;box-shadow:var(--shadow)}
+.tile .v{font-size:21px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.tile .s{font-size:12px;color:var(--text-2)}
+.tile.click{cursor:pointer}.tile.click:hover{border-color:var(--accent)}
+.tile .idx{font-size:10.5px;color:var(--accent);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar input,.bar select{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:13px}
+.bar input[type=search]{width:230px}
+.bar .lbl{color:var(--text-3);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px;color:var(--text-2)}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text);font-weight:600}
+.chip b{font-weight:600;color:var(--text-3);margin-left:5px}
+.count{color:var(--text-2);font-size:12.5px;margin-left:auto}
+.activetheme{display:none;align-items:center;gap:10px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.activetheme.on{display:flex}
+.activetheme button{margin-left:auto;background:none;border:0;cursor:pointer;color:var(--accent);font-weight:600;white-space:nowrap}
+.tablebox{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:auto;max-height:calc(100vh - 150px);box-shadow:var(--shadow)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--surface-2);z-index:2;text-align:right;font-size:11px;font-weight:650;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;padding:9px 10px;border-bottom:1px solid var(--border-2);white-space:nowrap;cursor:pointer;user-select:none}
+th.l,td.l{text-align:left} th.c,td.c{text-align:center}
+th:hover{color:var(--text)}
+th .arr{color:var(--accent);margin-left:3px;font-size:9px}
+th .q{display:inline-flex;width:13px;height:13px;border-radius:50%;border:1px solid var(--text-3);color:var(--text-3);font-size:9px;align-items:center;justify-content:center;margin-left:4px;font-weight:700;text-transform:none}
+td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--surface-2)}
+td.sticky,th.sticky{position:sticky;left:0;z-index:1;background:var(--surface)}
+th.sticky{z-index:3;background:var(--surface-2)}
+tbody tr:hover td.sticky{background:var(--surface-2)}
+.tk{font-weight:700;letter-spacing:.01em}
+.nm{color:var(--text-2);font-size:11.5px;max-width:200px;overflow:hidden;text-overflow:ellipsis;display:block}
+.flag{font-size:10px;font-weight:700;color:var(--text-3);border:1px solid var(--border-2);border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
+.pos{color:var(--good-ink)} .neg{color:var(--crit-ink)} .mut{color:var(--text-3)}
+.note{color:var(--text-2);font-size:12px;white-space:normal;min-width:260px;max-width:440px;text-align:left;display:block}
+.grade{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;font-weight:750;font-size:12.5px;color:#fff;flex:none}
+.gA{background:#0a8f1f}.gB{background:#5fb36a}.gC{background:#9aa0a8}.gD{background:#e07b45}.gE{background:#d03a3b}
+.sc{display:inline-flex;align-items:center;gap:7px}.sc b{min-width:22px;text-align:right}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:5px;padding:2px 8px;font-size:11.5px;font-weight:650;border:1px solid;white-space:nowrap}
+.sig-af{color:var(--good-ink);border-color:#0aac23;background:color-mix(in srgb,#0aac23 13%,transparent)}
+.sig-a{color:var(--good-ink);border-color:#6cc070;background:color-mix(in srgb,#6cc070 10%,transparent)}
+.sig-n{color:var(--text-2);border-color:var(--border-2);background:var(--surface-2)}
+.sig-v{color:var(--crit-ink);border-color:#f18a59;background:color-mix(in srgb,#f18a59 12%,transparent)}
+.sig-vf{color:var(--crit-ink);border-color:#dc3c3d;background:color-mix(in srgb,#dc3c3d 13%,transparent)}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:650;background:var(--surface-3);color:var(--text-2);white-space:nowrap;text-decoration:none}
+.tag.moatL{background:color-mix(in srgb,#257de0 18%,transparent);color:var(--accent)}
+.tag.moatN{background:color-mix(in srgb,#257de0 9%,transparent);color:var(--accent)}
+.tag.aiG{background:color-mix(in srgb,#0aac23 15%,transparent);color:var(--good-ink)}
+.tag.aiR{background:color-mix(in srgb,#00b894 14%,transparent);color:var(--good-ink)}
+.tag.aiM{background:color-mix(in srgb,#dc3c3d 14%,transparent);color:var(--crit-ink)}
+.tag.aiD{background:color-mix(in srgb,#fbb315 18%,transparent);color:var(--warn-ink)}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;height:20px}
+.bars i{display:block;width:6px;border-radius:2px 2px 0 0;background:var(--bar)}
+.bars i.lo{background:var(--neutral)}
+.rsi{position:relative;display:inline-block;width:58px;height:7px;border-radius:4px;background:linear-gradient(90deg,#9dc8f7 0 30%,var(--surface-3) 30% 70%,#f5b7b7 70% 100%);vertical-align:middle}
+.rsi i{position:absolute;top:-3px;width:3px;height:13px;border-radius:2px;background:var(--text)}
+.delta{font-size:10.5px;margin-left:3px}
+.tcat{margin:18px 0 8px;font-size:11.5px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.06em}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.tcard{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px 15px;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.tcard:hover{border-color:var(--accent)}
+.tcard h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.tcard h3 .n{margin-left:auto;font-size:12px;color:var(--text-2);font-weight:600;white-space:nowrap}
+.tcard p{margin:0;color:var(--text-2);font-size:12.5px}
+.tcard .rule{font-size:11.5px;color:var(--text-3)}
+.tcard .tops{font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.tcard .tops span{display:inline-flex;align-items:center;gap:4px}
+.tcard .avg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--text-2);border-top:1px solid var(--border);padding-top:6px;margin-top:auto}
+#treemap{position:relative;width:100%;height:calc(100vh - 250px);min-height:520px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.tm-sec{position:absolute;border:2px solid var(--surface)}
+.tm-sec>span{position:absolute;left:4px;top:1px;font-size:10.5px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;z-index:2}
+.tm-cell{position:absolute;border:1px solid var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;line-height:1.1}
+.tm-cell:hover{outline:2px solid var(--text);z-index:3}
+.tm-cell small{font-size:10.5px}
+.legend{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2)}
+.legend .ramp{width:180px;height:9px;border-radius:5px}
+.secgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px 15px;cursor:pointer}
+.sec:hover{border-color:var(--accent)}
+.sec h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
+.prow{display:grid;grid-template-columns:130px 1fr 30px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.ptrack{height:7px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.ptrack i{display:block;height:100%;border-radius:4px;background:var(--bar)}
+.stack{display:flex;height:9px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 4px}
+.stack i{display:block;height:100%}
+#ov{position:fixed;inset:0;background:rgba(5,10,20,.45);display:none;z-index:20}
+#ov.open{display:block}
+#drawer{position:fixed;top:0;right:0;height:100vh;width:min(1040px,100vw);background:var(--bg);z-index:21;transform:translateX(100%);transition:transform .2s ease;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.25)}
+#drawer.open{transform:none}
+.dhead{position:sticky;top:0;background:var(--surface);padding:14px 24px;border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:center;z-index:3}
+.dhead .t{font-size:19px;font-weight:700}
+.dhead .t span{font-weight:500;color:var(--text-2)}
+.dbody{padding:16px 24px 50px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px 15px}
+.card h4{margin:0 0 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.card h4 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:650;color:var(--text)}
+.full{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:3px 12px;font-size:12.8px;align-items:center}
+.kv .k{color:var(--text-2);display:flex;align-items:center;gap:5px}
+.kv .v{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.kv .m{font-size:11px;color:var(--text-3);text-align:right;min-width:92px;font-variant-numeric:tabular-nums}
+.qi{display:inline-flex;width:14px;height:14px;border-radius:50%;border:1px solid var(--text-3);color:var(--text-3);font-size:9.5px;align-items:center;justify-content:center;cursor:help;font-weight:700;flex:none;text-transform:none;letter-spacing:0}
+.qi:hover{border-color:var(--accent);color:var(--accent)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.summary{color:var(--text-2);font-size:12.8px;margin:8px 0 0}
+.close{margin-left:auto;font-size:20px;background:none;border:none;cursor:pointer;color:var(--text-2)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12.5px}
+.checks div{display:flex;gap:6px;align-items:baseline}
+.ok{color:var(--good-ink);font-weight:700}.ko{color:var(--crit-ink);font-weight:700}.na{color:var(--text-3)}
+.ind{display:grid;grid-template-columns:150px 70px 1fr;gap:4px 14px;font-size:12.6px;align-items:start;padding:7px 0;border-top:1px solid var(--border)}
+.ind .k{color:var(--text);font-weight:600;display:flex;gap:5px;align-items:center}
+.ind .v{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.ind .x{color:var(--text-2)}
+.sub{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--text-3);margin:10px 0 2px}
+.gauge{position:relative;height:8px;border-radius:4px;margin:6px 0 3px}
+.gauge i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--text)}
+.gl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3)}
+.moatbox{display:flex;flex-direction:column;gap:9px;font-size:13px}
+.src{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mini .lbl{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin-bottom:4px}
+.help{font-size:11.5px;color:var(--text-3);margin-top:8px}
+.ctool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.sbtn{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:2px}
+.sbtn button{background:none;border:0;padding:3px 10px;border-radius:5px;cursor:pointer;font-size:12px;color:var(--text-2);font-weight:600}
+.sbtn button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow);outline:1px solid var(--border-2)}
+.tg{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);cursor:pointer;user-select:none}
+.tg i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.tg.off{opacity:.4}
+.live{margin-left:auto;background:var(--accent);color:#fff;border:0;border-radius:7px;padding:5px 12px;font-weight:650;font-size:12.5px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.live .pulse{width:7px;height:7px;border-radius:50%;background:#7dff8f;box-shadow:0 0 0 3px #7dff8f40}
+#chartBox svg text{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
+#chartBox .plab{font-size:10px;font-weight:700;fill:var(--text-2);letter-spacing:.04em;text-transform:uppercase}
+.tvframe{width:100%;height:560px;border:0;border-radius:6px;background:var(--surface-2)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:8px;padding:10px 12px;font-size:12.3px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:60;display:none;max-width:360px;line-height:1.45;text-transform:none;letter-spacing:0;font-weight:400;text-align:left;white-space:normal}
+#tip .h{font-weight:700;font-size:13px;margin-bottom:3px}
+#tip .f{font-family:ui-monospace,Menlo,monospace;font-size:11.2px;color:var(--text-2);background:var(--surface-2);border-radius:4px;padding:3px 6px;margin:5px 0}
+#tip .r{color:var(--text-2)}
+#tip .i{margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.legendbar{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:8px 2px;align-items:center}
+.glo{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px}
+.glo .card p{margin:4px 0;font-size:12.6px;color:var(--text-2)}
+.glo .card .f{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--surface-2);padding:3px 6px;border-radius:4px;display:inline-block}
+@media (max-width:860px){.dgrid{grid-template-columns:1fr}.mini{grid-template-columns:1fr 1fr}.ind{grid-template-columns:1fr 70px}.ind .x{grid-column:1/-1}.glo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <div class="brand"><i></i>EQUITY SCREENER</div>
+  <div class="seg" id="segIdx"><button data-v="SP500">S&amp;P 500</button><button data-v="STOXX600">STOXX 600</button><button data-v="ALL">Les deux</button></div>
+  <div class="seg" id="segCcy"><button data-v="USD">$ USD</button><button data-v="EUR">€ EUR</button></div>
+  <span class="meta" id="meta"></span>
+  <span class="sp"></span>
+  <button class="tbtn" id="themeBtn">Clair / sombre</button>
+  <button class="tbtn" id="csvBtn">Export CSV</button>
+</div></div>
+<nav class="nav" id="nav">
+  <button data-tab="list" class="on">Screener</button>
+  <button data-tab="themes">Thèmes</button>
+  <button data-tab="map">Carte du marché</button>
+  <button data-tab="sectors">Secteurs</button>
+  <button data-tab="method">Méthodologie &amp; glossaire</button>
+</nav>
+<div class="wrap">
+  <section class="mkt" id="market"></section>
+  <section id="tab-list">
+    <div class="activetheme" id="activeTheme"></div>
+    <div class="chips" id="presets"></div>
+    <div class="bar">
+      <input type="search" id="q" placeholder="Rechercher un ticker, une société, une industrie…">
+      <select id="fTheme"><option value="">Tous les thèmes</option></select>
+      <select id="fSector"><option value="">Tous les secteurs</option></select>
+      <select id="fCountry"><option value="">Tous les pays</option></select>
+      <select id="fSignal"><option value="">Signal technique</option><option>Achat fort</option><option>Achat</option><option>Neutre</option><option>Vente</option><option>Vente forte</option></select>
+      <select id="fGrade"><option value="">Note</option><option value="75">A (≥ 75)</option><option value="60">B ou mieux</option><option value="45">C ou mieux</option></select>
+      <select id="fMoat"><option value="">MOAT</option><option value="any">Avec MOAT</option><option value="Large">MOAT large</option></select>
+      <select id="fAI"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
+      <select id="fCap"><option value="">Capitalisation</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
+      <span class="lbl">Vue</span>
+      <select id="view"></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Tous les secteurs » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent.</span></div>
+    <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="legendbar">
+      <span class="grade gA" style="width:17px;height:17px;font-size:10px">A</span>≥ 75
+      <span class="grade gB" style="width:17px;height:17px;font-size:10px">B</span>60-74
+      <span class="grade gC" style="width:17px;height:17px;font-size:10px">C</span>45-59
+      <span class="grade gD" style="width:17px;height:17px;font-size:10px">D</span>30-44
+      <span class="grade gE" style="width:17px;height:17px;font-size:10px">E</span>&lt; 30
+      <span>· Notes = percentiles au sein de l'indice de la société · Piliers : Valo · Croiss. · Renta · Bilan · Rdt · Tech (gris = sous 50) · Survolez un « ? » pour la définition</span>
+    </div>
+  </section>
+  <section id="tab-themes" hidden><div id="themesBox"></div></section>
+  <section id="tab-map" hidden>
+    <div class="bar">
+      <span class="lbl">Couleur</span>
+      <select id="mapMetric">
+        <option value="score">Note globale</option><option value="perf_1w">Performance 1 semaine</option><option value="perf_1m">Performance 1 mois</option>
+        <option value="perf_ytd">Performance depuis le 1er janvier</option><option value="perf_1y">Performance 1 an</option><option value="rsi">RSI 14</option>
+        <option value="upside">Potentiel analystes</option><option value="s_valuation">Note valorisation</option><option value="s_growth">Note croissance</option>
+        <option value="s_profitability">Note rentabilité</option><option value="s_technical">Note technique</option>
+      </select>
+      <span class="lbl">Taille = capitalisation</span>
+      <span class="count"><span class="legend" id="mapLegend"></span></span>
+    </div>
+    <div id="treemap"></div>
+  </section>
+  <section id="tab-sectors" hidden><div class="secgrid" id="secgrid"></div></section>
+  <section id="tab-method" hidden><div id="method"></div></section>
+</div>
+<div id="ov"></div>
+<aside id="drawer"></aside>
+<div id="tip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const ALL = DATA.companies;
+const BYID = Object.fromEntries(ALL.map(c=>[c.id,c]));
+const THEMES = DATA.themes||[];
+const TBYID = Object.fromEntries(THEMES.map(t=>[t.id,t]));
+const $ = s => document.querySelector(s);
+const PILL = ["valuation","growth","profitability","health","dividend","technical"];
+const PNAME = {valuation:"Valorisation",growth:"Croissance",profitability:"Rentabilité",health:"Solidité du bilan",dividend:"Rendement actionnaire",technical:"Technique"};
+const PSHORT = {valuation:"Valo",growth:"Croiss.",profitability:"Renta",health:"Bilan",dividend:"Rdt",technical:"Tech"};
+const IDXSHORT = {SP500:"US",STOXX600:"EU"};
+const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
+
+/* ============ état ============ */
+const st = {idx:localStorage.getItem('idx')||'SP500', ccy:localStorage.getItem('ccy')||'USD', q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"score", dir:-1, tab:"list"};
+const U = () => st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
+
+/* ============ formats ============ */
+const nul = v => v===null||v===undefined||Number.isNaN(v);
+const D = '<span class="mut">—</span>';
+const pct = (v,d=1,s=false) => nul(v)?D:`${s&&v>0?'+':''}${(v*100).toFixed(d)} %`;
+const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${(v*100).toFixed(d)} %</span>`;
+const xx = (v,d=1) => nul(v)?D:`${v.toFixed(d)}×`;
+const n = (v,d=1) => nul(v)?D:Number(v).toFixed(d);
+const fxv = () => st.ccy==='EUR' ? 1/((DATA.fx||{}).EUR||1.08) : 1;
+const money = v => { if(nul(v)) return D; v=v*fxv(); const a=Math.abs(v), s=v<0?'-':'', u=st.ccy==='EUR'?'€':'$';
+  return a>=1e12?`${s}${(a/1e12).toFixed(2)} T${u}`:a>=1e9?`${s}${(a/1e9).toFixed(1)} Md${u}`:a>=1e6?`${s}${(a/1e6).toFixed(0)} M${u}`:`${s}${a.toFixed(0)} ${u}`; };
+const plain = s => String(s).replace(/<[^>]+>/g,'');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gradeOf = s => nul(s)?null: s>=75?'A':s>=60?'B':s>=45?'C':s>=30?'D':'E';
+const gradeBadge = (s,z) => { const g=gradeOf(s); return g?`<span class="grade g${g}" ${z?`style="width:${z}px;height:${z}px;font-size:${z*.5}px"`:''}>${g}</span>`:D; };
+const sigCls = {"Achat fort":"sig-af","Achat":"sig-a","Neutre":"sig-n","Vente":"sig-v","Vente forte":"sig-vf"};
+const sigIco = {"Achat fort":"▲▲","Achat":"▲","Neutre":"●","Vente":"▼","Vente forte":"▼▼"};
+const sigPill = s => s?`<span class="pill ${sigCls[s]}">${sigIco[s]} ${s}</span>`:D;
+const trendTxt = t => !t?D:`<span class="${/Hauss/.test(t)?'pos':/Baiss/.test(t)?'neg':''}">${({"Haussière forte":"⬈⬈","Haussière":"⬈","Neutre":"→","Baissière":"⬊","Baissière forte":"⬊⬊"}[t]||'')}</span> ${t}`;
+const recoFR = {strong_buy:"Achat fort",buy:"Achat",hold:"Conserver",underperform:"Sous-performance",sell:"Vente",none:"—"};
+const moatTag = c => c.moat?`<span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span>`:'';
+const aiCls = {Gagnant:"aiG",Résilient:"aiR",Menacé:"aiM",Débattu:"aiD",Modéré:""};
+const aiTag = c => c.ai?`<span class="tag ${aiCls[c.ai.e]}">IA : ${c.ai.e}</span>`:'';
+const structTag = c => c.mstruct?`<span class="tag">${c.mstruct.t}</span>`:'';
+const pillarBars = c => `<span class="bars">${PILL.map(p=>{const v=c['s_'+p]??0;return `<i class="${v<50?'lo':''}" style="height:${Math.max(3,v/100*20)}px"></i>`}).join('')}</span>`;
+const rsiGauge = r => nul(r)?D:`<span><span class="rsi"><i style="left:calc(${r}% - 1.5px)"></i></span> ${r.toFixed(0)}</span>`;
+function spark(arr,w=86,h=22){
+  if(!arr||arr.length<2) return D;
+  const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
+  const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/r*(h-4)).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}" style="vertical-align:middle;max-width:100%"><polyline points="${pts}" fill="none" stroke="${arr[arr.length-1]>=arr[0]?'var(--good)':'var(--critical)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d=c.score-c.score_prev; return d===0?'':`<span class="delta ${d>0?'pos':'neg'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
+
+/* ============ glossaire ============ */
+const lvl = (v,t,labels) => { for(let i=0;i<t.length;i++) if(v<t[i]) return labels[i]; return labels[labels.length-1]; };
+const G = {
+  score:{n:"Note globale",d:"Synthèse des 6 piliers, exprimée en percentile au sein de l'indice de la société.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${v.toFixed(0)} % des sociétés de son indice.`},
+  pe:{n:"PER (Price / Earnings)",d:"Nombre d'années de bénéfices actuels payées par le marché.",f:"Capitalisation / bénéfice net sur 12 mois",r:"Plus bas = moins cher. À comparer au secteur et à la croissance. Non significatif si bénéfice négatif.",dir:-1,i:v=>lvl(v,[10,16,25,40],["Très faible : marché sceptique (ou vraie décote)","Modéré","Dans la moyenne historique du marché (~16-25)","Élevé : forte croissance attendue","Très élevé : la croissance doit être exceptionnelle"])},
+  fpe:{n:"PER prévisionnel",d:"PER calculé sur le bénéfice attendu par les analystes pour les 12 prochains mois.",f:"PER × BPA 12 m / BPA attendu",r:"Inférieur au PER actuel = bénéfices attendus en hausse.",dir:-1,i:v=>lvl(v,[12,18,28],["Faible","Raisonnable","Élevé","Très élevé"])},
+  peg:{n:"PEG",d:"PER rapporté à la croissance attendue du bénéfice par action.",f:"PER / (croissance du BPA attendue × 100)",r:"< 1 : croissance pas chère ; 1-2 : correct ; > 2 : on paie cher la croissance.",dir:-1,i:v=>lvl(v,[1,2,3],["La croissance n'est pas payée cher","Croissance payée correctement","Croissance payée cher","Croissance payée très cher"])},
+  ps:{n:"Prix / Ventes",d:"Valorisation par rapport au chiffre d'affaires ; utile quand les bénéfices sont faibles.",f:"Capitalisation / CA 12 mois",r:"À lire avec la marge : un P/S de 10 est normal avec 40 % de marge nette, cher avec 5 %.",dir:-1},
+  pb:{n:"Prix / Actif net",d:"Valorisation rapportée aux fonds propres comptables.",f:"Capitalisation / capitaux propres",r:"Pertinent pour banques et assurances (~1× = valeur comptable). Peu parlant pour les sociétés d'actifs immatériels.",dir:-1},
+  ev_ebitda:{n:"VE / EBITDA",d:"Multiple de valorisation qui intègre la dette ; permet de comparer des sociétés différemment endettées.",f:"(Capitalisation + dette − trésorerie) / EBITDA",r:"< 8 : bon marché ; 8-15 : moyen ; > 20 : cher (hors forte croissance).",dir:-1,i:v=>lvl(v,[8,15,25],["Bon marché","Moyen","Cher","Très cher"])},
+  ev_sales:{n:"VE / CA",d:"Valeur d'entreprise rapportée au chiffre d'affaires.",f:"Valeur d'entreprise / CA",r:"Comme le P/S mais en tenant compte de la dette.",dir:-1},
+  ev_fcf:{n:"VE / FCF",d:"Années de free cash-flow nécessaires pour « racheter » l'entreprise, dette comprise.",f:"Valeur d'entreprise / free cash-flow",r:"< 15 : attractif ; > 35 : exigeant.",dir:-1},
+  fcf_yield:{n:"Rendement FCF",d:"Trésorerie disponible générée chaque année en % de la capitalisation : le « vrai » rendement de l'entreprise.",f:"Free cash-flow / capitalisation",r:"> 6 % : attractif ; 3-6 % : correct ; < 2 % : le marché paie surtout la croissance future.",dir:1,i:v=>lvl(v,[0,.02,.04,.07],["Négatif : l'entreprise consomme du cash","Faible","Correct","Attractif","Très élevé : vérifier la durabilité"])},
+  earn_yield:{n:"Rendement bénéficiaire",d:"Inverse du PER, comparable au rendement d'une obligation.",f:"Bénéfice net / capitalisation",r:"À comparer au taux d'État à 10 ans.",dir:1},
+  upside:{n:"Potentiel selon les analystes",d:"Écart entre l'objectif de cours moyen des analystes et le cours actuel.",f:"Objectif moyen / cours − 1",r:"Indication du consensus, souvent optimiste ; à lire avec le nombre d'analystes et la dispersion.",dir:1},
+  rev_growth:{n:"Croissance du CA",d:"Variation du chiffre d'affaires du dernier trimestre sur un an.",f:"CA trim. / CA même trim. N-1 − 1",r:"> 10 % : forte ; 3-10 % : solide ; < 0 : en déclin.",dir:1,i:v=>lvl(v,[0,.03,.1,.25],["En déclin","Faible","Solide","Forte","Très forte"])},
+  eps_growth:{n:"Croissance du BPA",d:"Variation du bénéfice par action sur un an.",f:"BPA trim. / BPA même trim. N-1 − 1",r:"Doit idéalement suivre ou dépasser la croissance du CA (levier opérationnel).",dir:1},
+  eps_fwd_growth:{n:"Croissance du BPA attendue",d:"Croissance du bénéfice par action anticipée par les analystes (12 mois à venir vs 12 derniers mois).",f:"BPA attendu / BPA 12 m − 1",r:"Moteur principal de la valorisation future.",dir:1},
+  rev_cagr3:{n:"CAGR du CA sur 3 ans",d:"Croissance annuelle moyenne du chiffre d'affaires sur les 3 derniers exercices.",f:"(CA N / CA N-3)^(1/3) − 1",r:"Plus fiable qu'un seul trimestre : montre la tendance de fond.",dir:1},
+  ni_cagr3:{n:"CAGR du bénéfice sur 3 ans",d:"Croissance annuelle moyenne du bénéfice net sur 3 exercices.",f:"(RN N / RN N-3)^(1/3) − 1",r:"Non calculé si le bénéfice était négatif au départ.",dir:1},
+  gross_margin:{n:"Marge brute",d:"Ce qui reste du CA après le coût direct des produits.",f:"(CA − coût des ventes) / CA",r:"> 60 % signale souvent un pouvoir de prix (logiciel, luxe, marques).",dir:1},
+  op_margin:{n:"Marge opérationnelle",d:"Rentabilité de l'activité avant intérêts et impôts.",f:"Résultat opérationnel / CA",r:"> 20 % : excellente ; 10-20 % : bonne ; < 5 % : faible.",dir:1,i:v=>lvl(v,[0,.05,.1,.2,.35],["Perte opérationnelle","Faible","Moyenne","Bonne","Excellente","Exceptionnelle"])},
+  ebitda_margin:{n:"Marge EBITDA",d:"Rentabilité avant amortissements, intérêts et impôts.",f:"EBITDA / CA",r:"Utile pour les activités très capitalistiques.",dir:1},
+  net_margin:{n:"Marge nette",d:"Part du CA qui finit en bénéfice pour l'actionnaire.",f:"Bénéfice net / CA",r:"À comparer aux pairs du secteur.",dir:1},
+  fcf_margin:{n:"Marge FCF",d:"Part du CA convertie en trésorerie disponible.",f:"Free cash-flow / CA",r:"Plus fiable que la marge nette (moins de retraitements comptables).",dir:1},
+  fcf_conv:{n:"Conversion du bénéfice en cash",d:"Part du bénéfice comptable réellement encaissée.",f:"Free cash-flow / bénéfice net",r:"> 90 % : bénéfices de qualité ; < 60 % : bénéfices peu convertis en cash (investissements lourds ou comptabilité agressive).",dir:1},
+  roe:{n:"ROE",d:"Rentabilité des capitaux propres des actionnaires.",f:"Bénéfice net / capitaux propres",r:"> 15 % : bon. Attention : gonflé par la dette ou les rachats d'actions.",dir:1},
+  roa:{n:"ROA",d:"Rentabilité de l'ensemble des actifs.",f:"Bénéfice net / total actif",r:"Pertinent pour banques (~1 % est bon) et industriels.",dir:1},
+  roic:{n:"ROIC",d:"Rentabilité du capital investi (dette + fonds propres). Indicateur n°1 de qualité : une entreprise crée de la valeur si son ROIC dépasse son coût du capital (~8-9 %).",f:"EBIT × (1 − taux d'impôt) / capital investi moyen",r:"> 15 % : excellente allocation du capital, souvent signe de MOAT ; < 8 % : détruit de la valeur.",dir:1,i:v=>lvl(v,[.06,.1,.15,.25],["Inférieur au coût du capital : détruit de la valeur","Proche du coût du capital","Crée de la valeur","Excellent : typique d'un MOAT","Exceptionnel"])},
+  debt_eq:{n:"Dette / fonds propres",d:"Levier financier comptable.",f:"Dette financière / capitaux propres",r:"< 0,5 : prudent ; > 2 : très endetté (normal pour les services publics). Négatif si fonds propres négatifs (rachats massifs).",dir:-1},
+  net_debt_ebitda:{n:"Dette nette / EBITDA",d:"Nombre d'années d'EBITDA pour rembourser la dette nette.",f:"(Dette − trésorerie) / EBITDA",r:"< 1 : très sain ; 1-3 : normal ; > 4 : risqué. « Trésorerie nette » si la société a plus de cash que de dettes.",dir:-1,i:v=>v<0?"Trésorerie nette : plus de cash que de dettes":lvl(v,[1,2.5,4],["Très sain","Normal","Élevé","Risqué"])},
+  interest_cov:{n:"Couverture des intérêts",d:"Combien de fois le résultat opérationnel couvre les frais financiers.",f:"EBIT / charges d'intérêts",r:"> 8 : confortable ; < 3 : fragile si les taux montent.",dir:1,i:v=>lvl(v,[1.5,3,8,20],["Danger : intérêts à peine couverts","Fragile","Correct","Confortable","Très confortable"])},
+  current_ratio:{n:"Ratio de liquidité",d:"Capacité à payer les dettes à moins d'un an avec les actifs courants.",f:"Actifs courants / passifs courants",r:"> 1,5 : confortable ; < 1 : tension possible (sauf distributeurs aux flux rapides).",dir:1},
+  quick_ratio:{n:"Quick ratio",d:"Comme le ratio de liquidité mais sans les stocks.",f:"(Actifs courants − stocks) / passifs courants",r:"> 1 : sain.",dir:1},
+  piotroski:{n:"Piotroski F-score",d:"Score de solidité financière de 0 à 9 (Joseph Piotroski, 2000) : 9 tests binaires sur la rentabilité, l'endettement et l'efficacité.",f:"Somme de 9 critères (1 point chacun)",r:"8-9 : excellente dynamique ; 5-7 : correct ; 0-3 : fragilité.",dir:1,i:v=>lvl(v,[4,6,8],["Fragilité financière","Moyen","Bon","Excellent"])},
+  altman_z:{n:"Altman Z-score",d:"Probabilité de faillite à 2 ans (Edward Altman, 1968), combinant 5 ratios. Non applicable aux banques et assurances.",f:"1,2·BFR/A + 1,4·RN cumulés/A + 3,3·EBIT/A + 0,6·Capi/Passif + 1,0·CA/A",r:"> 3 : zone sûre ; 1,8-3 : zone grise ; < 1,8 : risque de détresse.",dir:1,i:v=>lvl(v,[1.8,3],["Zone de détresse","Zone grise","Zone sûre"])},
+  div_yield:{n:"Rendement du dividende",d:"Dividende annuel en % du cours.",f:"Dividende annuel / cours",r:"Un rendement très élevé (> 7 %) peut signaler un risque de baisse du dividende.",dir:1},
+  payout:{n:"Taux de distribution",d:"Part du bénéfice versée en dividendes.",f:"Dividendes / bénéfice net",r:"30-60 % : équilibré ; > 90 % : peu de marge de sécurité (normal pour les foncières).",dir:-1},
+  buyback_yield:{n:"Rendement des rachats",d:"Rachats d'actions nets des émissions, en % de la capitalisation.",f:"(Rachats − émissions) / capitalisation",r:"Retour à l'actionnaire équivalent à un dividende.",dir:1},
+  shareholder_yield:{n:"Rendement actionnaire total",d:"Dividende + rachats nets : tout ce qui est rendu à l'actionnaire.",f:"Rdt dividende + rdt rachats",r:"> 5 % : très généreux.",dir:1},
+  shares_cagr3:{n:"Évolution du nombre d'actions",d:"Variation annuelle moyenne du nombre d'actions sur 3 ans.",f:"(Actions N / Actions N-3)^(1/3) − 1",r:"Négatif = rachats (relutif, bon) ; positif = dilution (rémunération en actions, augmentations de capital).",dir:-1},
+  rule40:{n:"Règle des 40",d:"Pour les sociétés de croissance, surtout logicielles : croissance + rentabilité.",f:"Croissance du CA + marge FCF",r:"≥ 40 % : excellent équilibre croissance / rentabilité.",dir:1},
+  op_margin_trend:{n:"Tendance de la marge opérationnelle",d:"Évolution de la marge opérationnelle sur 3 exercices (en points).",f:"Marge op. N − marge op. N-3",r:"Positif = levier opérationnel ou pouvoir de prix.",dir:1},
+  rd_intensity:{n:"Intensité R&D",d:"Dépenses de recherche en % du CA.",f:"R&D / CA",r:"Investissement dans l'avenir ; à lire avec la croissance."},
+  capex_intensity:{n:"Intensité capitalistique",d:"Investissements matériels en % du CA.",f:"Capex / CA",r:"Élevé = activité lourde (industrie, télécoms, énergie).",dir:-1},
+  sbc_pct:{n:"Rémunération en actions",d:"Coût des actions gratuites et stock-options en % du CA.",f:"SBC / CA",r:"> 10 % : dilution importante, fréquente dans la tech.",dir:-1},
+  accruals:{n:"Ratio d'accruals",d:"Écart entre bénéfice comptable et cash-flow opérationnel, rapporté aux actifs.",f:"(Bénéfice net − cash-flow opérationnel) / total actif",r:"Négatif = bénéfices bien couverts par le cash (sain) ; > 5 % : alerte sur la qualité des bénéfices.",dir:-1},
+  goodwill_assets:{n:"Écarts d'acquisition / actif",d:"Part du bilan constituée de goodwill et d'incorporels issus d'acquisitions.",f:"Goodwill & incorporels / total actif",r:"> 50 % : risque de dépréciation.",dir:-1},
+  beta:{n:"Bêta",d:"Sensibilité aux mouvements de l'indice (calculé sur 1 an de données quotidiennes).",f:"cov(titre, indice) / var(indice)",r:"1 = comme l'indice ; 1,5 = amplifie de 50 % ; < 0,7 = défensif.",i:v=>lvl(v,[.6,.9,1.2,1.6],["Très défensif","Défensif","Proche du marché","Plus volatil que le marché","Très spéculatif"])},
+  corr:{n:"Corrélation à l'indice",d:"Degré auquel le titre suit son indice.",f:"corr(rendements titre, rendements indice)",r:"Proche de 1 : suit l'indice ; proche de 0 : mouvements propres (diversifiant)."},
+  volatility:{n:"Volatilité annualisée",d:"Amplitude des variations quotidiennes, ramenée à l'année.",f:"Écart-type des rendements quotidiens × √252",r:"< 20 % : calme ; 20-35 % : normal ; > 45 % : très volatil.",dir:-1},
+  sharpe:{n:"Ratio de Sharpe (1 an)",d:"Rendement obtenu par unité de risque pris.",f:"(Rendement 1 an − 3 %) / volatilité",r:"> 1 : très bon couple rendement/risque ; < 0 : n'a pas rémunéré le risque.",dir:1},
+  sortino:{n:"Ratio de Sortino (1 an)",d:"Comme le Sharpe mais ne pénalise que la volatilité à la baisse.",f:"(Rendement 1 an − 3 %) / volatilité baissière",r:"> 1,5 : excellent.",dir:1},
+  max_dd:{n:"Drawdown maximal (1 an)",d:"Pire baisse depuis un plus haut sur les 12 derniers mois.",f:"min(cours / plus haut glissant − 1)",r:"Mesure le « pire moment » vécu par un actionnaire.",dir:1},
+  mom_12_1:{n:"Momentum 12-1",d:"Performance sur 12 mois en excluant le dernier mois : facteur « momentum » académique (Jegadeesh & Titman, 1993).",f:"Cours il y a 1 mois / cours il y a 12 mois − 1",r:"Les titres au fort momentum ont tendance à continuer de surperformer à 3-12 mois.",dir:1},
+  rs_6m:{n:"Force relative 6 mois",d:"Surperformance par rapport à l'indice de référence sur 6 mois.",f:"(1 + perf titre) / (1 + perf indice) − 1",r:"Positive = le titre fait mieux que son marché.",dir:1},
+  rsi:{n:"RSI 14 (Relative Strength Index)",d:"Oscillateur de 0 à 100 mesurant la vitesse des hausses face aux baisses sur 14 séances (Welles Wilder, 1978).",f:"100 − 100 / (1 + moyenne des hausses / moyenne des baisses)",r:"> 70 : suracheté (risque de pause) ; < 30 : survendu (rebond possible) ; 50 : équilibre. En forte tendance, le RSI peut rester longtemps en zone extrême.",i:v=>v>80?"Très suracheté : hausse très rapide, consolidation probable":v>70?"Suracheté : momentum fort mais risque de pause":v>=55?"Zone haussière saine":v>=45?"Neutre":v>=30?"Zone baissière":v>=20?"Survendu : baisse forte, rebond technique possible":"Très survendu : capitulation possible"},
+  stoch:{n:"Stochastique %K (14)",d:"Position du cours dans la fourchette haut/bas des 14 dernières séances.",f:"(Cours − plus bas 14 j) / (plus haut 14 j − plus bas 14 j) × 100",r:"> 80 : proche du haut de la fourchette ; < 20 : proche du bas.",i:v=>v>80?"Proche des plus hauts récents (suracheté à court terme)":v<20?"Proche des plus bas récents (survendu à court terme)":"Milieu de fourchette"},
+  willr:{n:"Williams %R",d:"Variante inversée du stochastique (de −100 à 0).",f:"(Plus haut 14 j − cours) / (plus haut − plus bas) × −100",r:"> −20 : suracheté ; < −80 : survendu.",i:v=>v>-20?"Suracheté à court terme":v<-80?"Survendu à court terme":"Neutre"},
+  mfi:{n:"MFI (Money Flow Index)",d:"« RSI pondéré par les volumes » : indique si l'argent entre dans le titre ou en sort.",f:"RSI appliqué au flux monétaire (prix typique × volume)",r:"> 80 : afflux excessif ; < 20 : sorties excessives. Une divergence MFI/prix annonce souvent un retournement.",i:v=>v>80?"Afflux de capitaux excessif (suracheté)":v<20?"Sorties de capitaux excessives (survendu)":v>50?"Flux acheteurs dominants":"Flux vendeurs dominants"},
+  macd:{n:"MACD (12, 26, 9)",d:"Écart entre deux moyennes mobiles exponentielles (12 et 26 j) comparé à sa propre moyenne (signal, 9 j). Mesure l'accélération de la tendance.",f:"MACD = MME12 − MME26 ; signal = MME9(MACD)",r:"MACD au-dessus du signal = momentum haussier ; croisement à la hausse = signal d'achat classique.",i:(v,c)=>c.macd_pos?`Momentum haussier${c.macd_cross==='haussier'?' — croisement haussier récent (signal d\'achat)':''}`:`Momentum baissier${c.macd_cross==='baissier'?' — croisement baissier récent (signal de vente)':''}`},
+  adx:{n:"ADX (14) et ±DI",d:"Force d'une tendance quelle que soit sa direction, avec +DI (pression acheteuse) et −DI (pression vendeuse).",f:"Moyenne lissée de |+DI − −DI| / (+DI + −DI)",r:"< 20 : pas de tendance (marché en range) ; 20-25 : naissante ; > 25 : tendance établie ; > 40 : très forte.",i:(v,c)=>`${v<20?'Pas de tendance nette':v<25?'Tendance naissante':v<40?'Tendance établie':'Tendance très forte'}, ${c.di_pos?'acheteurs':'vendeurs'} aux commandes (${c.di_pos?'+DI > −DI':'−DI > +DI'})`},
+  dist_sma20:{n:"Écart à la MM20",d:"Distance du cours à sa moyenne mobile 20 jours (tendance court terme, ~1 mois).",f:"Cours / MM20 − 1",r:"Au-dessus = tendance court terme haussière.",i:v=>v>0?"Au-dessus de sa tendance d'un mois":"Sous sa tendance d'un mois"},
+  dist_sma50:{n:"Écart à la MM50",d:"Distance à la moyenne mobile 50 jours (tendance moyen terme, ~1 trimestre).",f:"Cours / MM50 − 1",r:"Référence suivie par les gérants ; souvent un support en tendance haussière.",i:v=>v>.1?"Nettement au-dessus de la MM50 : tendance forte mais étirée":v>0?"Au-dessus de la MM50 : tendance moyen terme haussière":v>-.1?"Sous la MM50 : tendance moyen terme fragile":"Nettement sous la MM50 : tendance moyen terme baissière"},
+  dist_sma200:{n:"Écart à la MM200",d:"Distance à la moyenne mobile 200 jours : la ligne de partage entre tendance haussière et baissière de long terme.",f:"Cours / MM200 − 1",r:"Au-dessus = tendance haussière pour le titre. Un écart > 30 % est historiquement étiré.",i:v=>v>.3?"Très au-dessus de la MM200 : tendance forte mais historiquement étirée":v>0?"Au-dessus de la MM200 : tendance de long terme haussière":v>-.15?"Sous la MM200 : tendance de long terme baissière":"Très sous la MM200 : tendance de long terme nettement baissière"},
+  sma_cross:{n:"Golden cross / death cross",d:"Croisement de la MM50 et de la MM200 dans les 60 dernières séances.",f:"MM50 franchit MM200",r:"Golden cross (MM50 passe au-dessus) = signal haussier de long terme ; death cross = l'inverse. Signal lent, souvent tardif."},
+  ichimoku:{n:"Nuage Ichimoku",d:"Système japonais qui projette une zone d'équilibre (le « nuage ») à partir des plus hauts/bas sur 9, 26 et 52 séances.",f:"Nuage = zone entre Senkou A et Senkou B",r:"Cours au-dessus du nuage = tendance haussière ; dans le nuage = indécision ; en dessous = baissière. Le nuage sert de support/résistance."},
+  pct_b:{n:"Bollinger %B",d:"Position du cours dans les bandes de Bollinger (moyenne 20 j ± 2 écarts-types).",f:"(Cours − bande basse) / (bande haute − bande basse)",r:"> 1 : au-dessus de la bande haute (excès ou forte dynamique) ; < 0 : sous la bande basse ; 0,5 : sur la moyenne.",i:v=>v>1?"Au-dessus de la bande haute : excès haussier ou démarrage de tendance":v>.8?"Proche de la bande haute":v<0?"Sous la bande basse : excès baissier":v<.2?"Proche de la bande basse":"Entre les bandes"},
+  bb_squeeze:{n:"Compression de Bollinger",d:"Largeur actuelle des bandes comparée à leur moyenne sur 6 mois.",f:"Largeur des bandes / moyenne 126 j",r:"< 0,7 : volatilité anormalement basse (« squeeze ») qui précède souvent un mouvement violent.",i:v=>v<.7?"Compression : un mouvement fort se prépare souvent":v>1.4?"Bandes très écartées : volatilité élevée":"Largeur normale"},
+  breakout55:{n:"Cassure de Donchian 55 j",d:"Le cours dépasse-t-il le plus haut (ou le plus bas) des 55 dernières séances ? Base des stratégies de suivi de tendance (« Turtle traders »).",f:"Cours > plus haut 55 j ou < plus bas 55 j",r:"Cassure haussière = début possible d'une nouvelle tendance."},
+  dist_res3m:{n:"Distance à la résistance (3 mois)",d:"Écart au plus haut des 3 derniers mois, zone où les vendeurs sont souvent apparus.",f:"Cours / plus haut 63 j − 1",r:"Proche de 0 : le titre teste sa résistance.",i:v=>v>-0.02?"Teste sa résistance de 3 mois":`${Math.abs(v*100).toFixed(0)} % sous la résistance`},
+  dist_sup3m:{n:"Distance au support (3 mois)",d:"Écart au plus bas des 3 derniers mois, zone où les acheteurs sont souvent apparus.",f:"Cours / plus bas 63 j − 1",r:"Proche de 0 : le titre teste son support.",i:v=>v<0.02?"Teste son support de 3 mois":`${(v*100).toFixed(0)} % au-dessus du support`},
+  obv_trend:{n:"OBV (On-Balance Volume)",d:"Volume cumulé ajouté les jours de hausse et retranché les jours de baisse ; tendance sur 1 mois.",f:"Pente de l'OBV sur 20 j / volume moyen",r:"OBV en hausse = accumulation par les acheteurs ; une divergence OBV/prix précède souvent le prix.",i:v=>v>.15?"Forte accumulation (volumes acheteurs)":v>0?"Légère accumulation":v>-.15?"Légère distribution":"Forte distribution (volumes vendeurs)"},
+  vol_ratio:{n:"Volume relatif",d:"Volume moyen de la dernière semaine comparé à la moyenne 50 jours.",f:"Volume 5 j / volume 50 j",r:"> 1,5 : intérêt inhabituel (nouvelle, résultats) ; < 0,7 : désintérêt.",i:v=>v>1.5?"Volume inhabituellement élevé":v<.7?"Volume faible":"Volume normal"},
+  atr_pct:{n:"ATR (amplitude journalière)",d:"Amplitude moyenne d'une séance en % du cours (Average True Range 14 j).",f:"ATR 14 / cours",r:"Sert à dimensionner un stop : un stop à 2-3 ATR évite d'être sorti par le bruit."},
+  vol_regime:{n:"Régime de volatilité",d:"ATR actuel comparé à sa moyenne sur 1 an.",f:"ATR % actuel / moyenne 1 an",r:"> 1,3 : nervosité inhabituelle ; < 0,8 : calme.",i:v=>v>1.3?"Volatilité anormalement élevée":v<.8?"Volatilité anormalement basse":"Volatilité normale"},
+  range_pos:{n:"Position dans le range 52 semaines",d:"Où se situe le cours entre son plus bas et son plus haut d'un an.",f:"(Cours − plus bas 52 s) / (plus haut − plus bas)",r:"Près de 100 % : sur ses plus hauts (force) ; près de 0 % : sur ses plus bas.",i:v=>v>.9?"Sur ses plus hauts annuels":v<.1?"Sur ses plus bas annuels":v>.5?"Moitié haute du range":"Moitié basse du range"},
+  from_high:{n:"Écart au plus haut 52 semaines",d:"Distance au plus haut des 12 derniers mois.",f:"Cours / plus haut 52 s − 1",r:"Les titres proches de leurs plus hauts ont tendance à continuer (effet momentum).",dir:1},
+  tech_raw:{n:"Score technique",d:"Somme de 10 signaux techniques (+1 haussier, −1 baissier).",f:"Σ signaux (de −10 à +10)",r:"≥ 6 : Achat fort ; 2 à 5 : Achat ; −1 à 1 : Neutre ; −5 à −2 : Vente ; ≤ −6 : Vente forte."},
+};
+function tipHTML(k,c){
+  const g=G[k]; if(!g) return '';
+  let s=`<div class="h">${g.n}</div><div>${g.d}</div>${g.f?`<div class="f">${g.f}</div>`:''}<div class="r">${g.r||''}</div>`;
+  const key=k==='macd'?'macd_hist_pct':k;
+  if(c&&g.i&&!nul(c[key])) s+=`<div class="i"><b>${esc(c.ticker)} :</b> ${g.i(c[key],c)}</div>`;
+  return s;
+}
+const qi = (k,c) => G[k]?`<span class="qi" data-g="${k}"${c?` data-c="${esc(c.id)}"`:''}>?</span>`:'';
+
+/* ============ colonnes ============ */
+const COL = {
+  ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>`},
+  sector:{t:"Secteur",cls:"l",v:c=>c.sector,h:c=>`<span class="mut">${esc(c.sector)}</span>`},
+  country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
+  score:{t:"Note",g:"score",cls:"c",v:c=>c.score,h:c=>`<span class="sc">${gradeBadge(c.score)}<b>${n(c.score,0)}</b>${deltaScore(c)}</span>`},
+  pillars:{t:"Piliers",cls:"c",v:c=>c.score,h:pillarBars},
+  signal:{t:"Signal tech.",g:"tech_raw",cls:"c",v:c=>c.tech_raw,h:c=>sigPill(c.signal)},
+  trend:{t:"Tendance",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
+  spark:{t:"12 mois",cls:"c",v:c=>c.perf_1y,h:c=>spark(c.spark)},
+  moat:{t:"MOAT",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?2:1):0,h:c=>moatTag(c)||D},
+  mstruct:{t:"Structure",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||D},
+  ai:{t:"Exposition IA",cls:"l",v:c=>c.ai?({"Gagnant":4,"Résilient":3,"Modéré":2,"Débattu":1,"Menacé":0}[c.ai.e]):null,h:c=>aiTag(c)},
+  tnote:{t:"Pourquoi ce thème",cls:"l",v:c=>c.ticker,h:c=>{const t=TBYID[st.theme];const m=t&&t.members[c.id];const why=m||(c.moat&&/^moat/.test(st.theme)?c.moat.why:'')||(c.mstruct&&/poly/.test(st.theme)?c.mstruct.why:'')||(c.ai&&/^ai_/.test(st.theme)?c.ai.why:'');return `<span class="note">${esc(why||'')}</span>`}},
+  mcap:{t:"Capi.",v:c=>c.mcap,h:c=>money(c.mcap)},
+  revenue:{t:"CA",v:c=>c.revenue,h:c=>money(c.revenue)},
+};
+const MET = {
+  pe:["PER",xx],fpe:["PER att.",xx],peg:["PEG",v=>n(v,2)],ps:["P/S",xx],pb:["P/B",xx],ev_ebitda:["VE/EBITDA",xx],ev_fcf:["VE/FCF",xx],
+  fcf_yield:["Rdt FCF",pctC],upside:["Potentiel",pctC],rev_growth:["Croiss. CA",pctC],eps_growth:["Croiss. BPA",pctC],eps_fwd_growth:["BPA att.",pctC],
+  rev_cagr3:["CAGR CA 3a",pctC],ni_cagr3:["CAGR RN 3a",pctC],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctC],net_margin:["Mg nette",pctC],
+  fcf_margin:["Mg FCF",pctC],roic:["ROIC",pctC],roe:["ROE",pctC],roa:["ROA",pctC],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctC],
+  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${(v*100).toFixed(1)} pt</span>`],
+  debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
+  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${v.toFixed(1)}</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${(v*100).toFixed(1)} %</span>`],
+  beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
+  rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
+  pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
+  perf_1w:["1 sem.",pctC],perf_1m:["1 mois",pctC],perf_3m:["3 mois",pctC],perf_6m:["6 mois",pctC],perf_ytd:["YTD",pctC],perf_1y:["1 an",pctC],
+};
+Object.entries(MET).forEach(([k,[t,f]])=>COL[k]={t,g:k,v:c=>c[k],h:c=>f(c[k])});
+COL.macd={t:"MACD",g:"macd",cls:"c",v:c=>c.macd_hist_pct,h:c=>nul(c.macd_pos)?D:`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'▲':'▼'}</span>${c.macd_cross?` <span class="mut">crois.</span>`:''}`};
+COL.sma_cross={t:"Croisement",g:"sma_cross",cls:"c",v:c=>c.sma_cross==='golden'?1:c.sma_cross==='death'?-1:0,h:c=>c.sma_cross==='golden'?`<span class="pos">Golden</span> <span class="mut">${c.sma_cross_days} j</span>`:c.sma_cross==='death'?`<span class="neg">Death</span> <span class="mut">${c.sma_cross_days} j</span>`:D};
+COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nuage":0,"en dessous":-1}[c.ichimoku]),h:c=>!c.ichimoku?D:`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${c.ichimoku}</span>`};
+PILL.forEach(p=>COL['s_'+p]={t:PSHORT[p],cls:"c",tip:`Note ${PNAME[p]} (percentile 0-100)`,v:c=>c['s_'+p],h:c=>`<span class="sc">${gradeBadge(c['s_'+p],20)}<b>${n(c['s_'+p],0)}</b></span>`});
+
+const VIEWS = {
+  essential:["Essentielle",["ticker","sector","score","pillars","signal","trend","spark","moat","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
+  themes:["Thèmes & MOAT",["ticker","sector","score","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
+  valuation:["Valorisation",["ticker","sector","score","s_valuation","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","upside"]],
+  quality:["Qualité & rentabilité",["ticker","sector","score","s_profitability","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
+  growth:["Croissance",["ticker","sector","score","s_growth","rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40","revenue"]],
+  health:["Solidité du bilan",["ticker","sector","score","s_health","net_debt_ebitda","debt_eq","interest_cov","current_ratio","piotroski","altman_z"]],
+  yield:["Rendement actionnaire",["ticker","sector","score","s_dividend","div_yield","payout","buyback_yield","shareholder_yield","shares_cagr3","fcf_yield"]],
+  technical:["Analyse technique",["ticker","sector","s_technical","signal","trend","rsi","macd","adx","dist_sma50","dist_sma200","sma_cross","ichimoku","pct_b","obv_trend"]],
+  risk:["Momentum & risque",["ticker","sector","spark","perf_1m","perf_ytd","perf_1y","mom_12_1","rs_6m","from_high","beta","volatility","sharpe","max_dd"]],
+};
+/* ============ KPI sectoriels ============ */
+const SKD=(DATA.sector_kpi||{}).defs||{}, SKG=(DATA.sector_kpi||{}).groups||{};
+const SKSHORT={roe_t:"ROE 12m",roa_t:"ROA 12m",eff:"Coef. exploit.",nii_g:"Marge int. a/a",prov:"Coût risque",eq_assets:"FP/actif",p_tbv:"P/ANT",cost_rev:"Charges/rev.",bv_g:"Actif net a/a",
+  p_b_t:"P/B",rev_g:"CA trim. a/a",opm_t:"Mg op. 12m",gm_t:"Mg brute 12m",gm_d:"Δ mg brute",fcfm_t:"Mg FCF 12m",ebitdam:"Mg EBITDA",r40:"Règle 40",rd:"R&D/CA",sbc:"SBC/CA",
+  defrev_g:"Rev. diff. a/a",sga:"SG&A/CA",runway:"Autonomie",inv_turn:"Rot. stocks",dio:"Jours stock",dso:"Délai clients",ccc:"Cycle cash",asset_turn:"Rot. actif",capex_s:"Capex/CA",
+  capex_da:"Capex/amort.",nd_ebitda:"DN/EBITDA",reinv:"Réinvest.",payout_fcf:"Retour/FCF",int_cov:"Couv. int.",div_ocf:"Div./CFO",ffo_m:"Mg FFO",p_ffo:"P/FFO",div_ffo:"Div./FFO",ltv:"LTV"};
+const skFmt=(id,v)=>{const f=(SKD[id]||{}).fmt;if(nul(v))return D;
+  if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${(v*100).toFixed(1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${v.toFixed(0)} j`;if(f==='y')return v>=10?'> 10 ans':`${v.toFixed(1)} ans`;return n(v,2);};
+const skDelta=(id,v,p)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
+  return `<span class="delta ${good===null?'mut':good?'pos':'neg'}" title="Trimestre précédent : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
+Object.entries(SKD).forEach(([id,k])=>{
+  G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (trimestre précédent : ${plain(skFmt(id,p))})`}`}};
+  COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'])}`};
+});
+const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('fr-FR',{month:'short',year:'numeric'});};
+COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
+COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
+COL.next_earnings={t:"Prochains rés.",cls:"l",v:c=>c.next_earnings,h:c=>c.next_earnings?`<span class="mut">${esc(c.next_earnings)}</span>`:D};
+VIEWS.sector=["KPI sectoriels",null];
+function viewCols(){
+  if(st.view!=='sector') return VIEWS[st.view][1];
+  const base=["ticker","score","sk_last_q"];
+  if(!st.sector) return ["ticker","sector","sk_group","sk_last_q","k_rev_g","k_opm_t","k_fcfm_t","next_earnings"];
+  const cnt={};U().filter(c=>c.sector===st.sector&&c.sk_group).forEach(c=>cnt[c.sk_group]=(cnt[c.sk_group]||0)+1);
+  const gs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);const ks=[];
+  gs.forEach(g=>(SKG[g].kpis||[]).forEach(k=>{if(!ks.includes('k_'+k))ks.push('k_'+k)}));
+  return base.concat(gs.length>1?["sk_group"]:[],ks,["next_earnings"]);
+}
+const PRESETS = [
+  {k:"top",t:"Meilleures notes",f:c=>c.score>=80},
+  {k:"garp",t:"Qualité à prix raisonnable",f:c=>c.s_profitability>=65&&c.s_valuation>=55&&c.s_health>=45},
+  {k:"wide",t:"MOAT large",f:c=>c.moat&&c.moat.w==='Large'},
+  {k:"compound",t:"Compounders",f:c=>(c.themes||[]).includes('compounders')},
+  {k:"value",t:"Décotées",f:c=>c.s_valuation>=80&&c.net_margin>0},
+  {k:"growth",t:"Forte croissance",f:c=>c.rev_growth>0.15&&c.eps_growth>0.15},
+  {k:"div",t:"Dividendes solides",f:c=>c.div_yield>=0.03&&c.payout>0&&c.payout<0.8&&c.s_health>=40},
+  {k:"mom",t:"Momentum",f:c=>c.signal==="Achat fort"&&c.rs_6m>0},
+  {k:"golden",t:"Golden cross récent",f:c=>c.sma_cross==="golden"},
+  {k:"oversold",t:"Survendues (RSI < 30)",f:c=>c.rsi<30},
+  {k:"overbought",t:"Surachetées (RSI > 70)",f:c=>c.rsi>70},
+  {k:"squeeze",t:"Compression Bollinger",f:c=>c.bb_squeeze<0.7},
+  {k:"pio",t:"Piotroski ≥ 8",f:c=>c.piotroski>=8},
+  {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
+  {k:"improve",t:"Note en hausse",f:c=>!nul(c.score_prev)&&c.score-c.score_prev>=5},
+  {k:"newq",t:"Nouveaux résultats publiés",f:c=>c.sk_new},
+];
+
+/* ============ filtres & tableau ============ */
+function filtered(){
+  const q=st.q.toLowerCase(), pr=PRESETS.find(p=>p.k===st.preset), th=TBYID[st.theme];
+  return U().filter(c=>{
+    if(q && !(c.ticker.toLowerCase().includes(q)||c.id.toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)||(c.industry||'').toLowerCase().includes(q))) return false;
+    if(th && !(c.id in th.members)) return false;
+    if(st.sector && c.sector!==st.sector) return false;
+    if(st.country && c.country!==st.country) return false;
+    if(st.signal && c.signal!==st.signal) return false;
+    if(st.grade && !(c.score>=+st.grade)) return false;
+    if(st.moat==='any' && !c.moat) return false;
+    if(st.moat==='Large' && !(c.moat&&c.moat.w==='Large')) return false;
+    if(st.ai && !(c.ai&&c.ai.e===st.ai)) return false;
+    if(st.cap){const v=+st.cap*(1/fxv()); if(v>0? !(c.mcap>v) : !(c.mcap<-v)) return false;}
+    if(pr && !pr.f(c)) return false;
+    return true;
+  });
+}
+function renderTable(){
+  const cols=viewCols(), rows=filtered(), col=COL[st.sort]||COL.score;
+  rows.sort((a,b)=>{const va=col.v(a),vb=col.v(b); if(nul(va)&&nul(vb))return 0; if(nul(va))return 1; if(nul(vb))return -1; return (va>vb?1:va<vb?-1:0)*st.dir;});
+  $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${c.g&&G[c.g]?'<span class="q">?</span>':''}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
+  $('#tbl tbody').innerHTML=rows.map((c,i)=>`<tr data-id="${esc(c.id)}"><td class="c mut">${i+1}</td>${cols.map(k=>`<td class="${COL[k].cls||''}">${COL[k].h(c)}</td>`).join('')}</tr>`).join('');
+  $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`;
+  $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
+  window._rows=rows;
+  const th=TBYID[st.theme];
+  $('#activeTheme').classList.toggle('on',!!th);
+  if(th) $('#activeTheme').innerHTML=`<b style="white-space:nowrap">Thème : ${esc(th.name)}</b><span class="mut">${esc(th.desc)}</span><button onclick="setTheme('')">✕ Retirer</button>`;
+}
+function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}renderTable();}
+
+/* ============ bandeau marché ============ */
+function renderMarket(){
+  const idxs = st.idx==='ALL'?['SP500','STOXX600']:[st.idx];
+  let h='';
+  for(const k of idxs){
+    const m=(DATA.markets||{})[k]||{}, C=ALL.filter(c=>c.index===k), name=DATA.indices[k];
+    const up=C.filter(c=>c.dist_sma200>0).length, af=C.filter(c=>c.signal==='Achat fort').length, vf=C.filter(c=>/Vente/.test(c.signal||'')).length;
+    const best=Object.entries(C.reduce((o,c)=>{(o[c.sector]=o[c.sector]||[]).push(c.score||0);return o},{})).map(([s,v])=>[s,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+    h+=`<div class="tile"><div class="idx">${name} · tendance</div><div class="v" style="font-size:17px">${trendTxt(m.trend)}</div><div class="s">${sigPill(m.signal)} RSI ${n(m.rsi,0)}</div></div>
+    <div class="tile"><div class="idx">${name} · performance</div><div class="v">${pctC(m.perf_ytd)}</div><div class="s">YTD · 1 sem. ${pctC(m.perf_1w)} · 1 an ${pctC(m.perf_1y)}</div></div>
+    <div class="tile"><div class="idx">${name} · largeur</div><div class="v">${C.length?Math.round(up/C.length*100):0} %</div><div class="s">des titres au-dessus de leur MM200</div></div>
+    <div class="tile click" data-sig="Achat fort" data-ix="${k}"><div class="idx">${name} · signaux</div><div class="v"><span class="pos">${af}</span><span class="mut" style="font-size:14px">/</span><span class="neg">${vf}</span></div><div class="s">« Achat fort » / « Vente »</div></div>
+    ${st.idx!=='ALL'?`<div class="tile click" data-sec="${esc(best[0])}"><div class="idx">${name} · meilleur secteur</div><div class="v" style="font-size:16px">${esc(best[0])}</div><div class="s">note moyenne ${best[1].toFixed(0)}</div></div>`:''}`;
+  }
+  $('#market').innerHTML=h;
+  document.querySelectorAll('.tile[data-sig]').forEach(t=>t.onclick=()=>{st.signal=t.dataset.sig;$('#fSignal').value=st.signal;switchTab('list');renderTable();});
+  document.querySelectorAll('.tile[data-sec]').forEach(t=>t.onclick=()=>{st.sector=t.dataset.sec;$('#fSector').value=st.sector;switchTab('list');renderTable();});
+}
+
+/* ============ thèmes ============ */
+function renderThemes(){
+  const cats={}; THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
+  const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
+  let h=`<p class="mut" style="margin:0 0 4px;font-size:12.5px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement chaque semaine. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
+  for(const cat of order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)))){
+    h+=`<div class="tcat">${esc(cat)}</div><div class="tgrid">`;
+    for(const t of cats[cat]){
+      const mem=U().filter(c=>c.id in t.members);
+      const avg=k=>{const v=mem.map(c=>c[k]).filter(x=>!nul(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+      const tops=[...mem].sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,7);
+      h+=`<div class="tcard" data-t="${t.id}"><h3>${esc(t.name)}<span class="n">${mem.length} sociétés</span></h3><p>${esc(t.desc)}</p>
+        ${t.rule?`<div class="rule"><b>Critères :</b> ${esc(t.rule)}</div>`:''}
+        <div class="rule"><b>Risques :</b> ${esc(t.risks||'—')}</div>
+        <div class="tops">${tops.map(c=>`<span>${gradeBadge(c.score,16)}<b>${esc(c.ticker)}</b></span>`).join('')}</div>
+        <div class="avg"><span>Note moy. <b>${n(avg('score'),0)}</b></span><span>PER méd. <b>${plain(xx(median(mem.map(c=>c.pe))))}</b></span><span>ROIC méd. <b>${plain(pct(median(mem.map(c=>c.roic))))}</b></span><span>Perf 1 an méd. <b>${plain(pct(median(mem.map(c=>c.perf_1y)),1,true))}</b></span></div></div>`;
+    }
+    h+='</div>';
+  }
+  $('#themesBox').innerHTML=h;
+  document.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{switchTab('list');setTheme(el.dataset.t);});
+}
+
+/* ============ carte ============ */
+function squarify(items,x,y,w,h){
+  const out=[]; items=items.filter(i=>i.v>0).sort((a,b)=>b.v-a.v); let total=items.reduce((s,i)=>s+i.v,0);
+  const worst=(row,len,sc)=>{const s=row.reduce((a,b)=>a+b.v,0)*sc;let mx=0;for(const r of row){const a=r.v*sc;mx=Math.max(mx,len*len*a/(s*s),(s*s)/(len*len*a))}return mx};
+  while(items.length&&w>0&&h>0){
+    const sc=(w*h)/total, len=Math.min(w,h); let row=[items[0]], i=1;
+    while(i<items.length && worst(row.concat(items[i]),len,sc)<=worst(row,len,sc)){row.push(items[i]);i++}
+    const rs=row.reduce((a,b)=>a+b.v,0)*sc, th=rs/len; let off=0;
+    for(const r of row){const l=r.v*sc/th; out.push(w>=h?{...r,x,y:y+off,w:th,h:l}:{...r,x:x+off,y,w:l,h:th}); off+=l;}
+    if(w>=h){x+=th;w-=th}else{y+=th;h-=th}
+    total-=row.reduce((a,b)=>a+b.v,0); items=items.slice(i);
+  }
+  return out;
+}
+const MAPS={score:{lo:20,mid:50,hi:80,f:v=>n(v,0)},perf_1w:{lo:-.06,mid:0,hi:.06,f:v=>pct(v,1,true)},perf_1m:{lo:-.12,mid:0,hi:.12,f:v=>pct(v,1,true)},
+  perf_ytd:{lo:-.4,mid:0,hi:.4,f:v=>pct(v,1,true)},perf_1y:{lo:-.4,mid:0,hi:.4,f:v=>pct(v,1,true)},rsi:{lo:25,mid:50,hi:75,f:v=>n(v,0)},
+  upside:{lo:-.1,mid:.1,hi:.35,f:v=>pct(v,0,true)},s_valuation:{lo:15,mid:50,hi:85,f:v=>n(v,0)},s_growth:{lo:15,mid:50,hi:85,f:v=>n(v,0)},
+  s_profitability:{lo:15,mid:50,hi:85,f:v=>n(v,0)},s_technical:{lo:15,mid:50,hi:85,f:v=>n(v,0)}};
+const hex2rgb=h=>{h=h.trim().replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
+function divColor(v,m){const cs=getComputedStyle(document.documentElement);const ng=hex2rgb(cs.getPropertyValue('--div-neg')),md=hex2rgb(cs.getPropertyValue('--div-mid')),ps=hex2rgb(cs.getPropertyValue('--div-pos'));
+  if(nul(v)) return cs.getPropertyValue('--surface-3'); return v>=m.mid?mix(md,ps,Math.min(1,(v-m.mid)/(m.hi-m.mid))):mix(md,ng,Math.min(1,(m.mid-v)/(m.mid-m.lo)));}
+function renderMap(){
+  const box=$('#treemap'),W=box.clientWidth,H=box.clientHeight,key=$('#mapMetric').value,m=MAPS[key];
+  const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
+  const secs={}; U().forEach(c=>{if(c.mcap>0)(secs[c.sector]=secs[c.sector]||[]).push(c)});
+  const sl=squarify(Object.entries(secs).map(([k,v])=>({k,v:v.reduce((s,c)=>s+c.mcap,0),items:v})),0,0,W,H);
+  let h='';
+  for(const s of sl){
+    h+=`<div class="tm-sec" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"><span>${s.w>70?esc(s.k):''}</span></div>`;
+    for(const t of squarify(s.items.map(c=>({c,v:c.mcap})),s.x+1,s.y+15,s.w-2,Math.max(1,s.h-16))){
+      const c=t.c,v=c[key],big=t.w>42&&t.h>24;
+      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${Math.min(20,Math.max(9.5,Math.sqrt(t.w*t.h)/6.5))}px">${esc(c.ticker)}</b><small>${plain(m.f(v))}</small>`:''}</div>`;
+    }
+  }
+  box.innerHTML=h;
+  const cs=getComputedStyle(document.documentElement);
+  $('#mapLegend').innerHTML=`<span>${plain(m.f(m.lo))}</span><span class="ramp" style="background:linear-gradient(90deg,${cs.getPropertyValue('--div-neg')},${cs.getPropertyValue('--div-mid')},${cs.getPropertyValue('--div-pos')})"></span><span>${plain(m.f(m.hi))}</span>`;
+  box.querySelectorAll('.tm-cell').forEach(el=>{const c=BYID[el.dataset.id];
+    el.onmousemove=e=>showTip(e,`<div class="h">${esc(c.ticker)} · ${esc(c.name)}</div>${esc(c.sector)} · ${esc(c.country)} · ${plain(money(c.mcap))}<br>${$('#mapMetric').selectedOptions[0].text} : <b>${plain(m.f(c[key]))}</b><br>Note ${n(c.score,0)} ${gradeOf(c.score)||''} · ${c.signal||''}${c.moat?' · MOAT '+c.moat.w.toLowerCase():''}`);
+    el.onmouseleave=hideTip; el.onclick=()=>openDetail(c.id);});
+}
+function showTip(e,h){const t=$('#tip');t.innerHTML=h;t.style.display='block';const r=t.getBoundingClientRect();t.style.left=Math.max(6,Math.min(e.clientX+14,innerWidth-r.width-10))+'px';t.style.top=(e.clientY+14+r.height>innerHeight?Math.max(6,e.clientY-r.height-10):e.clientY+14)+'px'}
+function hideTip(){$('#tip').style.display='none'}
+
+/* ============ secteurs ============ */
+function median(a){a=a.filter(v=>!nul(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+const SECMED={};
+const GRPMED={};
+function computeGroupMedians(){
+  const by={};ALL.forEach(c=>{if(c.sk_group){const k=c.index+'|'+c.sk_group;(by[k]=by[k]||[]).push(c)}});
+  for(const [g,arr] of Object.entries(by)){GRPMED[g]={};Object.keys(SKD).forEach(id=>GRPMED[g]['k_'+id]=median(arr.map(c=>c['k_'+id])))}
+}
+function computeMedians(){
+  const by={}; ALL.forEach(c=>{const k=c.index+'|'+c.sector;(by[k]=by[k]||[]).push(c)});
+  for(const [s,arr] of Object.entries(by)){SECMED[s]={};const keys=new Set();arr.forEach(c=>Object.keys(c).forEach(k=>{if(typeof c[k]==='number')keys.add(k)}));
+    for(const k of keys)SECMED[s][k]=median(arr.map(c=>c[k]).filter(v=>typeof v==='number'))}
+}
+function renderSectors(){
+  const by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
+  const list=Object.entries(by).map(([s,a])=>({s,a,avg:a.reduce((t,c)=>t+(c.score||0),0)/a.length})).sort((a,b)=>b.avg-a.avg);
+  const order=["Achat fort","Achat","Neutre","Vente","Vente forte"],colr={"Achat fort":"#0aac23","Achat":"#6cc070","Neutre":"#a3a8b0","Vente":"#f18a59","Vente forte":"#dc3c3d"};
+  $('#secgrid').innerHTML=list.map(({s,a,avg})=>{
+    const sig={}; a.forEach(c=>sig[c.signal]=(sig[c.signal]||0)+1);
+    const md=k=>median(a.map(c=>c[k]));
+    const top=[...a].sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,4);
+    return `<div class="sec" data-sec="${esc(s)}"><h3>${gradeBadge(avg,22)} ${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+(c.mcap||0),0)))}</span></h3>
+      ${PILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${v.toFixed(0)}</b></div>`}).join('')}
+      <div class="stack">${order.filter(o=>sig[o]).map(o=>`<i style="flex:${sig[o]};background:${colr[o]}" title="${o} : ${sig[o]}"></i>`).join('')}</div>
+      <div class="mut" style="font-size:11.5px">${order.filter(o=>sig[o]).map(o=>`${sigIco[o]} ${o} ${sig[o]}`).join(' · ')}</div>
+      <div class="mut" style="margin-top:8px;font-size:12px">PER méd. <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
+      <div style="margin-top:7px;font-size:12px">Meilleures notes : ${top.map(c=>`<b>${esc(c.ticker)}</b> ${n(c.score,0)}`).join(' · ')}</div></div>`}).join('');
+  document.querySelectorAll('.sec').forEach(el=>el.onclick=()=>{st.sector=el.dataset.sec;$('#fSector').value=st.sector;switchTab('list');renderTable();});
+}
+
+/* ============ fiche société ============ */
+function radar(c){
+  const S=240,cx=S/2,cy=S/2,R=86,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/6;return [cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+  let g='';[25,50,75,100].forEach(l=>g+=`<polygon points="${PILL.map((_,i)=>pt(i,l).join(',')).join(' ')}" fill="none" stroke="var(--border)"/>`);
+  PILL.forEach((p,i)=>{const [x2,y2]=pt(i,100);g+=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="var(--border)"/>`;const [lx,ly]=pt(i,124);g+=`<text x="${lx}" y="${ly}" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="var(--text-2)">${PSHORT[p]} ${n(c['s_'+p],0)}</text>`});
+  const md=SECMED[c.index+'|'+c.sector]||{};
+  g+=`<polygon points="${PILL.map((p,i)=>pt(i,md['s_'+p]||0).join(',')).join(' ')}" fill="none" stroke="var(--text-3)" stroke-dasharray="4 3" stroke-width="1.4"/>`;
+  g+=`<polygon points="${PILL.map((p,i)=>pt(i,c['s_'+p]||0).join(',')).join(' ')}" fill="var(--accent-2)" fill-opacity=".2" stroke="var(--accent-2)" stroke-width="2"/>`;
+  PILL.forEach((p,i)=>{const [px,py]=pt(i,c['s_'+p]||0);g+=`<circle cx="${px}" cy="${py}" r="4" fill="var(--accent-2)" stroke="var(--surface)" stroke-width="2"/>`});
+  return `<svg viewBox="-34 -12 ${S+68} ${S+24}" width="100%" style="max-width:330px;display:block;margin:auto">${g}</svg><div class="legendbar" style="justify-content:center"><span><span class="dot" style="background:var(--accent-2)"></span>${esc(c.ticker)}</span><span>┄ médiane du secteur</span></div>`;
+}
+function kv(c,rows){
+  const md=SECMED[c.index+'|'+c.sector]||{};
+  return `<div class="kv">${rows.map(([k,l,f])=>{const v=c[k],m=md[k],d=(G[k]||{}).dir;let dot='';
+    if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
+    return `<span class="k">${l} ${qi(k,c)}</span><span class="v">${dot}${f(v)}</span><span class="m">${nul(m)||typeof m!=='number'?'':'secteur '+plain(f(m))}</span>`}).join('')}</div>`;
+}
+function bars4(c,key,label,fmt){
+  const s=c.series||{},v=(s[key]||[]),yrs=s.years||[];
+  if(!v.length||v.every(nul)) return `<div><div class="lbl">${label}</div>${D}</div>`;
+  const W=180,H=74,mx=Math.max(...v.filter(x=>!nul(x)).map(Math.abs),1e-9),bw=W/v.length-10;
+  const hasNeg=v.some(x=>x<0),base=hasNeg?(H-12)/2:H-12;
+  let g='';v.forEach((x,i)=>{if(nul(x))return;const hh=Math.abs(x)/mx*(hasNeg?(H-12)/2-2:H-16);const X=i*(W/v.length)+5;
+    g+=`<rect x="${X}" y="${x>=0?base-hh:base}" width="${bw}" height="${Math.max(1,hh)}" rx="3" fill="${x>=0?(i===v.length-1?'var(--bar)':'var(--bar-2)'):'var(--critical)'}"><title>${yrs[i]||''} : ${plain(fmt(x))}</title></rect>`;
+    g+=`<text x="${X+bw/2}" y="${H}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${yrs[i]||''}</text>`;});
+  const last=v[v.length-1];
+  return `<div><div class="lbl">${label} <span class="mut" style="text-transform:none;letter-spacing:0">· ${plain(fmt(last))}</span></div><svg width="100%" viewBox="0 0 ${W} ${H+2}" style="max-width:220px">${g}</svg></div>`;
+}
+function gauge(v,lo,hi,stops,labels){
+  const p=Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  return `<div class="gauge" style="background:linear-gradient(90deg,${stops})"><i style="left:calc(${p}% - 2px)"></i></div><div class="gl">${labels.map(l=>`<span>${l}</span>`).join('')}</div>`;
+}
+function indRow(c,k,label,valHtml,extra){
+  const g=G[k], key=k==='macd'?'macd_hist_pct':k, v=c[key];
+  const interp=g&&g.i&&!nul(v)?g.i(v,c):'';
+  return `<div class="ind"><span class="k">${label} ${qi(k,c)}</span><span class="v">${valHtml}</span><span class="x">${interp?'<b>Lecture :</b> '+interp:''}${extra||''}</span></div>`;
+}
+
+/* ============ courbes ============ */
+const CH={range:252,s50:true,s200:true,bb:false,live:false};
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
+  const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'kr',DKK:'kr',NOK:'kr',PLN:'zł'}[cc]||cc;return v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u;};
+const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
+function sectorKpiCard(c){
+  const g=SKG[c.sk_group];
+  if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels indisponibles pour ce titre.</div></div>`;
+  const md=GRPMED[c.index+'|'+c.sk_group]||{};
+  const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
+    let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
+    return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p)}</span><span class="m">${nul(p)?'':'trim. préc. '+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
+  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">Dernier bilan : <b>${qDate(c.sk_last_q)}</b>${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span></h4>
+    <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
+      <div class="kv" style="grid-template-columns:1fr auto auto auto">${rows}</div>
+      <div>${qBars(c)}</div>
+    </div>
+    <div class="help">KPI calculés sur les comptes trimestriels publiés (4 derniers trimestres glissants, ou trimestre comparé au même trimestre de l'an dernier). Ils sont recalculés automatiquement dès qu'une société publie un nouveau bilan. ▲▼ : évolution par rapport au trimestre précédent (vert = amélioration). « Pairs » : médiane des sociétés du même modèle dans l'indice.</div></div>`;
+}
+function qBars(c){
+  const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';
+  const N=q.rev.length,W=360,H=150,top=18,bh=H-top-30,mx=Math.max(...q.rev.filter(x=>!nul(x)).map(Math.abs),1),bw=W/N-8;
+  const om=q.opm.filter(x=>!nul(x)),olo=Math.min(0,...om),ohi=Math.max(...om,0.01);
+  let g=`<text x="0" y="11" font-size="10.5" font-weight="700" fill="var(--text-2)">CA PAR TRIMESTRE</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#e8930c" font-weight="700">— marge opérationnelle</text>`, pts=[];
+  q.rev.forEach((v,i)=>{const X=i*(W/N)+4;if(!nul(v)){const h=Math.abs(v)/mx*bh;g+=`<rect x="${X}" y="${top+bh-h}" width="${bw}" height="${h}" rx="3" fill="${i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${qDate(q.dates[i])} : CA ${plain(money(v))}, bénéfice ${plain(money(q.ni[i]))}, marge op. ${plain(pct(q.opm[i]))}</title></rect>`}
+    g+=`<text x="${X+bw/2}" y="${H-14}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${qDate(q.dates[i]).replace(' ',' ')}</text>`;
+    if(!nul(q.opm[i]))pts.push([X+bw/2,top+bh-(q.opm[i]-olo)/((ohi-olo)||1)*bh*.9]);});
+  if(pts.length>1) g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#e8930c" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e8930c" stroke="var(--surface)" stroke-width="1.5"/>`).join('');
+  const last=N-1,yoy=N>4&&q.rev[last-4]?q.rev[last]/q.rev[last-4]-1:null;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="help" style="margin-top:2px">Dernier trimestre : CA <b>${plain(money(q.rev[last]))}</b>${nul(yoy)?'':` (${plain(pct(yoy,1,true))} sur un an)`}, marge op. <b>${plain(pct(q.opm[last]))}</b>. Survolez une barre pour le détail.</div>`;
+}
+function chartCard(c){
+  if(!c.chart) return `<div class="card full"><h4>Graphique</h4><div class="mut">Historique de cours indisponible pour ce titre.</div></div>`;
+  return `<div class="card full"><h4>Graphique <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· cours en ${esc(c.px_ccy||c.currency||'')}, données de la collecte du ${esc(DATA.generated.slice(0,10))}</span></h4>
+  <div class="ctool">
+    <span class="sbtn" id="chRange">${[[63,'3 mois'],[126,'6 mois'],[252,'1 an']].map(([v,t])=>`<button data-v="${v}" class="${CH.range==v?'on':''}">${t}</button>`).join('')}</span>
+    <span class="tg ${CH.s50?'':'off'}" data-k="s50"><i style="background:#e8930c"></i>MM50</span>
+    <span class="tg ${CH.s200?'':'off'}" data-k="s200"><i style="background:#9b59d0"></i>MM200</span>
+    <span class="tg ${CH.bb?'':'off'}" data-k="bb"><i style="background:var(--text-3);height:8px;opacity:.5"></i>Bollinger</span>
+    <button class="live" id="liveBtn"><span class="pulse"></span>${CH.live?'Revenir aux courbes hebdo':'Graphique en temps réel'}</button>
+  </div>
+  <div id="chartBox"></div>
+  <div class="help" id="chartHelp"></div></div>`;
+}
+function tvSymbol(c){
+  const SPEC={'ROP.SW':'SIX:ROG','RO.SW':'SIX:RO'}; if(SPEC[c.id]) return SPEC[c.id];
+  const m=c.id.match(/^(.*)\.([A-Z]{1,3})$/);
+  if(!m) return c.id.replace(/-/g,'.');
+  const EX={PA:'EURONEXT',AS:'EURONEXT',BR:'EURONEXT',LS:'EURONEXT',IR:'EURONEXT',DE:'XETR',F:'FWB',L:'LSE',SW:'SIX',MI:'MIL',MC:'BME',ST:'OMXSTO',CO:'OMXCOP',HE:'OMXHEL',OL:'OSL',VI:'VIE',WA:'GPW',AT:'ATHEX'};
+  let b=m[1]; if(['ST','CO','HE'].includes(m[2])) b=b.replace(/-/g,'_'); else b=b.replace(/-/g,'.');
+  return EX[m[2]]?`${EX[m[2]]}:${b}`:b;
+}
+function drawChart(c){
+  const box=$('#chartBox'); if(!box) return; hideTip();
+  const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
+  if(CH.live){
+    const sym=tvSymbol(c);
+    const url=`https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=D&theme=${dark?'dark':'light'}&style=1&locale=fr&timezone=Europe%2FParis&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=0&studies=${encodeURIComponent('["RSI@tv-basicstudies","MACD@tv-basicstudies"]')}`;
+    box.innerHTML=`<iframe class="tvframe" src="${url}" referrerpolicy="no-referrer" title="Graphique en temps réel ${esc(c.ticker)}"></iframe>`;
+    $('#chartHelp').innerHTML=`Graphique TradingView en direct (symbole <b>${esc(sym)}</b>) : nécessite une connexion internet ; certaines places européennes peuvent être différées de 15 min. Si le symbole n'est pas reconnu, changez-le dans le coin supérieur gauche du graphique. <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Ouvrir sur TradingView ↗</a>`;
+    return;
+  }
+  const ch=c.chart, N=ch.c.length, NP=Math.min(N,Math.ceil(CH.range/2)), i0=N-NP;
+  const W=Math.max(320,box.clientWidth), L=6, R=62, PW=W-L-R;
+  const P={price:[8,230],vol:[244,48],rsi:[306,74],macd:[394,84]}, H=P.macd[0]+P.macd[1]+22;
+  const xs=ch.dt.slice(i0), x0=xs[0], x1=xs[xs.length-1]||x0+1, X=i=>L+(ch.dt[i]-x0)/((x1-x0)||1)*PW;
+  const rng=(arrs)=>{let lo=Infinity,hi=-Infinity;arrs.forEach(a=>{for(let i=i0;i<N;i++){const v=a[i];if(!nul(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}});const p=(hi-lo)*.06||1;return [lo-p,hi+p]};
+  const pa=[ch.c]; if(CH.s50)pa.push(ch.s50); if(CH.s200)pa.push(ch.s200); if(CH.bb){pa.push(ch.bu,ch.bl)}
+  const [plo,phi]=rng(pa), Y=(v,[t,h],lo,hi)=>t+h-(v-lo)/((hi-lo)||1)*h;
+  const path=(a,pn,lo,hi)=>{let d='',pen=false;for(let i=i0;i<N;i++){const v=a[i];if(nul(v)){pen=false;continue}d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(v,pn,lo,hi).toFixed(1);pen=true}return d};
+  const ticks=(lo,hi,k)=>{const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/k))),m=[1,2,2.5,5,10].find(f=>(hi-lo)/(st*f)<=k)*st;const out=[];for(let v=Math.ceil(lo/m)*m;v<=hi;v+=m)out.push(v);return out};
+  const grid='var(--border)';
+  let g='';
+  // grilles prix
+  {const tk=ticks(plo,phi,5),stp=tk.length>1?tk[1]-tk[0]:1,dd=stp>=1?0:stp>=.1?1:2;tk.forEach(v=>{const y=Y(v,P.price,plo,phi);g+=`<line x1="${L}" x2="${L+PW}" y1="${y}" y2="${y}" stroke="${grid}"/><text x="${L+PW+6}" y="${y+3.5}">${v.toLocaleString('fr-FR',{minimumFractionDigits:dd,maximumFractionDigits:dd})}</text>`})}
+  // mois
+  let lastM=-1,lastX=-99;for(let i=i0;i<N;i++){const d=dOf(ch,i);if(d.getMonth()!==lastM){lastM=d.getMonth();const x=X(i);if(i>i0&&x-lastX>34){g+=`<line x1="${x}" x2="${x}" y1="${P.price[0]}" y2="${P.macd[0]+P.macd[1]}" stroke="${grid}" stroke-dasharray="2 3"/><text x="${x+3}" y="${H-6}">${MOIS[lastM]}${lastM===0?' '+d.getFullYear():''}</text>`;lastX=x}}}
+  if(CH.bb){let up='',lo='';for(let i=i0;i<N;i++){if(nul(ch.bu[i])||nul(ch.bl[i]))continue;up+=(up?'L':'M')+X(i).toFixed(1)+','+Y(ch.bu[i],P.price,plo,phi).toFixed(1)}
+    for(let i=N-1;i>=i0;i--){if(nul(ch.bl[i]))continue;lo+='L'+X(i).toFixed(1)+','+Y(ch.bl[i],P.price,plo,phi).toFixed(1)}
+    g+=`<path d="${up}${lo}Z" fill="var(--text-3)" opacity=".13"/>`;}
+  if(CH.s200) g+=`<path d="${path(ch.s200,P.price,plo,phi)}" fill="none" stroke="#9b59d0" stroke-width="1.5"/>`;
+  if(CH.s50) g+=`<path d="${path(ch.s50,P.price,plo,phi)}" fill="none" stroke="#e8930c" stroke-width="1.5"/>`;
+  const up=ch.c[N-1]>=ch.c[i0];
+  g+=`<path d="${path(ch.c,P.price,plo,phi)}L${X(N-1)},${P.price[0]+P.price[1]}L${X(i0)},${P.price[0]+P.price[1]}Z" fill="var(--accent-2)" opacity=".07"/>`;
+  g+=`<path d="${path(ch.c,P.price,plo,phi)}" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linejoin="round"/>`;
+  const ly=Y(ch.c[N-1],P.price,plo,phi);
+  g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:#fff;font-weight:700">${plain(pxFmt(ch.c[N-1],c)).replace(/ [^ ]+$/,'')}</text>`;
+  g+=`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Cours ${up?'▲':'▼'} ${plain(pct(ch.c[N-1]/ch.c[i0]-1,1,true))}</text>`;
+  // volumes
+  let vmax=0;for(let i=i0;i<N;i++)vmax=Math.max(vmax,ch.v[i]||0);
+  const bw=Math.max(1,PW/NP-1);
+  for(let i=i0;i<N;i++){const h=(ch.v[i]||0)/(vmax||1)*P.vol[1];const upd=i>0&&ch.c[i]>=ch.c[i-1];g+=`<rect x="${X(i)-bw/2}" y="${P.vol[0]+P.vol[1]-h}" width="${bw}" height="${h}" fill="${upd?'var(--bar-2)':'var(--neutral)'}" opacity=".85"/>`}
+  g+=`<text class="plab" x="${L+4}" y="${P.vol[0]+10}">Volumes</text>`;
+  // RSI
+  [[70,'#f5b7b7'],[30,'#9dc8f7']].forEach(([v,col])=>{const y=Y(v,P.rsi,0,100);g+=`<line x1="${L}" x2="${L+PW}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="4 3"/><text x="${L+PW+6}" y="${y+3.5}">${v}</text>`});
+  g+=`<rect x="${L}" y="${Y(70,P.rsi,0,100)}" width="${PW}" height="${Y(30,P.rsi,0,100)-Y(70,P.rsi,0,100)}" fill="var(--text-3)" opacity=".06"/>`;
+  g+=`<path d="${path(ch.rsi,P.rsi,0,100)}" fill="none" stroke="var(--text)" stroke-width="1.5"/>`;
+  g+=`<text class="plab" x="${L+4}" y="${P.rsi[0]+10}">RSI 14 · ${n(ch.rsi[N-1],0)}</text>`;
+  // MACD
+  const [mlo,mhi]=rng([ch.macd,ch.sig]); const mlo2=Math.min(mlo,-Math.abs(mhi)*.1), mhi2=Math.max(mhi,Math.abs(mlo)*.1);
+  const y0=Y(0,P.macd,mlo2,mhi2);
+  g+=`<line x1="${L}" x2="${L+PW}" y1="${y0}" y2="${y0}" stroke="var(--border-2)"/>`;
+  for(let i=i0;i<N;i++){if(nul(ch.macd[i])||nul(ch.sig[i]))continue;const hv=ch.macd[i]-ch.sig[i],y=Y(hv,P.macd,mlo2,mhi2);g+=`<rect x="${X(i)-bw/2}" y="${Math.min(y,y0)}" width="${bw}" height="${Math.max(.5,Math.abs(y-y0))}" fill="${hv>=0?'var(--good)':'var(--critical)'}" opacity=".55"/>`}
+  g+=`<path d="${path(ch.macd,P.macd,mlo2,mhi2)}" fill="none" stroke="var(--accent-2)" stroke-width="1.5"/><path d="${path(ch.sig,P.macd,mlo2,mhi2)}" fill="none" stroke="#e8930c" stroke-width="1.3"/>`;
+  g+=`<text class="plab" x="${L+4}" y="${P.macd[0]+10}">MACD (12,26,9)</text>`;
+  // survol
+  g+=`<line id="chX" x1="0" x2="0" y1="${P.price[0]}" y2="${P.macd[0]+P.macd[1]}" stroke="var(--text-2)" stroke-width="1" visibility="hidden"/><circle id="chD" r="4.5" fill="var(--accent-2)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  g+=`<rect id="chHit" x="${L}" y="0" width="${PW}" height="${H}" fill="transparent" style="cursor:crosshair"/>`;
+  box.innerHTML=`<svg width="${W}" height="${H}" style="display:block">${g}</svg>`;
+  const hit=$('#chHit');
+  hit.onmousemove=e=>{const r=hit.getBoundingClientRect(),px=e.clientX-r.left+L;let bi=i0,bd=1e9;for(let i=i0;i<N;i++){const d=Math.abs(X(i)-px);if(d<bd){bd=d;bi=i}}
+    const x=X(bi);$('#chX').setAttribute('x1',x);$('#chX').setAttribute('x2',x);$('#chX').setAttribute('visibility','visible');
+    $('#chD').setAttribute('cx',x);$('#chD').setAttribute('cy',Y(ch.c[bi],P.price,plo,phi));$('#chD').setAttribute('visibility','visible');
+    const d=dOf(ch,bi), row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:16px"><span class="mut">${l}</span><b>${v}</b></div>`;
+    showTip(e,`<div class="h">${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div>${row('Cours',pxFmt(ch.c[bi],c))}${CH.s50?row('MM50',pxFmt(ch.s50[bi],c)):''}${CH.s200?row('MM200',pxFmt(ch.s200[bi],c)):''}${CH.bb?row('Bollinger',pxFmt(ch.bl[bi],c)+' – '+pxFmt(ch.bu[bi],c)):''}${row('Volume',nul(ch.v[bi])?'—':(ch.v[bi]*1000).toLocaleString('fr-FR'))}${row('RSI 14',n(ch.rsi[bi],0))}${row('MACD − signal',nul(ch.macd[bi])?'—':(ch.macd[bi]-ch.sig[bi]>=0?'<span class="pos">positif</span>':'<span class="neg">négatif</span>'))}`);};
+  hit.onmouseleave=()=>{hideTip();$('#chX').setAttribute('visibility','hidden');$('#chD').setAttribute('visibility','hidden')};
+  $('#chartHelp').innerHTML=`Un point toutes les deux séances, calculé sur les cours de clôture ajustés. Les courbes sont recalculées à chaque collecte hebdomadaire. <b>MM50 / MM200</b> : moyennes mobiles 50 et 200 jours ${qi('dist_sma200')} · <b>RSI</b> : zone 30-70 grisée ${qi('rsi')} · <b>MACD</b> : ligne bleue = MACD, orange = signal, barres = écart ${qi('macd')}.`;
+}
+function wireChart(c){
+  const r=$('#chRange'); if(!r) return;
+  r.onclick=e=>{const b=e.target.closest('button');if(!b)return;CH.range=+b.dataset.v;r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(CH.live){CH.live=false;$('#liveBtn').lastChild.textContent='Graphique en temps réel'}drawChart(c)};
+  document.querySelectorAll('.tg[data-k]').forEach(t=>t.onclick=()=>{CH[t.dataset.k]=!CH[t.dataset.k];t.classList.toggle('off',!CH[t.dataset.k]);if(!CH.live)drawChart(c)});
+  $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes hebdo':'Graphique en temps réel';drawChart(c)};
+  drawChart(c);
+}
+function openDetail(id){
+  const c=BYID[id]; if(!c) return;
+  const ph=p=>`${gradeBadge(c['s_'+p],20)} ${PNAME[p]}<span class="r">${n(c['s_'+p],0)}/100</span>`;
+  const tchecks=c.tech_checks||{}, pio=c.piotroski_detail||{};
+  const themesOf=THEMES.filter(t=>c.id in t.members);
+  const ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];
+  const pfin=['Finance','Immobilier'].includes(c.sector);
+  $('#drawer').innerHTML=`
+  <div class="dhead">${gradeBadge(c.score,42)}
+    <div><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
+    <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank})${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div></div>
+    <button class="close" onclick="closeDetail()">✕</button></div>
+  <div class="dbody"><div class="dgrid">
+    ${chartCard(c)}
+    ${sectorKpiCard(c)}
+    <div class="card"><h4>Profil en 6 piliers ${qi('score',c)}</h4>${radar(c)}</div>
+    <div class="card"><h4>Synthèse</h4>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${sigPill(c.signal)} ${moatTag(c)} ${structTag(c)} ${aiTag(c)}</div>
+      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString('fr-FR')],["next_earnings","Prochains résultats",v=>v||D]])}
+      <p class="summary">${esc(c.summary)}${c.summary&&c.summary.length>=900?'…':''}</p>
+      ${c.website?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}
+    </div>
+    <div class="card full"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
+      ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${esc(c.moat.why)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:`<div class="mut">Pas de MOAT identifié dans la base d'analyse (elle couvre ~230 sociétés emblématiques ; cela ne prouve pas l'absence d'avantage).${c.roic>0.15&&c.gross_margin>0.5?' <b style="color:var(--text)">Indice quantitatif :</b> ROIC > 15 % et marge brute > 50 %, souvent le signe d\'un avantage concurrentiel.':''}</div>`}
+      ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${esc(c.mstruct.why)}</div>`:''}
+      ${c.ai?`<div>${aiTag(c)} ${esc(c.ai.why)}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
+      ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
+    </div></div>
+    <div class="card full"><h4>Historique annuel (exercices publiés, en ${st.ccy})</h4><div class="mini">
+      ${bars4(c,'revenue',"Chiffre d'affaires",money)}${bars4(c,'net_income','Bénéfice net',money)}${bars4(c,'fcf','Free cash-flow',money)}${bars4(c,'op_margin','Marge opérationnelle',v=>pct(v))}
+    </div><div class="help">Montants convertis au taux de change actuel. Dernier exercice en bleu foncé ; survolez une barre pour la valeur.</div></div>
+    <div class="card"><h4>${ph('valuation')}</h4>${kv(c,[["pe","PER",xx],["fpe","PER prévisionnel",xx],["peg","PEG",v=>n(v,2)],["ps","Prix / ventes",xx],["pb","Prix / actif net",xx],["ev_ebitda","VE / EBITDA",xx],["ev_fcf","VE / FCF",xx],["fcf_yield","Rendement FCF",v=>pct(v)],["earn_yield","Rendement bénéficiaire",v=>pct(v)]])}</div>
+    <div class="card"><h4>${ph('growth')}</h4>${kv(c,[["rev_growth","Croissance du CA (1 an)",pctC],["rev_cagr3","CAGR CA 3 ans",pctC],["eps_growth","Croissance du BPA",pctC],["ni_cagr3","CAGR bénéfice 3 ans",pctC],["eps_fwd_growth","Croissance BPA attendue",pctC],["rule40","Règle des 40",pctC],["rd_intensity","Intensité R&D",v=>pct(v)]])}</div>
+    <div class="card"><h4>${ph('profitability')}</h4>${kv(c,[["roic","ROIC",v=>pct(v)],["roe","ROE",v=>pct(v)],["roa","ROA",v=>pct(v)],["gross_margin","Marge brute",v=>pct(v)],["op_margin","Marge opérationnelle",v=>pct(v)],["net_margin","Marge nette",v=>pct(v)],["fcf_margin","Marge FCF",v=>pct(v)],["fcf_conv","Conversion FCF / bénéfice",v=>pct(v,0)],["op_margin_trend","Tendance marge op. (3 ans)",v=>nul(v)?D:`${v>0?'+':''}${(v*100).toFixed(1)} pt`]])}</div>
+    <div class="card"><h4>${ph('health')}</h4>${kv(c,[["net_debt_ebitda","Dette nette / EBITDA",v=>nul(v)?D:v<0?'Tréso. nette':xx(v)],["debt_eq","Dette / fonds propres",v=>xx(v,2)],["interest_cov","Couverture des intérêts",xx],["current_ratio","Ratio de liquidité",v=>n(v,2)],["quick_ratio","Quick ratio",v=>n(v,2)],["cash","Trésorerie",money],["debt","Dette financière",money],["goodwill_assets","Goodwill / actif",v=>pct(v)],["accruals","Ratio d'accruals",v=>pct(v)],["sbc_pct","Rémunération en actions / CA",v=>pct(v)]])}</div>
+    <div class="card"><h4>Qualité financière : Piotroski ${qi('piotroski',c)}<span class="r">${nul(c.piotroski)?'—':c.piotroski+'/9'}</span></h4>
+      ${nul(c.piotroski)?'<div class="mut">Données insuffisantes.</div>':gauge(c.piotroski,0,9,'#dc3c3d,#f18a59 35%,#fbb315 55%,#6cc070 75%,#0aac23','0 fragile|3|5|7|9 excellent'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.piotroski.i(c.piotroski)}</div>`}
+      <div class="checks" style="margin-top:10px">${Object.entries(pio).map(([k,v])=>`<div><span class="${v===true?'ok':v===false?'ko':'na'}">${v===true?'✓':v===false?'✗':'·'}</span>${esc(k)}</div>`).join('')}</div></div>
+    <div class="card"><h4>Risque de faillite : Altman Z ${qi('altman_z',c)}<span class="r">${nul(c.altman_z)?'—':c.altman_z.toFixed(2)}</span></h4>
+      ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'#dc3c3d 0 30%,#fbb315 30% 50%,#0aac23 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}
+      <h4 style="margin-top:16px">${ph('dividend')}</h4>${kv(c,[["div_yield","Rendement du dividende",v=>pct(v,2)],["payout","Taux de distribution",v=>pct(v,0)],["buyback_yield","Rendement des rachats",pctC],["shareholder_yield","Rendement actionnaire total",v=>pct(v,2)],["shares_cagr3","Nombre d'actions (par an)",pctC]])}</div>
+    <div class="card full"><h4>${ph('technical')}</h4>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sigPill(c.signal)} <span>${trendTxt(c.trend)}</span><span class="mut">Score technique ${c.tech_raw>0?'+':''}${n(c.tech_raw,0)} / 10 ${qi('tech_raw',c)}</span></div>
+      <div class="checks" style="margin-bottom:8px">${Object.entries(tchecks).map(([k,v])=>`<div><span class="${v?'ok':'ko'}">${v?'✓':'✗'}</span>${esc(k)}</div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
+      <div>
+        <div class="sub">Tendance</div>
+        ${indRow(c,'dist_sma20','Écart MM20',pctC(c.dist_sma20))}
+        ${indRow(c,'dist_sma50','Écart MM50',pctC(c.dist_sma50))}
+        ${indRow(c,'dist_sma200','Écart MM200',pctC(c.dist_sma200))}
+        ${indRow(c,'sma_cross','Golden / death cross',c.sma_cross==='golden'?'<span class="pos">Golden</span>':c.sma_cross==='death'?'<span class="neg">Death</span>':D,c.sma_cross?`<b>Lecture :</b> ${c.sma_cross==='golden'?'MM50 passée au-dessus de la MM200':'MM50 passée sous la MM200'} il y a ${c.sma_cross_days} séances (signal ${c.sma_cross==='golden'?'haussier':'baissier'} de long terme).`:'<span class="mut">Pas de croisement dans les 60 dernières séances.</span>')}
+        ${indRow(c,'adx','ADX / ±DI',n(c.adx,0))}
+        ${indRow(c,'ichimoku','Nuage Ichimoku',c.ichimoku?`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${c.ichimoku}</span>`:D,c.ichimoku?`<b>Lecture :</b> ${c.ichimoku==='au-dessus'?'tendance haussière, le nuage sert de support':c.ichimoku==='en dessous'?'tendance baissière, le nuage sert de résistance':'zone d\'indécision'}.`:'')}
+        ${indRow(c,'breakout55','Donchian 55 j',c.breakout55?`<span class="${c.breakout55==='haussière'?'pos':'neg'}">${c.breakout55}</span>`:D,c.breakout55?`<b>Lecture :</b> cassure ${c.breakout55} du canal de 55 séances : ${c.breakout55==='haussière'?'nouveaux plus hauts, signal de suivi de tendance':'nouveaux plus bas, la tendance baissière s\'accélère'}.`:'<span class="mut">Le cours évolue à l\'intérieur de son canal de 55 séances.</span>')}
+        <div class="sub">Niveaux</div>
+        ${indRow(c,'range_pos','Range 52 semaines',pct(c.range_pos,0),gauge((c.range_pos||0)*100,0,100,'var(--div-neg),var(--div-mid),var(--div-pos)',[`plus bas (${plain(pct(c.from_low,0,true))})`,`plus haut (${plain(pct(c.from_high,0,true))})`]))}
+        ${indRow(c,'dist_res3m','Résistance 3 mois',pctC(c.dist_res3m))}
+        ${indRow(c,'dist_sup3m','Support 3 mois',pctC(c.dist_sup3m))}
+      </div>
+      <div>
+        <div class="sub">Momentum &amp; oscillateurs</div>
+        ${indRow(c,'rsi','RSI 14',n(c.rsi,0),nul(c.rsi)?'':gauge(c.rsi,0,100,'#9dc8f7 0 30%,var(--surface-3) 30% 70%,#f5b7b7 70%','0|30 survendu|70 suracheté|100'.split('|')))}
+        ${indRow(c,'macd','MACD',nul(c.macd_pos)?D:`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'▲':'▼'}</span>`)}
+        ${indRow(c,'stoch','Stochastique',n(c.stoch,0))}
+        ${indRow(c,'willr','Williams %R',n(c.willr,0))}
+        ${indRow(c,'mfi','MFI (flux)',n(c.mfi,0))}
+        <div class="sub">Volatilité &amp; volumes</div>
+        ${indRow(c,'pct_b','Bollinger %B',n(c.pct_b,2))}
+        ${indRow(c,'bb_squeeze','Compression Bollinger',n(c.bb_squeeze,2))}
+        ${indRow(c,'atr_pct','ATR',pct(c.atr_pct,1),nul(c.atr_pct)?'':`<b>Lecture :</b> le titre bouge en moyenne de ${plain(pct(c.atr_pct,1))} par séance ; un stop à 2,5 ATR se placerait environ ${plain(pct(c.atr_pct*2.5,0))} sous le cours.`)}
+        ${indRow(c,'vol_regime','Régime de volatilité',xx(c.vol_regime,2))}
+        ${indRow(c,'obv_trend','OBV (1 mois)',nul(c.obv_trend)?D:`<span class="${c.obv_trend>0?'pos':'neg'}">${c.obv_trend>0?'▲':'▼'}</span>`)}
+        ${indRow(c,'vol_ratio','Volume relatif',xx(c.vol_ratio,2))}
+      </div></div>
+      <div class="help">Indicateurs calculés sur les cours quotidiens ajustés (2 ans d'historique). Aucun cours n'est affiché : seuls les signaux qui en découlent.</div>
+    </div>
+    <div class="card full"><h4>Performance, risque &amp; analystes</h4>
+      <div style="display:grid;grid-template-columns:280px 1fr 1fr;gap:20px;align-items:start">
+        <div>${spark(c.spark,280,70)}<div class="help">Allure sur 12 mois (base 100, hebdomadaire).</div></div>
+        ${kv(c,[["perf_1w","1 semaine",pctC],["perf_1m","1 mois",pctC],["perf_3m","3 mois",pctC],["perf_6m","6 mois",pctC],["perf_ytd","Depuis le 1er janvier",pctC],["perf_1y","1 an",pctC],["mom_12_1","Momentum 12-1",pctC],["rs_6m","Force relative 6 mois",pctC]])}
+        ${kv(c,[["beta","Bêta",v=>n(v,2)],["corr","Corrélation à l'indice",v=>n(v,2)],["volatility","Volatilité annualisée",v=>pct(v,0)],["sharpe","Sharpe (1 an)",v=>n(v,2)],["sortino","Sortino (1 an)",v=>n(v,2)],["max_dd","Drawdown max (1 an)",pctC],["short_float","Vente à découvert",v=>pct(v,1)],["institutions","Détention institutionnelle",v=>pct(v,0)]])}
+      </div>
+      <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;font-size:12.8px">
+        <span>Consensus : <b>${recoFR[c.reco]||'—'}</b> <span class="mut">(${n(c.n_analysts,0)} analystes, note ${n(c.reco_mean,1)}/5 où 1 = achat fort)</span></span>
+        <span style="display:inline-flex;gap:5px;align-items:center">Objectif moyen : <b>${plain(pct(c.upside,0,true))}</b> ${qi('upside',c)}</span>
+        <span class="mut">Fourchette : ${plain(pct(c.target_low,0,true))} à ${plain(pct(c.target_high,0,true))}</span>
+      </div>
+    </div>
+  </div></div>`;
+  $('#drawer').querySelectorAll('[data-theme]').forEach(a=>a.onclick=e=>{e.preventDefault();closeDetail();switchTab('list');setTheme(a.dataset.theme);});
+  $('#drawer').classList.add('open');$('#ov').classList.add('open');$('#drawer').scrollTop=0;
+  CH.live=false; requestAnimationFrame(()=>wireChart(c)); window._dc=c;
+}
+function closeDetail(){$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip()}
+
+/* ============ méthodologie ============ */
+function renderMethod(){
+  const w=DATA.weights;
+  const groups=[["Valorisation",["pe","fpe","peg","ps","pb","ev_ebitda","ev_sales","ev_fcf","fcf_yield","earn_yield","upside"]],
+    ["Croissance",["rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40"]],
+    ["Rentabilité & qualité",["roic","roe","roa","gross_margin","op_margin","ebitda_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rd_intensity","capex_intensity","sbc_pct","accruals"]],
+    ["Bilan & risque de crédit",["net_debt_ebitda","debt_eq","interest_cov","current_ratio","quick_ratio","piotroski","altman_z","goodwill_assets"]],
+    ["Rendement actionnaire",["div_yield","payout","buyback_yield","shareholder_yield","shares_cagr3"]],
+    ["Analyse technique — tendance",["dist_sma20","dist_sma50","dist_sma200","sma_cross","adx","ichimoku","breakout55","range_pos","dist_res3m","dist_sup3m"]],
+    ["Analyse technique — momentum & oscillateurs",["rsi","macd","stoch","willr","mfi","tech_raw"]],
+    ["Analyse technique — volatilité & volumes",["pct_b","bb_squeeze","atr_pct","vol_regime","obv_trend","vol_ratio"]],
+    ["Performance & risque",["mom_12_1","rs_6m","from_high","beta","corr","volatility","sharpe","sortino","max_dd"]]];
+  let h=`<div class="dgrid" style="margin-bottom:6px">
+    <div class="card"><h4>Construction des notes</h4><div class="summary" style="margin:0">
+      Pour chaque indicateur, chaque société est classée en <b>percentile au sein de son indice</b> (S&amp;P 500 ou STOXX 600). La moyenne des percentiles d'un pilier est elle-même reclassée en percentile : une note de 80 signifie « meilleure que 80 % des sociétés de son indice ».<br><br>
+      Les piliers <b>Valorisation</b> et <b>Solidité du bilan</b> sont calculés <b>au sein du même secteur</b> (une banque n'est pas comparée à un éditeur de logiciels). Les ratios de levier et l'Altman Z sont exclus pour les financières et les foncières.<br><br>
+      Pondérations : ${PILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}.</div></div>
+    <div class="card"><h4>Sources, devises &amp; limites</h4><div class="summary" style="margin:0">
+      <b>Composition :</b> S&amp;P 500 (Wikipedia), STOXX Europe 600 (composition de l'ETF Xtrackers, ISIN rapprochés des symboles Yahoo).<br>
+      <b>Données :</b> Yahoo Finance via yfinance (profils, KPI, consensus, états financiers annuels, cours ajustés pour les indicateurs techniques).<br>
+      <b>Devises :</b> montants convertis en USD au taux du jour (bouton €/$ pour l'affichage) ; ratios recalculés pour neutraliser les écarts entre devise de cotation et devise des comptes (ex. cotation en pence, comptes en dollars).<br>
+      <b>Thèmes qualitatifs :</b> MOAT, structures de marché, exposition à l'IA et mégatendances sont des appréciations analytiques rédigées (fichier <code>knowledge.py</code>, modifiable), pas des données de marché.<br>
+      <b>Limites :</b> données gratuites parfois incomplètes ou en retard ; outil d'aide à l'analyse, pas un conseil en investissement.</div></div></div>`;
+  h+=`<div class="tcat">Les 5 sources de MOAT</div><div class="glo">${Object.values(MOATSRC).map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
+  h+=`<div class="tcat">Exposition à l'IA</div><div class="glo">${[["Gagnant","Profite directement de la vague IA : ventes de puces, cloud, énergie des data centers, logiciels qui monétisent l'IA."],["Résilient","Activité ancrée dans le monde physique, réglementée ou fondée sur la marque : l'IA ne remplace pas le produit."],["Débattu","L'IA est à la fois une opportunité et une menace ; le marché n'a pas tranché."],["Menacé","Modèle potentiellement remplacé ou déflaté par l'IA (services facturés au temps passé, centres d'appels, publicité, intérim, édition)."],["Modéré","Évaluation automatique par défaut : l'IA modifie les processus internes sans porter ni menacer le modèle."]].map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
+  for(const [t,keys] of groups){
+    h+=`<div class="tcat">${t}</div><div class="glo">${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<div class="card"><h4>${g.n}</h4><p>${g.d}</p>${g.f?`<span class="f">${g.f}</span>`:''}<p><b>Lecture :</b> ${g.r||''}</p></div>`}).join('')}</div>`;
+  }
+  h+=`<div class="tcat">KPI sectoriels (recalculés à chaque bilan trimestriel)</div><div class="glo">${Object.values(SKG).map(g=>`<div class="card"><h4>${esc(g.name)}</h4>${g.kpis.map(id=>{const k=SKD[id]||{};return `<p><b>${esc(k.n)}</b> : ${esc(k.d)} <span class="f">${esc(k.f)}</span><br><span class="mut">${esc(k.r)}</span></p>`}).join('')}</div>`).join('')}</div>`;
+  $('#method').innerHTML=h;
+}
+
+/* ============ export ============ */
+function exportCSV(){
+  const keys=["id","name","index","country","sector","industry","score","s_valuation","s_growth","s_profitability","s_health","s_dividend","s_technical","signal","trend","mcap","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","rev_growth","rev_cagr3","eps_growth","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","net_debt_ebitda","interest_cov","piotroski","altman_z","div_yield","payout","shareholder_yield","shares_cagr3","beta","volatility","upside","rsi","dist_sma200","sma_cross","perf_1m","perf_ytd","perf_1y"];
+  const extra=c=>[c.moat?c.moat.w:'',c.mstruct?c.mstruct.t:'',c.ai?c.ai.e:'',(c.themes||[]).map(t=>TBYID[t]?TBYID[t].name:t).join(' | ')];
+  const q=v=>v==null?'':typeof v==='string'?`"${v.replace(/"/g,'""')}"`:v;
+  const rows=(window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).join(';'));
+  const blob=new Blob(["﻿"+keys.concat(["moat","structure","ia","themes"]).join(';')+'\n'+rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`screener_${DATA.generated.slice(0,10)}.csv`;a.click();
+}
+
+/* ============ navigation ============ */
+function switchTab(t){
+  st.tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['list','themes','map','sectors','method'].forEach(k=>$('#tab-'+k).hidden=k!==t);
+  $('#market').style.display=t==='method'?'none':'';
+  if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors();
+}
+function fillSelects(){
+  const sel=(id,vals,first)=>{const cur=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');$(id).value=vals.includes(cur)?cur:'';};
+  sel('#fSector',[...new Set(U().map(c=>c.sector))].filter(Boolean).sort(),'Tous les secteurs');
+  sel('#fCountry',[...new Set(U().map(c=>c.country))].filter(Boolean).sort(),'Tous les pays');
+  st.sector=$('#fSector').value; st.country=$('#fCountry').value;
+  $('#fTheme').innerHTML='<option value="">Tous les thèmes</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
+  $('#fTheme').value=st.theme;
+  $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
+}
+function refreshAll(){
+  document.querySelectorAll('#segIdx button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.idx));
+  document.querySelectorAll('#segCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
+  fillSelects(); renderMarket(); renderTable();
+  if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
+}
+function init(){
+  const nI=k=>ALL.filter(c=>c.index===k).length;
+  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · données du ${DATA.generated}${DATA.previous?` · comparées au ${DATA.previous}`:''}`;
+  $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
+  computeMedians(); computeGroupMedians();
+  $('#segIdx').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.idx=b.dataset.v;localStorage.setItem('idx',st.idx);refreshAll();};
+  $('#segCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;localStorage.setItem('ccy',st.ccy);refreshAll();};
+  $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));renderTable();};
+  $('#q').oninput=e=>{st.q=e.target.value;renderTable()};
+  $('#fTheme').onchange=e=>setTheme(e.target.value);
+  [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
+  $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=viewCols().find(k=>k.startsWith('s_'))||(st.view==='risk'?'perf_1y':'score');st.dir=-1}renderTable()};
+  $('#tbl thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
+  $('#tbl tbody').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
+  $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)switchTab(b.dataset.tab)};
+  $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+  $('#csvBtn').onclick=exportCSV;
+  $('#themeBtn').onclick=()=>{const r=document.documentElement;const dark=getComputedStyle(r).colorScheme==='dark';r.dataset.theme=dark?'light':'dark';localStorage.setItem('theme',r.dataset.theme);if(st.tab==='map')renderMap()};
+  const saved=localStorage.getItem('theme'); if(saved) document.documentElement.dataset.theme=saved;
+  document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
+    const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
+  addEventListener('resize',()=>{if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
+  renderMethod(); refreshAll();
+}
+init();
+</script>
+</body>
+</html>
