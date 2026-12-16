@@ -51,6 +51,13 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 - `esef.py`         : même ventilation pour les sociétés européennes, lue dans les tableaux de la note
                       sectorielle de leur rapport annuel ESEF (filings.xbrl.org, ISIN -> LEI via GLEIF).
                       Seuls les tableaux qui se somment au CA publié sont retenus. Cache data/cache/esef/
+- `kpi_ops.py`      : indicateurs d'activité trimestriels (utilisateurs, abonnés, commandes, livraisons…) lus
+                      dans les communiqués de résultats (8-K, pièce 99) des sociétés du S&P 500. Cache data/cache/kpi/
+- `history.py`      : historique long des comptes (jusqu'à 11 exercices et 12 trimestres) : API « companyfacts »
+                      de la SEC pour les sociétés américaines (BPA ajusté des divisions d'actions), Yahoo Finance
+                      sinon — onglets « Historique 10 ans » et « Dépenses ». Cache data/cache/hist/
+- `esef_hist.py`    : exercices européens 2019-2021 lus dans les premiers rapports ESEF, pour compléter les
+                      4-5 exercices de Yahoo Finance. Téléchargés une seule fois (cache data/cache/esef/hist/)
 - `plan_run.py`     : choisit sur GitHub le type de mise à jour (actualités / cours du jour / complète)
 - `update_data.py --quick` : cours, signaux et notes du jour sans retélécharger les états financiers
 - Sortie : par défaut un **site léger** dans `web/` (`index.html`, `data/main.json` pour l'accueil et les

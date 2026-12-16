@@ -66,8 +66,20 @@ jobs:
         run: python -W ignore segments.py || echo "::warning::ventilation indisponible"
 
       - name: Ventilation du chiffre d'affaires (rapports européens ESEF)
-        if: steps.plan.outputs.mode == 'full'
-        run: python -W ignore esef.py || echo "::warning::ventilation Europe indisponible"
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore esef.py --budget 20 || echo "::warning::ventilation Europe indisponible"
+
+      - name: Exercices européens anciens (rapports ESEF 2019-2021)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore esef_hist.py --budget 20 || echo "::warning::exercices anciens indisponibles"
+
+      - name: Historique 10 ans des comptes (SEC, Yahoo Finance)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore history.py || echo "::warning::historique indisponible"
+
+      - name: Indicateurs d'activité (communiqués de résultats SEC)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore kpi_ops.py --budget 20 || echo "::warning::indicateurs d'activité indisponibles"
 
       - name: Collecte complète
         if: steps.plan.outputs.mode == 'full'

@@ -15,7 +15,7 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops")
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
 

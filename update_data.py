@@ -778,6 +778,12 @@ def attach_news(payload):
     seg.update(load_json(os.path.join(DATA_DIR, "segments_eu.json"), {}).get("items", {}))  # esef.py (Europe)
     if seg:  # ventilation du chiffre d'affaires (segments.py, rapports SEC)
         out["companies"] = [dict(c, seg=seg[c["id"]]) if c["id"] in seg else c for c in out.get("companies", [])]
+    ops = load_json(os.path.join(DATA_DIR, "kpi_ops.json"), {}).get("items", {})
+    if ops:  # indicateurs d'activité trimestriels (kpi_ops.py)
+        out["companies"] = [dict(c, ops=ops[c["id"]]["series"]) if c["id"] in ops else c for c in out.get("companies", [])]
+    hist = load_json(os.path.join(DATA_DIR, "history.json"), {}).get("items", {})
+    if hist:  # historique long des comptes (history.py)
+        out["companies"] = [dict(c, hist=hist[c["id"]]) if c["id"] in hist else c for c in out.get("companies", [])]
     return out
 
 

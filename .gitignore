@@ -30,3 +30,6 @@
 !site_build.py
 !valhist.py
 !score_perf.py
+!esef_hist.py
+!history.py
+!kpi_ops.py

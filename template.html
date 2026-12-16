@@ -12,7 +12,7 @@
   --accent:#1f3fd1; --accent-2:#2a4ff0; --accent-soft:#e9eeff;
   --good:#0aac23; --neutral:#a3a8b0; --critical:#dc3c3d;
   --good-ink:#08791b; --crit-ink:#b42323; --warn-ink:#8a5a00;
-  --div-neg:#e5484d; --div-mid:#eceef2; --div-pos:#2a4ff0;
+  --div-neg:#e5484d; --div-mid:#eceef2; --div-pos:#16a34a;
   --bar:#2a4ff0; --bar-2:#a8b8f6;
   --hdr:#07080b; --hdr-2:#11131a; --hdr-text:#f1f3f8; --hdr-mut:#8d95a6;
   --shadow:0 1px 2px rgba(10,15,40,.06);
@@ -24,7 +24,7 @@
     --text:#f2f4f8; --text-2:#a7aebb; --text-3:#6f7787;
     --accent:#5577ff; --accent-2:#3d63f5; --accent-soft:#111a3d;
     --good-ink:#4fd163; --crit-ink:#ff7b7b; --warn-ink:#f6c450;
-    --div-mid:#2b2f39; --div-pos:#3d63f5; --div-neg:#e5484d; --bar:#4a6dff; --bar-2:#1f3590;
+    --div-mid:#2b2f39; --div-pos:#1fae4f; --div-neg:#e5484d; --bar:#4a6dff; --bar-2:#1f3590;
     --hdr:#000000; --hdr-2:#0b0c10; --shadow:none;
   }
 }
@@ -34,7 +34,7 @@
   --text:#f2f4f8; --text-2:#a7aebb; --text-3:#6f7787;
   --accent:#5577ff; --accent-2:#3d63f5; --accent-soft:#111a3d;
   --good-ink:#4fd163; --crit-ink:#ff7b7b; --warn-ink:#f6c450;
-  --div-mid:#2b2f39; --div-pos:#3d63f5; --div-neg:#e5484d; --bar:#4a6dff; --bar-2:#1f3590;
+  --div-mid:#2b2f39; --div-pos:#1fae4f; --div-neg:#e5484d; --bar:#4a6dff; --bar-2:#1f3590;
   --hdr:#000000; --hdr-2:#0b0c10; --shadow:none;
 }
 *{box-sizing:border-box}
@@ -340,7 +340,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 .mvr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mvr .ch{font-weight:700;font-variant-numeric:tabular-nums}
 .chgpill{display:inline-block;min-width:62px;text-align:right;border-radius:5px;padding:2px 7px;font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
-.chgpill.up{background:color-mix(in srgb,var(--div-pos) 15%,transparent);color:var(--accent)}
+.chgpill.up{background:color-mix(in srgb,var(--div-pos) 15%,transparent);color:var(--good-ink)}
 .chgpill.dn{background:color-mix(in srgb,var(--div-neg) 15%,transparent);color:var(--crit-ink)}
 .nlist{display:flex;flex-direction:column}
 .ni{display:flex;flex-direction:column;gap:3px;padding:9px 0;border-bottom:1px solid var(--border);min-width:0}
@@ -381,6 +381,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 .sharebar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:4px 0 12px}
 .sharebar i{display:block;min-width:2px}
 .biztab{width:100%;border-collapse:collapse;font-size:13px}
+.htab th,.htab td{white-space:nowrap;padding-left:10px}.htab tr.sep td{border-top:2px solid var(--border-2)}.htab td.l{position:sticky;left:0;background:var(--surface);z-index:1}
 .biztab th{font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
 .biztab td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
 .biztab .l{text-align:left;white-space:normal}
@@ -1265,12 +1266,12 @@ function idxCard(k){
   const up=C.filter(c=>c.chg_1d>0).length,dn=C.filter(c=>c.chg_1d<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
   const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark;
   return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}</div>
-    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--accent)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':(m.chg_1d>0?'+':'')+(m.chg_1d*100).toFixed(2)+' %'}</span></div>
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':(m.chg_1d>0?'+':'')+(m.chg_1d*100).toFixed(2)+' %'}</span></div>
     <div class="meta2"><span>Séance du ${dfr(m.last_date)}</span><span>${trendTxt(m.trend)}</span></div>
     <div class="spk">${spark(sp,150,58)}<div class="mut" style="font-size:10.5px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
-    <div class="meta2"><span style="color:var(--accent);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus de la MM200</span></div></div>`;
+    <div class="meta2"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus de la MM200</span></div></div>`;
 }
 const hixSeg=()=>`<span class="sbtn hix">${['SP500','STOXX600'].map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${k==='SP500'?'S&P 500':'STOXX 600'}</button>`).join('')}</span>`;
 function moversHTML(){
@@ -1282,7 +1283,7 @@ function sectorsDayHTML(){
   const by={};ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
-  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--accent)':'var(--crit-ink)'}">${v>0?'+':''}${(v*100).toFixed(2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
+  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${(v*100).toFixed(2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
 }
 function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
@@ -1470,7 +1471,7 @@ function hbarsCmp(rows,o){
 function analystBox(c){
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
   const lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
-  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">Potentiel vers l'objectif moyen</div><div style="font-size:28px;font-weight:750;color:${c.upside>=0?'var(--accent)':'var(--crit-ink)'}">${plain(pct(c.upside,0,true))}</div></div>
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">Potentiel vers l'objectif moyen</div><div style="font-size:28px;font-weight:750;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}">${plain(pct(c.upside,0,true))}</div></div>
     <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes · note ${n(c.reco_mean,1)}/5 (1 = achat fort)</div></div></div>
     <div style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
@@ -1595,15 +1596,29 @@ function bizKpis(c){
     if(dp)tiles.push(tile('Dernier trimestre',plain(pct(Q.total[dl]/Q.total[dp]-1,1,true)),`chiffre d'affaires vs même trimestre ${dp.slice(0,4)} · ${plain(money(Q.total[dl]))}`));}
   return tiles.length?`<div class="ktiles">${tiles.join('')}</div>`:'';
 }
+function opsFmt(sr){return v=>{if(nul(v))return D;if(sr.pct)return v.toLocaleString('fr-FR',{maximumFractionDigits:2})+' %';
+  if(sr.money)return Math.abs(v)>=1e5?money(v):`${(v*fxv()).toLocaleString('fr-FR',{maximumFractionDigits:2})} ${st.ccy==='EUR'?'€':'$'}`;
+  const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(2).replace('.',',')+' Md':a>=1e6?(v/1e6).toFixed(1).replace('.',',')+' M':a>=1e5?(v/1e3).toFixed(0)+' k':v.toLocaleString('fr-FR',{maximumFractionDigits:2});};}
+function opsSection(c){
+  const O=c.ops;if(!O||!O.length) return '';
+  const cards=O.slice(0,12).map(sr=>{const P=Object.keys(sr.data).sort(),v=P.map(d=>sr.data[d]),f=opsFmt(sr),dl=P[P.length-1],
+      dp=P.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-365)<25),yo=dp&&sr.data[dp]>0&&!sr.pct?sr.data[dl]/sr.data[dp]-1:null;
+    const h=hcols({labels:P.map(qLbl),vals:v,fmt:f,title:esc(sr.label),nocagr:true,color:'var(--bar-2)'});
+    return yo===null?h:h.replace('</span></div><svg',`</span><span class="mut">${plain(pct(yo,1,true))} sur un an</span></div><svg`);}).join('');
+  return `<div class="gtitle">Indicateurs d'activité <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· par trimestre, d'après les communiqués de résultats déposés à la SEC</span></div>
+    <div class="charts2">${cards}</div>
+    <div class="help">Indicateurs opérationnels publiés par la société chaque trimestre (utilisateurs, abonnés, commandes, livraisons, fréquentation…), lus automatiquement dans ses communiqués de résultats. Libellés d'origine, en anglais ; chaque société définit ses propres indicateurs (voir ses communiqués pour les définitions exactes). Survolez une barre pour la valeur.</div>`;
+}
 function bizTab(c){
   if(!c.seg) return `<div class="card"><h4>Activités &amp; ventes</h4><p class="mut" style="margin:0">${c.index==='SP500'?
     "Cette société ne publie pas de ventilation exploitable de son chiffre d'affaires dans ses rapports à la SEC (cas fréquent des banques, assureurs et sociétés mono-activité).":
     "Ventilation non disponible pour cette société : son rapport annuel au format européen (ESEF) n'est pas référencé, ou ses tableaux sectoriels n'ont pas pu être lus de façon fiable (la somme des lignes doit retomber exactement sur le chiffre d'affaires publié). Les sociétés suisses et britanniques, hors du dispositif ESEF, sont rarement couvertes."}</p>
-    <p class="mut" style="margin:10px 0 0">Voir l'onglet <a class="lnk" data-dtab="growth">Croissance &amp; rentabilité</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>`;
+    <p class="mut" style="margin:10px 0 0">Voir l'onglet <a class="lnk" data-dtab="hist">Historique 10 ans</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>${opsSection(c)}`;
   const S=c.seg;
   const srcTxt=S.src==='esef'?`d'après le rapport financier annuel ${S.A_date.slice(0,4)} (format européen ESEF)${S.cur&&S.cur!=='USD'?`, publié en ${S.cur}`:''}`:`d'après ${S.A_date?'le rapport annuel 10-K':''}${S.A_date&&S.Q_date?' et ':''}${S.Q_date?'le dernier rapport trimestriel 10-Q':''} déposés à la SEC`;
   return `<div class="gtitle">Activités &amp; ventes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${srcTxt}</span></div>
     ${bizKpis(c)}
+    ${opsSection(c)}
     <div class="dgrid" style="margin-top:12px">
     ${bizCard(c,'products','Chiffre d\'affaires par produit et service',"Ventilation publiée par la société. « Croiss. annuelle » : dernier exercice comparé au précédent. « Dernier trim. » : dernier trimestre publié comparé au même trimestre de l'année précédente.")}
     ${bizCard(c,'segments','Chiffre d\'affaires par division',"Divisions (« segments ») telles que la direction les pilote. La marge opérationnelle est le résultat opérationnel de la division rapporté à son chiffre d'affaires, avant frais centraux non répartis.")}
@@ -1611,10 +1626,165 @@ function bizTab(c){
     </div><div class="help">${S.src==='esef'?"Tableaux lus automatiquement dans la note « information sectorielle » du rapport annuel : seuls ceux dont la somme retombe sur le chiffre d'affaires consolidé publié sont retenus. Les libellés sont ceux du rapport. ":''}Montants en ${st.ccy==='EUR'?'euros':'dollars'}${S.cur&&S.cur!==(st.ccy==='EUR'?'EUR':'USD')?' (convertis au cours du jour)':''}. Les sous-totaux en double sont retirés automatiquement ; « ventilation partielle » signale que la somme des lignes ne reconstitue pas exactement le total publié.</div>`;
 }
 
+/* ============ historique long (10 ans) & dépenses ============ */
+const HC={cogs:'#9aa3b5',rd:'#3d63f5',sm:'#d9477e',ga:'#a8743f',sga:'#d9477e',oth:'#c9ced8',op:'#16a394',capex:'#4fb0e8',acq:'#8b62d9',div:'#f0a030',buyback:'#16a394',
+  gm:'#8b62d9',om:'#3d63f5',nm:'#f0a030',fm:'#16a394',roe:'#3d63f5',roic:'#f0a030',eq:'#3d63f5',debt:'#d9477e',cash:'#16a394',sbc:'#8b62d9'};
+const epsF=v=>nul(v)?D:`${(v*fxv()).toFixed(2)} ${st.ccy==='EUR'?'€':'$'}`, shF=v=>nul(v)?D:v>=1e9?(v/1e9).toFixed(2)+' Md':(v/1e6).toFixed(0)+' M';
+const hv=(X,k)=>X[k]||X.y.map(()=>null);
+const moneyS=v=>{if(nul(v))return D;v*=fxv();const a=Math.abs(v),u=st.ccy==='EUR'?'€':'$';return a>=1e12?(v/1e12).toFixed(1)+' T'+u:a>=1e9?Math.round(v/1e9)+' Md'+u:a>=1e6?Math.round(v/1e6)+' M'+u:Math.round(v)+' '+u;};
+const hsafe=(a,b)=>!nul(a)&&!nul(b)&&b!==0?a/b:null;
+function hDerive(H){
+  const A=JSON.parse(JSON.stringify(H.A)),n=A.y.length,g=k=>hv(A,k);
+  const sga=g('sga').map((v,i)=>!nul(g('sm')[i])&&!nul(g('ga')[i])?null:v);
+  A._sm=g('sm').map((v,i)=>!nul(v)&&!nul(g('ga')[i])?v:null); A._ga=g('ga').map((v,i)=>!nul(v)&&!nul(g('sm')[i])?v:null);
+  A._sga=sga.map((v,i)=>!nul(v)?v:(nul(A._sm[i])&&!nul(g('sm')[i])?g('sm')[i]:nul(A._sm[i])&&!nul(g('ga')[i])?g('ga')[i]:null));
+  A.gm=g('gp').map((v,i)=>hsafe(v,g('rev')[i])); A.om=g('op').map((v,i)=>hsafe(v,g('rev')[i]));
+  A.nm=g('ni').map((v,i)=>hsafe(v,g('rev')[i])); A.fm=g('fcf').map((v,i)=>hsafe(v,g('rev')[i]));
+  A.roe=g('ni').map((v,i)=>{const e=g('eq')[i],e0=i?g('eq')[i-1]:null,m=!nul(e0)&&!nul(e)?(e+e0)/2:e;return !nul(m)&&m>0?hsafe(v,m):null;});
+  A.roic=g('op').map((v,i)=>{if(nul(v))return null;const t=g('tax')[i],ni=g('ni')[i];let tr=!nul(t)&&!nul(ni)&&ni+t>0?t/(ni+t):.21;tr=Math.min(Math.max(tr,0),.35);
+    const ic=(g('eq')[i]??null)===null?null:g('eq')[i]+(g('debt')[i]||0)-(g('cash')[i]||0);return !nul(ic)&&ic>0?v*(1-tr)/ic:null;});
+  A.ret=g('div').map((v,i)=>nul(v)&&nul(g('buyback')[i])?null:(v||0)+(g('buyback')[i]||0));
+  return A;
+}
+const hYL=(ys,N)=>ys.map(y=>N>8&&/^\d{4}$/.test(String(y))?"'"+String(y).slice(2):String(y));
+function hcols(o){
+  const v=o.vals||[],N=v.length;
+  if(!N||v.every(nul)) return o.opt?'':`<div class="chartc"><div class="ct">${o.title}</div><div class="mut">Données indisponibles.</div></div>`;
+  const W=520,H=190,top=22,bot=24,sl=W/N,bw=Math.min(54,sl*.62);
+  const nums=v.filter(x=>!nul(x)),mx=Math.max(...nums,0),mn=Math.min(...nums,0),rng=(mx-mn)||1,y=x=>top+(mx-x)/rng*(H-top-bot);
+  const L=hYL(o.labels,N);let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
+  const fi0=v.findIndex(x=>!nul(x)),im=v.indexOf(Math.max(...nums)),show=new Set([fi0,N-1]);
+  if(im-fi0>1&&N-1-im>1) show.add(im);
+  v.forEach((x,i)=>{const X=i*sl+(sl-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;if(nul(x))return;
+    const y0=y(Math.max(x,0)),h=Math.max(1.5,Math.abs(y(x)-y(0)));
+    g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--div-neg)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"><title>${esc(String(o.labels[i]))} : ${plain(o.fmt(x))}</title></rect>`;
+    if(show.has(i)) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${x>=0?y0-6:y(x)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(x))}</text>`;});
+  const fi=v.findIndex(x=>!nul(x)),f=v[fi],l=v[N-1],k=N-1-fi,cg=o.nocagr||nul(f)||nul(l)||f<=0||l<=0||k<1?null:Math.pow(l/f,1/k)-1;
+  return `<div class="chartc"><div class="ct"><span>${o.title}</span>${nul(cg)?'':`<span class="mut" title="Croissance annuelle moyenne de ${o.labels[fi]} à ${o.labels[N-1]}">${plain(pct(cg,1,true))} par an</span>`}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${o.help?`<div class="help">${o.help}</div>`:''}</div>`;
+}
+function hlines(o){
+  const S=o.series.filter(s=>s.v&&s.v.some(x=>!nul(x))),N=o.labels.length;
+  if(!S.length) return o.opt?'':`<div class="chartc"><div class="ct">${o.title}</div><div class="mut">Données indisponibles.</div></div>`;
+  const W=520,H=200,top=14,bot=24,lp=58,rp=10,nums=S.flatMap(s=>s.v.filter(x=>!nul(x)));
+  let mx=Math.max(...nums,0),mn=Math.min(...nums,0);if(o.clip){mx=Math.min(mx,o.clip);mn=Math.max(mn,-o.clip);}const rng=(mx-mn)||1;
+  const x=i=>lp+(N===1?0:i*(W-lp-rp)/(N-1)),y=v=>top+(mx-Math.max(Math.min(v,mx),mn))/rng*(H-top-bot),L=hYL(o.labels,N);
+  let g='';[mn,(mn+mx)/2,mx].forEach(t=>{g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" ${t===mn||t===mx?'':'stroke-dasharray="2 3"'}/><text x="${lp-6}" y="${y(t)+4}" font-size="11" text-anchor="end" fill="var(--text-3)">${plain((o.axis||o.fmt)(t,0))}</text>`;});
+  if(mn<0&&mx>0) g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
+  L.forEach((l,i)=>{g+=`<text x="${x(i)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(l)}</text>`;});
+  S.forEach(s=>{let d='',pen=false;s.v.forEach((v,i)=>{if(nul(v)){pen=false;return;}d+=`${pen?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;pen=true;});
+    g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.v.forEach((v,i)=>{if(nul(v))return;g+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="${s.c}" stroke="var(--surface)" stroke-width="1.5"/><circle cx="${x(i)}" cy="${y(v)}" r="9" fill="transparent"><title>${esc(s.n)} · ${esc(String(o.labels[i]))} : ${plain(o.fmt(v))}</title></circle>`;});});
+  const last=S.map(s=>{const i=s.v.map((v,j)=>nul(v)?-1:j).reduce((a,b)=>Math.max(a,b),-1);return i<0?'':`<span><i style="background:${s.c}"></i>${esc(s.n)} <b>${plain(o.fmt(s.v[i]))}</b></span>`;}).join('');
+  return `<div class="chartc"><div class="ct"><span>${o.title}</span></div><div class="leg" style="margin:2px 0 4px">${last}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${o.help?`<div class="help">${o.help}</div>`:''}</div>`;
+}
+function hstack(o){
+  const P=o.parts.filter(p=>p.v&&p.v.some(x=>!nul(x)&&x>0)),N=o.labels.length;
+  if(!P.length) return o.opt?'':`<div class="chartc"><div class="ct">${o.title}</div><div class="mut">Données indisponibles.</div></div>`;
+  const W=520,H=210,top=22,bot=24,sl=W/N,bw=Math.min(54,sl*.62),L=hYL(o.labels,N);
+  const tot=o.labels.map((_,i)=>P.reduce((s,p)=>s+(p.v[i]>0?p.v[i]:0),0)),lv=o.line?o.line.v:[],mx=Math.max(...tot,...lv.filter(x=>!nul(x)),0)||1,y=v=>(H-top-bot)*v/mx;
+  let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
+  o.labels.forEach((lb,i)=>{const X=i*sl+(sl-bw)/2;let yy=H-bot;
+    P.forEach(p=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"><title>${esc(p.n)} · ${esc(String(lb))} : ${plain(o.fmt(v))}${o.pctOf&&o.pctOf[i]>0?` (${(v/o.pctOf[i]*100).toFixed(1)} % du CA)`:''}</title></rect>`;});
+    g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;
+    if((i===N-1||i===0)&&tot[i]>0) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${yy-6}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(tot[i]))}</text>`;});
+  if(o.line){let d='',pen=false;lv.forEach((v,i)=>{if(nul(v)){pen=false;return;}const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));d+=`${pen?'L':'M'}${X},${Y}`;pen=true;});
+    g+=`<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="5 3"/>`;
+    lv.forEach((v,i)=>{if(nul(v))return;const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));g+=`<circle cx="${X}" cy="${Y}" r="3.2" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"><title>${esc(o.line.n)} · ${esc(String(o.labels[i]))} : ${plain(o.fmt(v))}</title></circle>`;});}
+  const leg=P.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.n)}</span>`).join('')+(o.line?`<span><i style="background:none;border-top:2px dashed var(--text);height:0;border-radius:0;vertical-align:3px"></i>${esc(o.line.n)}</span>`:'');
+  return `<div class="chartc"><div class="ct"><span>${o.title}</span></div><div class="leg" style="margin:2px 0 4px">${leg}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${o.help?`<div class="help">${o.help}</div>`:''}</div>`;
+}
+function htable(labels,rows){
+  return `<div class="card full" style="overflow-x:auto"><table class="biztab htab"><thead><tr><th class="l">En ${st.ccy==='EUR'?'euros':'dollars'}</th>${labels.map(l=>`<th>${esc(String(l))}</th>`).join('')}</tr></thead><tbody>${
+    rows.filter(r=>r[1]&&r[1].some(x=>!nul(x))).map(([n,v,f,sep])=>`<tr${sep?' class="sep"':''}><td class="l">${n}</td>${v.map(x=>`<td class="num">${nul(x)?D:plain(f(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function hSrc(H){
+  const A=H.A,n=A.y.length;
+  const s=H.src==='sec'?'rapports annuels 10-K et trimestriels 10-Q déposés à la SEC':H.src==='yf+esef'?`Yahoo Finance (exercices récents) et premiers rapports annuels au format européen ESEF (${A.y[0]}-2021)`:'Yahoo Finance (états financiers publiés)';
+  return `${n} exercice${n>1?'s':''}, ${A.y[0]} à ${A.y[n-1]} · ${s}${H.cur&&H.cur!=='USD'?`, publiés en ${H.cur}`:''}`;
+}
+const hNo=c=>`<div class="card"><h4>Historique</h4><p class="mut" style="margin:0">Historique des comptes indisponible pour ce titre.</p></div>`;
+function hTile(l,v,sub){return `<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;}
+function cagr(v,ys){const i=v.findIndex(x=>!nul(x)),j=v.length-1;if(i<0||j<=i||nul(v[j])||v[i]<=0||v[j]<=0)return null;return {g:Math.pow(v[j]/v[i],1/(j-i))-1,from:ys[i],to:ys[j]};}
+const hmean=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;};
+const hsum=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0):null;};
+function histTab(c){
+  const H=c.hist;if(!H||!H.A||!H.A.y) return hNo(c);
+  const A=hDerive(H),ys=A.y,g=k=>hv(A,k),Q=H.Q||{};
+  const t=[];const r=cagr(g('rev'),ys),e=cagr(g('eps'),ys),sh=g('sh'),si=sh.findIndex(x=>!nul(x));
+  if(r) t.push(hTile("Chiffre d'affaires",plain(pct(r.g,1,true))+' / an',`croissance moyenne ${r.from}-${r.to}`));
+  if(e) t.push(hTile('Bénéfice par action',plain(pct(e.g,1,true))+' / an',`croissance moyenne ${e.from}-${e.to}`));
+  const om=hmean(A.om);if(!nul(om)) t.push(hTile('Marge opérationnelle',plain(pct(om,1)),`moyenne sur ${A.om.filter(x=>!nul(x)).length} ans · dernière ${plain(pct(A.om[ys.length-1],1))}`));
+  const roe=hmean(A.roe);if(!nul(roe)) t.push(hTile('ROE moyen',plain(pct(roe,1)),`rentabilité des fonds propres, ${ys[0]}-${ys[ys.length-1]}`));
+  const fs=hsum(g('fcf'));if(!nul(fs)) t.push(hTile('Free cash-flow cumulé',plain(money(fs)),`sur ${g('fcf').filter(x=>!nul(x)).length} exercices`));
+  if(si>=0&&!nul(sh[sh.length-1])&&si<sh.length-1) t.push(hTile("Nombre d'actions",plain(pct(sh[sh.length-1]/sh[si]-1,1,true)),`de ${ys[si]} à ${ys[ys.length-1]} (${sh[sh.length-1]<sh[si]?'rachats nets':'dilution'})`));
+  const rt=hsum(A.ret);if(!nul(rt)&&rt>0) t.push(hTile('Rendu aux actionnaires',plain(money(rt)),'dividendes + rachats d\'actions cumulés'));
+  const qL=(Q.end||[]).map(qLbl);
+  return `<div class="gtitle">Historique des comptes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>
+    <div class="ktiles">${t.join('')}</div>
+    <div class="charts2" style="margin-top:12px">
+      ${hcols({labels:ys,vals:g('rev'),fmt:money,title:"Chiffre d'affaires"})}
+      ${hcols({labels:ys,vals:g('ni'),fmt:money,title:'Bénéfice net (part du groupe)'})}
+      ${hcols({labels:ys,vals:g('eps'),fmt:epsF,title:'Bénéfice par action dilué',help:H.src==='sec'?'Ajusté des divisions d\'actions.':''})}
+      ${hcols({labels:ys,vals:g('fcf'),fmt:money,title:'Free cash-flow',help:'Flux de trésorerie opérationnel moins investissements corporels (capex).'})}
+      ${hlines({labels:ys,title:'Marges',fmt:(v,d=1)=>pct(v,d),clip:1.5,series:[{n:'Brute',v:A.gm,c:HC.gm},{n:'Opérationnelle',v:A.om,c:HC.om},{n:'Nette',v:A.nm,c:HC.nm},{n:'FCF',v:A.fm,c:HC.fm}]})}
+      ${hlines({labels:ys,title:'Rentabilité du capital',fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'ROE',v:A.roe,c:HC.roe},{n:'ROIC',v:A.roic,c:HC.roic}],help:'ROE : bénéfice net / fonds propres moyens. ROIC : résultat opérationnel après impôt / (fonds propres + dette − trésorerie).'})}
+      ${hlines({labels:ys,title:'Bilan',fmt:(v)=>money(v),axis:moneyS,series:[{n:'Fonds propres',v:g('eq'),c:HC.eq},{n:'Dette financière',v:g('debt'),c:HC.debt},{n:'Trésorerie',v:g('cash'),c:HC.cash}]})}
+      ${hcols({labels:ys,vals:sh,fmt:shF,title:"Nombre d'actions (dilué, moyen)",nocagr:true,color:'var(--bar-2)'})}
+      ${hstack({labels:ys,title:'Rendu aux actionnaires',fmt:money,parts:[{n:'Dividendes',v:g('div'),c:HC.div},{n:'Rachats d\'actions',v:g('buyback'),c:HC.buyback}],line:{n:'Free cash-flow',v:g('fcf')}})}
+      ${Q.end&&Q.end.length>3?hcols({labels:qL,vals:Q.rev,fmt:money,title:"Chiffre d'affaires trimestriel",nocagr:true}):''}
+    </div>
+    <div class="gtitle">Tableau détaillé</div>
+    ${htable(ys,[["Chiffre d'affaires",g('rev'),money],['Croissance',g('rev').map((v,i)=>i&&!nul(v)&&g('rev')[i-1]>0?v/g('rev')[i-1]-1:null),v=>pct(v,1,true)],['Marge brute',A.gm,v=>pct(v,1)],
+      ['Résultat opérationnel',g('op'),money,1],['Marge opérationnelle',A.om,v=>pct(v,1)],['Bénéfice net',g('ni'),money,1],['Marge nette',A.nm,v=>pct(v,1)],['BPA dilué',g('eps'),epsF],
+      ['Flux de trésorerie opérationnel',g('ocf'),money,1],['Capex',g('capex'),money],['Free cash-flow',g('fcf'),money],['Dividendes versés',g('div'),money],['Rachats d\'actions',g('buyback'),money],
+      ['Total actif',g('assets'),money,1],['Fonds propres',g('eq'),money],['Dette financière',g('debt'),money],['Trésorerie',g('cash'),money],['Goodwill',g('gw'),money],
+      ['ROE',A.roe,v=>pct(v,1),1],['ROIC',A.roic,v=>pct(v,1)],["Nombre d'actions",sh,shF]])}
+    <div class="help">Exercices nommés d'après leur année de clôture. Montants en ${st.ccy==='EUR'?'euros':'dollars'}${H.cur!==(st.ccy==='EUR'?'EUR':'USD')?', convertis au cours de change du jour (l\'évolution reflète donc l\'activité, pas les variations de change)':''}. Une case vide signifie que la donnée n'est pas publiée sous une forme lisible pour cet exercice.</div>`;
+}
+function expTab(c){
+  const H=c.hist;if(!H||!H.A||!H.A.y) return hNo(c);
+  const A=hDerive(H),ys=A.y,g=k=>hv(A,k),rev=g('rev'),Q=H.Q||{};
+  const useSplit=A._sm.some(x=>!nul(x));
+  const opx=useSplit?[{n:'Marketing & ventes',v:A._sm,c:HC.sm},{n:'Frais généraux & administratifs',v:A._ga,c:HC.ga}]:[{n:'Frais commerciaux, généraux & administratifs',v:A._sga,c:HC.sga}];
+  const oth=rev.map((r,i)=>{if(nul(r)||nul(g('op')[i]))return null;const known=[g('cogs')[i],g('rd')[i],...opx.map(p=>p.v[i])].reduce((s,v)=>s+(v||0),0);const o=r-known-Math.max(g('op')[i],0);return o>r*.005?o:null;});
+  const hasCost=!g('cogs').every(nul)||!g('rd').every(nul)||!A._sga.every(nul)||useSplit;
+  const pr=(v)=>v.map((x,i)=>hsafe(x,rev[i]));
+  const rd=g('rd'),t=[],li=ys.length-1;
+  const tl=(k,l,sub)=>{const v=g(k)[li];if(!nul(v)) t.push(hTile(l,plain(money(v)),sub));};
+  if(!nul(rd[li])){const cg=cagr(rd,ys);t.push(hTile('R&D '+ys[li],plain(money(rd[li])),`${plain(pct(hsafe(rd[li],rev[li]),1))} du CA${cg?` · ${plain(pct(cg.g,1,true))} / an depuis ${cg.from}`:''}`));}
+  const sgaL=useSplit?A._sm.map((v,i)=>nul(v)?null:v+(A._ga[i]||0)):A._sga;
+  if(!nul(sgaL[li])) t.push(hTile('Frais commerciaux & généraux',plain(money(sgaL[li])),`${plain(pct(hsafe(sgaL[li],rev[li]),1))} du CA`));
+  if(!nul(g('capex')[li])) t.push(hTile('Investissements (capex) '+ys[li],plain(money(g('capex')[li])),`${plain(pct(hsafe(g('capex')[li],rev[li]),1))} du CA${!nul(g('da')[li])?` · ${(g('capex')[li]/g('da')[li]).toFixed(1).replace('.',',')}× les amortissements`:''}`));
+  if(!nul(g('sbc')[li])) t.push(hTile('Rémunération en actions',plain(money(g('sbc')[li])),`${plain(pct(hsafe(g('sbc')[li],rev[li]),1))} du CA`));
+  const inv=hsum(rd.map((v,i)=>(v||0)+(g('capex')[i]||0)+(g('acq')[i]||0)));
+  if(inv) t.push(hTile('Investi au total',plain(money(inv)),`R&D + capex + acquisitions, ${ys[0]}-${ys[li]}`));
+  const qx=Q.end||[],qL=qx.map(qLbl);
+  return `<div class="gtitle">Dépenses &amp; investissements <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>
+    <div class="ktiles">${t.join('')}</div>
+    <div class="charts2" style="margin-top:12px">
+      ${hasCost?hstack({opt:1,labels:ys,title:"Où va le chiffre d'affaires",fmt:money,pctOf:rev,parts:[{n:'Coût des ventes',v:g('cogs'),c:HC.cogs},{n:'R&D',v:rd,c:HC.rd},...opx,{n:'Autres charges',v:oth,c:HC.oth},{n:'Résultat opérationnel',v:g('op').map(v=>v>0?v:null),c:HC.op}],
+        help:"Chaque colonne décompose le chiffre d'affaires de l'exercice : coûts de production, dépenses d'exploitation et ce qui reste en résultat opérationnel. Survolez pour la part du CA."}):''}
+      ${hlines({opt:1,labels:ys,title:"Dépenses en % du chiffre d'affaires",fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'R&D',v:pr(rd),c:HC.rd},{n:useSplit?'Marketing & ventes':'Commerciaux & généraux',v:pr(useSplit?A._sm:A._sga),c:HC.sm},...(useSplit?[{n:'Généraux & admin.',v:pr(A._ga),c:HC.ga}]:[]),{n:'Capex',v:pr(g('capex')),c:HC.capex},{n:'Rém. en actions',v:pr(g('sbc')),c:HC.sbc}]})}
+      ${hcols({opt:1,labels:ys,vals:rd,fmt:money,title:'Recherche & développement',color:HC.rd})}
+      ${hstack({opt:1,labels:ys,title:"Investissements",fmt:money,parts:[{n:'R&D',v:rd,c:HC.rd},{n:'Capex',v:g('capex'),c:HC.capex},{n:'Acquisitions',v:g('acq'),c:HC.acq}],help:"R&D passée en charges, investissements corporels et rachats de sociétés (net de la trésorerie acquise)."})}
+      ${hstack({opt:1,labels:ys,title:'Utilisation de la trésorerie',fmt:money,parts:[{n:'Capex',v:g('capex'),c:HC.capex},{n:'Acquisitions',v:g('acq'),c:HC.acq},{n:'Dividendes',v:g('div'),c:HC.div},{n:'Rachats d\'actions',v:g('buyback'),c:HC.buyback}],line:{n:'Flux de trésorerie opérationnel',v:g('ocf')},help:"Ce que la société fait du cash généré par son activité (ligne pointillée)."})}
+      ${hlines({opt:1,labels:ys,title:'Capex et amortissements',fmt:v=>money(v),axis:moneyS,series:[{n:'Capex',v:g('capex'),c:HC.capex},{n:'Amortissements',v:g('da'),c:HC.cogs}],help:'Un capex durablement supérieur aux amortissements signale une phase d\'expansion.'})}
+      ${qx.length>3&&(Q.rd||Q.sga||Q.sm)?hstack({labels:qL,title:'Dépenses d\'exploitation par trimestre',fmt:money,parts:[{n:'R&D',v:Q.rd||[],c:HC.rd},...(Q.sm&&Q.ga?[{n:'Marketing & ventes',v:Q.sm,c:HC.sm},{n:'Généraux & admin.',v:Q.ga,c:HC.ga}]:[{n:'Commerciaux & généraux',v:Q.sga||Q.sm||[],c:HC.sga}])]}):''}
+    </div>
+    <div class="gtitle">Tableau des dépenses</div>
+    ${htable(ys,[["Chiffre d'affaires",rev,money],['Coût des ventes',g('cogs'),money,1],['R&D',rd,money],['  en % du CA',pr(rd),v=>pct(v,1)],
+      ...(useSplit?[['Marketing & ventes',A._sm,money],['Frais généraux & administratifs',A._ga,money]]:[['Frais commerciaux, généraux & admin.',A._sga,money]]),
+      ['Rémunération en actions',g('sbc'),money],['Amortissements',g('da'),money],['Charges d\'intérêts',g('int'),money],['Impôt sur les sociétés',g('tax'),money],
+      ['Capex',g('capex'),money,1],['  en % du CA',pr(g('capex')),v=>pct(v,1)],['Acquisitions',g('acq'),money],['Dividendes',g('div'),money],['Rachats d\'actions',g('buyback'),money]])}
+    <div class="help">Rubriques telles que publiées dans le compte de résultat et le tableau de flux de trésorerie. Toutes les sociétés ne détaillent pas les mêmes postes (par exemple, beaucoup ne publient pas leur R&D séparément). Montants en ${st.ccy==='EUR'?'euros':'dollars'}${H.cur!==(st.ccy==='EUR'?'EUR':'USD')?', convertis au cours de change du jour':''}.</div>`;
+}
+
 /* ============ fiche société : onglets ============ */
-const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['valo','Valorisation'],['growth','Croissance & rentabilité'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
+const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['hist','Historique 10 ans'],['exp','Dépenses'],['valo','Valorisation'],['growth','Croissance & rentabilité'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
 const DT={
   biz:c=>bizTab(c),
+  hist:c=>histTab(c),
+  exp:c=>expTab(c),
   gen:c=>`<div class="dgrid">${chartCard(c)}${techCard(c)}${perfCard(c)}<div class="card"><h4>Analystes</h4>${analystBox(c)}</div>${riskCard(c)}
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
   valo:c=>`<div class="gtitle">${gradeBadge(c.s_valuation,20)} Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· note ${n(c.s_valuation,0)}/100, comparée aux sociétés du même secteur</span></div>
@@ -1642,7 +1812,7 @@ const DT={
     const md=GRPMED[c.index+'|'+c.sk_group]||{};
     const tiles=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;const better=d&&!nul(v)&&!nul(m)&&v!==m?(d>0?v>m:v<m):null;
       return `<div class="kt"><div class="kl">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</div><div class="kv2">${skFmt(id,v)} ${skDelta(id,v,p,c)}</div>
-        <div class="ks"><span>${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span ${better===null?'':`style="color:${better?'var(--accent)':'var(--crit-ink)'}"`}>${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span></div></div>`}).join('');
+        <div class="ks"><span>${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span ${better===null?'':`style="color:${better?'var(--good-ink)':'var(--crit-ink)'}"`}>${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span></div></div>`}).join('');
     return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
       <div class="ktiles">${tiles}</div><div class="chartc" style="margin-top:12px">${qBars(c)}</div>
       <div class="help">${isAnn(c)?"<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels. Les KPI portent sur le dernier exercice complet ; ▲▼ = évolution par rapport à l'exercice précédent.":"KPI calculés sur les 4 derniers trimestres publiés (ou le trimestre comparé au même trimestre de l'an dernier), recalculés dès qu'un nouveau bilan est publié. ▲▼ = évolution par rapport au trimestre précédent."} « Pairs » : médiane des sociétés du même modèle dans l'indice (bleu = meilleur, rouge = moins bon).</div>`;},

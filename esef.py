@@ -387,10 +387,15 @@ def main(only=None):
     log(f"Ventilation du CA (rapports ESEF) : {len(comps)} sociétés…")
     res = {}
 
+    t0 = time.time()
+
     def one(c):
         l = lei.get(c["isin"])
         if not l:
             return c["id"], None
+        if time.time() - t0 > BUDGET * 60:  # temps écoulé : on garde le dernier résultat connu, sans réseau
+            path = os.path.join(CACHE, f"{l}.json")
+            return c["id"], (json.load(open(path)) if os.path.exists(path) else None)
         try:
             return c["id"], company(l)
         except Exception as e:
@@ -419,5 +424,12 @@ def main(only=None):
     log(f"  {len(res)} sociétés avec une ventilation · divisions {n('segments')} · zones {n('geo')} · produits {n('products')}")
 
 
+BUDGET = 10 ** 6  # minutes ; --budget N pour la collecte sur GitHub (reprise au passage suivant)
+
 if __name__ == "__main__":
-    main(set(sys.argv[1:]) or None)
+    args = sys.argv[1:]
+    if "--budget" in args:
+        i = args.index("--budget")
+        BUDGET = float(args[i + 1])
+        args = args[:i] + args[i + 2:]
+    main(set(args) or None)
