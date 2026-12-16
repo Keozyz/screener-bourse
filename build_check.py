@@ -15,7 +15,7 @@ import os
 import re
 
 # À incrémenter quand le JavaScript se met à dépendre d'un nouveau champ produit par la collecte.
-DATA_VERSION = 3  # 3 : phase 2 (flags d historique, rev_neg, tickers suffixés)
+DATA_VERSION = 4  # 4 : phase 3 (classement sur score_raw, logos intégrés)
 
 TOP_FIELDS = ("generated", "companies", "weights", "fx", "markets", "freshness", "quality", "score_perf", "previous")
 COMPANY_FIELDS = ("id", "ticker", "index", "score", "score_raw", "rank", "signal", "cyclical", "cyc_peak",

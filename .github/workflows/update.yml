@@ -81,6 +81,10 @@ jobs:
         if: steps.plan.outputs.mode != 'news'
         run: python -W ignore kpi_ops.py --budget 20 || echo "::warning::indicateurs d'activité indisponibles"
 
+      - name: Logos des sociétés (servis avec les fiches)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore logos.py --budget 5 || echo "::warning::logos indisponibles"
+
       - name: Collecte complète
         if: steps.plan.outputs.mode == 'full'
         run: python -W ignore update_data.py

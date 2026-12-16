@@ -96,10 +96,11 @@ def score(df):
         no_ret = m_idx & (pd.to_numeric(df["div_yield"], errors="coerce").fillna(0) <= 0) & \
             (pd.to_numeric(df["buyback_yield"], errors="coerce").fillna(0) <= 0)
         df.loc[no_ret, "s_dividend"] = 0
-        tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items())
-        df.loc[m_idx, "score_raw"] = tot.round(3)
+        # U3 : règle unique (identique à reweight() dans la page) — tout se classe sur score_raw, le total
+        # arrondi au millième : les écarts d'arrondi flottant entre Python et JavaScript ne changent aucun rang.
+        tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items()).round(3)
+        df.loc[m_idx, "score_raw"] = tot
         df.loc[m_idx, "score"] = (tot.rank(pct=True) * 100).round(0)
-        # rang sur le total brut : pas d'ex aequo artificiels dus à l'arrondi de la note
         df.loc[m_idx, "rank"] = tot.rank(ascending=False, method="min")
         df.loc[m_idx, "n_index"] = int(m_idx.sum())
         df.loc[m_idx, "sector_rank"] = tot.groupby(df.loc[m_idx, "sector"]).rank(ascending=False, method="min")

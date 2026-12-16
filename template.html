@@ -186,6 +186,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .mini .lbl{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin-bottom:4px}
 .help{font-size:11.5px;color:var(--text-3);margin-top:8px}
+.num,.dprice .px,.lv,.chgpill{white-space:nowrap}
 .dnote{margin:8px 0 12px;padding:9px 12px;border-radius:10px;background:var(--warn-bg,rgba(234,179,8,.12));border:1px solid rgba(234,179,8,.35);font-size:12.5px;line-height:1.5;color:var(--text)}.dnote div+div{margin-top:4px}
 .ctool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .sbtn{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:2px}
@@ -545,7 +546,9 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
         <button class="sdl" data-csv="list">⇩ <span>La liste affichée<small id="csvListN"></small></span></button>
         <button class="sdl" data-csv="watch">⇩ <span>Ma liste<small id="csvWatchN"></small></span></button>
         <button class="sdl" data-csv="SP500">⇩ <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
-        <button class="sdl" data-csv="STOXX600">⇩ <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button></div>
+        <button class="sdl" data-csv="STOXX600">⇩ <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
+        <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
+        <div class="sh">Excel français : séparateur « ; », décimales à virgule. International : séparateur « , », décimales à point. Pourcentages exprimés en %, montants en millions de la devise choisie.</div></div>
     </div></div>
 </div></div>
 <div class="wrap">
@@ -611,7 +614,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 
 <script>
 const DATA = /*__DATA__*/null;
-const DATA_VERSION = /*__DATA_VERSION__*/3; // doit égaler build_check.DATA_VERSION (contrôle bloquant du build)
+const DATA_VERSION = /*__DATA_VERSION__*/4; // doit égaler build_check.DATA_VERSION (contrôle bloquant du build)
 /*STORE>*/
 // Stockage local sûr : navigation privée, cookies bloqués ou quota plein ne doivent jamais casser la page (repli en mémoire).
 const store=(()=>{const mem=Object.create(null);let ok=false;
@@ -649,11 +652,11 @@ function reweight(list, w){
   const W = WKEYS.filter(k=>w[k]>0).map(k=>[k,w[k]/sum]), by = {}, out = new Map();
   list.forEach(c=>(by[c.index]=by[c.index]||[]).push(c));
   for(const g of Object.values(by)){
-    const n = g.length, t = g.map(c=>W.reduce((s,[k,x])=>{const v=c['s_'+k];return s+((v==null||Number.isNaN(v))?50:v)*x;},0));
+    const n = g.length, t = g.map(c=>roundEven(W.reduce((s,[k,x])=>{const v=c['s_'+k];return s+((v==null||Number.isNaN(v))?50:v)*x;},0)*1000)/1000); // U3 : classement sur score_raw (au millième), comme scoring.py
     const ord = t.map((v,i)=>i).sort((a,b)=>t[a]-t[b]), pr = new Array(n);
     for(let i=0;i<n;){let j=i;while(j+1<n&&t[ord[j+1]]===t[ord[i]])j++;for(let k=i;k<=j;k++)pr[ord[k]]=(i+j)/2+1;i=j+1;}
     g.forEach((c,i)=>{let rk=1,srk=1;for(let j=0;j<n;j++){if(t[j]>t[i]){rk++;if(g[j].sector===c.sector)srk++;}}
-      out.set(c.id,{score_raw:roundEven(t[i]*1000)/1000,score:roundEven(pr[i]/n*100),rank:rk,sector_rank:srk});});
+      out.set(c.id,{score_raw:t[i],score:roundEven(pr[i]/n*100),rank:rk,sector_rank:srk});});
   }
   return out;
 }
@@ -685,6 +688,16 @@ const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : 
 const nul = v => v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v)); // NaN et ±Infinity = n.d.
 const D = '<span class="mut" title="non disponible">n.d.</span>';
 const plur = (n,w) => Math.abs(n)<2?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans
+/*SEARCH>*/
+// U1 : recherche tolérante — espaces ignorés, accents et casse indifférents, ’ ‘ ` ´ = ', « l'oreal » = « loreal »
+const fold = x => String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019\u201b\u0060\u00b4\u02bc]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
+const noApos = x => x.replace(/'/g,'');
+function searchKey(c){ if(!c._sk){const t=[c.ticker,c.id,c.name,c.industry].map(fold);c._sk={tk:fold(c.ticker),id:fold(c.id),nm:fold(c.name),all:t.join(' | '),bare:noApos(t.join(' | '))};} return c._sk; }
+function matchQ(c,q){ if(!q) return true; const k=searchKey(c); return k.all.includes(q)||k.bare.includes(noApos(q)); }
+function rankQ(c,q){ // 0 ticker exact … 3 contient, 9 absent
+  const k=searchKey(c),b=noApos(q);
+  return k.tk===q||k.id===q?0:k.tk.startsWith(q)?1:(k.nm.startsWith(q)||noApos(k.nm).startsWith(b)||noApos(k.nm).split(' ').some(w=>w.startsWith(b)))?2:matchQ(c,q)?3:9; }
+/*<SEARCH*/
 /*GROWTH>*/
 // Croissance annuelle moyenne sur les années réelles : jamais à travers un exercice manquant (D2) ni avant une rupture (D3)
 const yearNum = l => {const m=String(l).match(/^(?:'|FY)?(\d{4})$/);return m?+m[1]:null;};
@@ -701,13 +714,22 @@ function histStart(ys,fl){ // premier exercice comparable au dernier
   ((fl&&fl.gaps)||[]).forEach(([a,b])=>{const i=ys.indexOf(b);if(i>s)s=i;}); return s;
 }
 /*<GROWTH*/
-const pct = (v,d=1,s=false) => nul(v)?D:`${s&&v>0?'+':''}${(v*100).toFixed(d)} %`;
-const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${(v*100).toFixed(d)} %</span>`;
-const xx = (v,d=1) => nul(v)?D:`${v.toFixed(d)}×`;
-const n = (v,d=1) => nul(v)?D:Number(v).toFixed(d);
+/*FMT>*/
+// U5 : nombres au format français (virgule décimale, espace insécable fine pour les milliers), jamais « -0 »
+const NBSP='\u202f';
+const fr = (v,d=1) => { const r=Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}); return /^-0([,]0+)?$/.test(r)?r.slice(1):r; };
+const pct = (v,d=1,s=false) => nul(v)?D:`${s&&v>0&&fr(v*100,d)!=='0'&&!/^0,0+$/.test(fr(v*100,d))?'+':''}${fr(v*100,d)}${NBSP}%`;
+const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${pct(v,d,true)}</span>`;
+const xx = (v,d=1) => nul(v)?D:`${fr(v,d)}×`;
+const n = (v,d=1) => nul(v)?D:fr(v,d);
 const fxv = () => st.ccy==='EUR' ? 1/((DATA.fx||{}).EUR||1.08) : 1;
-const money = v => { if(nul(v)) return D; v=v*fxv(); const a=Math.abs(v), s=v<0?'-':'', u=st.ccy==='EUR'?'€':'$';
-  return a>=1e12?`${s}${(a/1e12).toFixed(2)} T${u}`:a>=1e9?`${s}${(a/1e9).toFixed(1)} Md${u}`:a>=1e6?`${s}${(a/1e6).toFixed(0)} M${u}`:`${s}${a.toFixed(0)} ${u}`; };
+const money = v => { if(nul(v)) return D; v=v*fxv(); const a=Math.abs(v), u=st.ccy==='EUR'?'€':'$';
+  const t=a>=1e12?`${fr(a/1e12,2)}${NBSP}T${u}`:a>=1e9?`${fr(a/1e9,1)}${NBSP}Md${u}`:a>=1e6?`${fr(a/1e6,0)}${NBSP}M${u}`:`${fr(a,0)}${NBSP}${u}`;
+  return (v<0&&!/^0([,]0+)?\u202f/.test(t)?'-':'')+t; };
+// date de génération lisible : « 16 décembre 2026 à 20 h 20 »
+const dateFR = s => { const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(!m) return String(s||'');
+  const d=new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); return m[4]?`${d} à ${+m[4]} h ${m[5]}`:d; };
+/*<FMT*/
 const plain = s => String(s).replace(/<[^>]+>/g,'');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gradeOf = s => nul(s)?null: s>=75?'A':s>=60?'B':s>=45?'C':s>=30?'D':'E';
@@ -729,7 +751,7 @@ const aiCls = {Gagnant:"aiG",Résilient:"aiR",Menacé:"aiM",Débattu:"aiD",Modé
 const aiTag = c => c.ai?`<span class="tag ${aiCls[c.ai.e]}">IA : ${c.ai.e}</span>`:'';
 const structTag = c => c.mstruct?`<span class="tag">${c.mstruct.t}</span>`:'';
 const pillarBars = c => `<span class="bars">${FPILL.map(p=>{const v=c['s_'+p]??0;return `<i class="${v<50?'lo':''}" style="height:${Math.max(3,v/100*20)}px"></i>`}).join('')}</span>`;
-const rsiGauge = r => nul(r)?D:`<span><span class="rsi"><i style="left:calc(${r}% - 1.5px)"></i></span> ${r.toFixed(0)}</span>`;
+const rsiGauge = r => nul(r)?D:`<span><span class="rsi"><i style="left:calc(${r}% - 1.5px)"></i></span> ${fr(r,0)}</span>`;
 function spark(arr,w=86,h=22){
   if(!arr||arr.length<2) return D;
   const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
@@ -741,7 +763,7 @@ const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d
 /* ============ glossaire ============ */
 const lvl = (v,t,labels) => { for(let i=0;i<t.length;i++) if(v<t[i]) return labels[i]; return labels[labels.length-1]; };
 const G = {
-  score:{n:"Note fondamentale",d:"Synthèse des 5 piliers fondamentaux (valorisation, croissance, rentabilité, bilan, rendement), exprimée en percentile au sein de l'indice de la société. Le timing technique n'entre pas dans cette note : il est affiché à part.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${v.toFixed(0)} % des sociétés de son indice.`},
+  score:{n:"Note fondamentale",d:"Synthèse des 5 piliers fondamentaux (valorisation, croissance, rentabilité, bilan, rendement), exprimée en percentile au sein de l'indice de la société. Le timing technique n'entre pas dans cette note : il est affiché à part.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${fr(v,0)} % des sociétés de son indice.`},
   pe:{n:"PER (Price / Earnings)",d:"Nombre d'années de bénéfices actuels payées par le marché.",f:"Capitalisation / bénéfice net sur 12 mois",r:"Plus bas = moins cher. À comparer au secteur et à la croissance. Non significatif si bénéfice négatif.",dir:-1,i:v=>lvl(v,[10,16,25,40],["Très faible : marché sceptique (ou vraie décote)","Modéré","Dans la moyenne historique du marché (~16-25)","Élevé : forte croissance attendue","Très élevé : la croissance doit être exceptionnelle"])},
   fpe:{n:"PER prévisionnel",d:"PER calculé sur le bénéfice attendu par les analystes pour les 12 prochains mois.",f:"PER × BPA 12 m / BPA attendu",r:"Inférieur au PER actuel = bénéfices attendus en hausse.",dir:-1,i:v=>lvl(v,[12,18,28],["Faible","Raisonnable","Élevé","Très élevé"])},
   peg:{n:"PEG",d:"PER rapporté à la croissance attendue du bénéfice par action.",f:"PER / (croissance du BPA attendue × 100)",r:"< 1 : croissance pas chère ; 1-2 : correct ; > 2 : on paie cher la croissance.",dir:-1,i:v=>lvl(v,[1,2,3],["La croissance n'est pas payée cher","Croissance payée correctement","Croissance payée cher","Croissance payée très cher"])},
@@ -811,7 +833,7 @@ const G = {
   bb_squeeze:{n:"Compression de Bollinger",d:"Largeur actuelle des bandes comparée à leur moyenne sur 6 mois.",f:"Largeur des bandes / moyenne 126 j",r:"< 0,7 : volatilité anormalement basse (« squeeze ») qui précède souvent un mouvement violent.",i:v=>v<.7?"Compression : un mouvement fort se prépare souvent":v>1.4?"Bandes très écartées : volatilité élevée":"Largeur normale"},
   breakout55:{n:"Cassure de Donchian 55 j",d:"Le cours dépasse-t-il le plus haut (ou le plus bas) des 55 dernières séances ? Base des stratégies de suivi de tendance (« Turtle traders »).",f:"Cours > plus haut 55 j ou < plus bas 55 j",r:"Cassure haussière = début possible d'une nouvelle tendance."},
   dist_res3m:{n:"Distance à la résistance (3 mois)",d:"Écart au plus haut des 3 derniers mois, zone où les vendeurs sont souvent apparus.",f:"Cours / plus haut 63 j − 1",r:"Proche de 0 : le titre teste sa résistance.",i:v=>v>-0.02?"Teste sa résistance de 3 mois":`${Math.abs(v*100).toFixed(0)} % sous la résistance`},
-  dist_sup3m:{n:"Distance au support (3 mois)",d:"Écart au plus bas des 3 derniers mois, zone où les acheteurs sont souvent apparus.",f:"Cours / plus bas 63 j − 1",r:"Proche de 0 : le titre teste son support.",i:v=>v<0.02?"Teste son support de 3 mois":`${(v*100).toFixed(0)} % au-dessus du support`},
+  dist_sup3m:{n:"Distance au support (3 mois)",d:"Écart au plus bas des 3 derniers mois, zone où les acheteurs sont souvent apparus.",f:"Cours / plus bas 63 j − 1",r:"Proche de 0 : le titre teste son support.",i:v=>v<0.02?"Teste son support de 3 mois":`${fr(v*100,0)} % au-dessus du support`},
   obv_trend:{n:"OBV (On-Balance Volume)",d:"Volume cumulé ajouté les jours de hausse et retranché les jours de baisse ; tendance sur 1 mois.",f:"Pente de l'OBV sur 20 j / volume moyen",r:"OBV en hausse = accumulation par les acheteurs ; une divergence OBV/prix précède souvent le prix.",i:v=>v>.15?"Forte accumulation (volumes acheteurs)":v>0?"Légère accumulation":v>-.15?"Légère distribution":"Forte distribution (volumes vendeurs)"},
   vol_ratio:{n:"Volume relatif",d:"Volume moyen de la dernière semaine comparé à la moyenne 50 jours.",f:"Volume 5 j / volume 50 j",r:"> 1,5 : intérêt inhabituel (nouvelle, résultats) ; < 0,7 : désintérêt.",i:v=>v>1.5?"Volume inhabituellement élevé":v<.7?"Volume faible":"Volume normal"},
   atr_pct:{n:"ATR (amplitude journalière)",d:"Amplitude moyenne d'une séance en % du cours (Average True Range 14 j).",f:"ATR 14 / cours",r:"Sert à dimensionner un stop : un stop à 2-3 ATR évite d'être sorti par le bruit."},
@@ -849,11 +871,11 @@ const COL = {
   revenue:{t:"CA",v:c=>c.revenue,h:c=>money(c.revenue)},
 };
 // écart à la moyenne historique : texte neutre (une décote n'est pas une recommandation)
-const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${(v*100).toFixed(0)} %</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
+const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${fr(v*100,0)} %</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
 function valHistCard(c){
   const ys=(c.val_hist||[]).filter(y=>!nul(y.pe)||!nul(y.ev_ebitda));
   const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:y[k].toFixed(1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:avg.toFixed(1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:now.toFixed(1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
-  const fx=v=>v.toFixed(1).replace('.',',')+'×';
+  const fx=v=>fr(v,1)+'×';
   const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 6px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${Math.abs(vs*100).toFixed(0)} %</b> par rapport à son historique.</div>`;
   const syn=sum('PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)+sum('VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg);
   const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:10.5px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
@@ -867,10 +889,10 @@ const MET = {
   fcf_yield:["Rdt FCF",pctC],upside:["Potentiel",pctC],rev_growth:["Croiss. CA",pctC],eps_growth:["Croiss. BPA",pctC],eps_fwd_growth:["BPA att.",pctC],
   rev_cagr3:["CAGR CA 3a",pctC],ni_cagr3:["CAGR RN 3a",pctC],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctC],net_margin:["Mg nette",pctC],
   fcf_margin:["Mg FCF",pctC],roic:["ROIC",pctC],roe:["ROE",pctC],roa:["ROA",pctC],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctC],
-  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${(v*100).toFixed(1)} pt</span>`],
+  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
   debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
-  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${v.toFixed(1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${(v*100).toFixed(1)} %</span>`],
+  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${fr(v,1)}</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
   beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
   rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
   pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
@@ -883,7 +905,7 @@ COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nu
 PILL.forEach(p=>COL['s_'+p]={t:PSHORT[p],cls:"c",tip:`Note ${PNAME[p]} (percentile 0-100)`,v:c=>c['s_'+p],h:c=>`<span class="sc">${gradeBadge(c['s_'+p],20)}<b>${n(c['s_'+p],0)}</b></span>`});
 
 const VIEWS = {
-  essential:["Essentielle",["ticker","sector","last_px","chg_1d","score","pillars","signal","trend","spark","moat","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
+  essential:["Essentielle",["ticker","sector","last_px","chg_1d","score","moat","pillars","signal","trend","spark","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
   themes:["Thèmes & MOAT",["ticker","sector","score","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
   valuation:["Valorisation",["ticker","sector","score","s_valuation","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","upside"]],
   quality:["Qualité & rentabilité",["ticker","sector","score","s_profitability","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
@@ -900,7 +922,7 @@ const SKSHORT={roe_t:"ROE 12m",roa_t:"ROA 12m",eff:"Coef. exploit.",nii_g:"Marge
   defrev_g:"Rev. diff. a/a",sga:"SG&A/CA",runway:"Autonomie",inv_turn:"Rot. stocks",dio:"Jours stock",dso:"Délai clients",ccc:"Cycle cash",asset_turn:"Rot. actif",capex_s:"Capex/CA",
   capex_da:"Capex/amort.",nd_ebitda:"DN/EBITDA",reinv:"Réinvest.",payout_fcf:"Retour/FCF",int_cov:"Couv. int.",div_ocf:"Div./CFO",ffo_m:"Mg FFO",p_ffo:"P/FFO",div_ffo:"Div./FFO",ltv:"LTV"};
 const skFmt=(id,v)=>{const f=(SKD[id]||{}).fmt;if(nul(v))return D;
-  if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${(v*100).toFixed(1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${v.toFixed(0)} j`;if(f==='y')return v>=10?'> 10 ans':`${v.toFixed(1)} ${plur(v,'an')}`;return n(v,2);};
+  if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${fr(v*100,1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${fr(v,0)} j`;if(f==='y')return v>=10?'> 10 ans':`${fr(v,1)} ${plur(v,'an')}`;return n(v,2);};
 const isAnn=c=>c&&c.sk_freq==='A';
 const prevLbl=c=>isAnn(c)?'Exercice précédent':'Trimestre précédent';
 const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
@@ -946,9 +968,9 @@ const PRESETS = [
 
 /* ============ filtres & tableau ============ */
 function filtered(){
-  const q=st.q.toLowerCase(), pr=PRESETS.find(p=>p.k===st.preset), th=TBYID[st.theme];
+  const q=fold(st.q), pr=PRESETS.find(p=>p.k===st.preset), th=TBYID[st.theme];
   return U().filter(c=>{
-    if(q && !(c.ticker.toLowerCase().includes(q)||c.id.toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)||(c.industry||'').toLowerCase().includes(q))) return false;
+    if(q && !matchQ(c,q)) return false;
     if(th && !(c.id in th.members)) return false;
     if(st.sector && c.sector!==st.sector) return false;
     if(st.country && c.country!==st.country) return false;
@@ -1054,7 +1076,7 @@ function renderSectors(){
     const md=k=>median(a.map(c=>c[k]));
     const top=[...a].sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,4);
     return `<div class="sec" data-sec="${esc(s)}"><h3>${gradeBadge(avg,22)} ${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+(c.mcap||0),0)))}</span></h3>
-      ${FPILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${v.toFixed(0)}</b></div>`}).join('')}
+      ${FPILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${fr(v,0)}</b></div>`}).join('')}
       <div class="stack">${order.filter(o=>sig[o]).map(o=>`<i style="flex:${sig[o]};background:${colr[o]}" title="Tendance technique ${o.toLowerCase()} : ${sig[o]}"></i>`).join('')}</div>
       <div class="mut" style="font-size:11.5px">${order.filter(o=>sig[o]).map(o=>`${sigIco[o]} ${o} ${sig[o]}`).join(' · ')}</div>
       <div class="mut" style="margin-top:8px;font-size:12px">PER méd. <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
@@ -1253,7 +1275,7 @@ function companyNews(c){
   [...(NEWS_BY[c.id]||[]),...(c.news||[])].forEach(it=>{const k=(it.t||'').toLowerCase().replace(/\W+/g,'').slice(0,70);if(!it.t||seen.has(k))return;seen.add(k);out.push(it)});
   return out.sort((a,b)=>(b.ts||0)-(a.ts||0));
 }
-const chgPill=v=>nul(v)?D:`<span class="chgpill ${v>=0?'up':'dn'}">${v>0?'+':''}${(v*100).toFixed(2)} %</span>`;
+const chgPill=v=>nul(v)?D:`<span class="chgpill ${v>=0?'up':'dn'}">${pct(v,2,true)}</span>`;
 const lvlFmt=v=>nul(v)?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 /* ============ carte (générique) ============ */
@@ -1315,7 +1337,7 @@ function sectorsDayHTML(){
   const by={};ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
-  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${(v*100).toFixed(2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
+  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
 }
 function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
@@ -1338,7 +1360,7 @@ function renderHome(){
   const mac=NEWS.filter(it=>it.c==='macro').slice(0,8), mar=NEWS.filter(it=>it.c==='marches').slice(0,8);
   const upd=(DATA.news||{}).updated;
   $('#tab-home').innerHTML=`
-  <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc((DATA.generated||'').slice(0,16).replace(' ',' à '))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
+  <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc(dateFR(DATA.generated))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
   <div class="icards">${idxCard('SP500')}${idxCard('STOXX600')}</div>
   <div class="hgrid">
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
@@ -1453,9 +1475,9 @@ function toggleSide(force){
 
 /* ============ recherche globale ============ */
 function gsearch(){
-  const q=$('#gq').value.trim().toLowerCase(),box=$('#gres');
+  const q=fold($('#gq').value),box=$('#gres');
   if(!q){box.style.display='none';return;}
-  const L=ALL.map(c=>{const t=c.ticker.toLowerCase(),nm=(c.name||'').toLowerCase();const s=t===q?0:t.startsWith(q)?1:nm.startsWith(q)?2:(t.includes(q)||nm.includes(q)||c.id.toLowerCase().includes(q))?3:9;return [s,c]})
+  const L=ALL.map(c=>[rankQ(c,q),c])
     .filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mcap||0)-(a[1].mcap||0)).slice(0,8);
   box.innerHTML=L.map(([_,c],i)=>`<a data-open="${esc(c.id)}" class="${i===0?'on':''}">${gradeBadge(c.score,20)}<b>${esc(c.ticker)}</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><small>${c.index==='SP500'?'S&P 500':'STOXX 600'}</small></a>`).join('')||'<div class="mut" style="padding:10px 12px">Aucune action trouvée.</div>';
   box.style.display='block';
@@ -1575,13 +1597,13 @@ function stackChart(f,lbl){
   let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
   P.forEach((d,i)=>{const X=i*(W/N)+(W/N-bw)/2;let yy=H-bot;
     f.data[d].forEach((v,j)=>{if(!(v>0))return;const h=y(v);yy-=h;
-      g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"><title>${esc(f.names[j])} · ${lbl(d)} : ${plain(money(v))} (${(v/tot[i]*100).toFixed(0)} %)</title></rect>`;});
+      g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"><title>${esc(f.names[j])} · ${lbl(d)} : ${plain(money(v))} (${fr(v/tot[i]*100,0)} %)</title></rect>`;});
     g+=`<text x="${X+bw/2}" y="${yy-7}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(money(tot[i]))}</text><text x="${X+bw/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(lbl(d))}</text>`;});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
 function shareBar(f,d){
   const row=f.data[d],t=row.reduce((s,v)=>s+(v>0?v:0),0);
-  return `<div class="sharebar">${row.map((v,j)=>v>0?`<i style="flex:${v};background:${bizColor(j,f)}" title="${esc(f.names[j])} : ${(v/t*100).toFixed(1)} %"></i>`:'').join('')}</div>`;
+  return `<div class="sharebar">${row.map((v,j)=>v>0?`<i style="flex:${v};background:${bizColor(j,f)}" title="${esc(f.names[j])} : ${fr(v/t*100,1)} %"></i>`:'').join('')}</div>`;
 }
 function qYoY(Q,key,member){
   const ax=Q&&Q[key]; if(!ax) return null;
@@ -1598,7 +1620,7 @@ function bizCard(c,key,title,help){
   const rows=f.names.map((nm,j)=>{const v=row[j];if(!(v>0))return '';const pv=dp?f.data[dp][j]:null,gr=v>0&&pv>0?v/pv-1:null,qy=f.keys[j]==='_other'?null:qYoY(Q,key,f.keys[j]);
     const om=opRow&&!nul(opRow[j])?opRow[j]/v:null;
     return `<tr><td class="l"><span class="sw" style="background:${bizColor(j,f)}"></span>${esc(nm)}</td><td class="num">${money(v)}</td>
-      <td><div class="shr"><i style="width:${(v/t*100).toFixed(1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${(v/t*100).toFixed(1)} %</span></td>
+      <td><div class="shr"><i style="width:${fr(v/t*100,1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${fr(v/t*100,1)} %</span></td>
       <td class="num">${isA&&dp?pctC(gr):D}</td>${hasQ?`<td class="num">${pctC(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
   return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
     <div class="bizg"><div>${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${esc(nm)}</span>`).join('')}</div></div>
@@ -1610,16 +1632,16 @@ function bizKpis(c){
   const main=A.products||A.segments||Q.products||Q.segments;
   const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
   if(main){const P=Object.keys(main.data).sort(),dl=P[P.length-1],row=main.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
-    tiles.push(tile('Activité n° 1',esc(main.names[0][1]),`${(row[0]/t*100).toFixed(0)} % du chiffre d'affaires`));
+    tiles.push(tile('Activité n° 1',esc(main.names[0][1]),`${fr(row[0]/t*100,0)} % du chiffre d'affaires`));
     const top3=row.slice(0,3).reduce((s,v)=>s+(v||0),0)/t;
-    tiles.push(tile('Concentration',`${(top3*100).toFixed(0)} %`,`part des 3 premières activités sur ${main.names.length}`));
+    tiles.push(tile('Concentration',`${fr(top3*100,0)} %`,`part des 3 premières activités sur ${main.names.length}`));
     if(P.length>1){const dp=P[P.length-2];let best=null;row.forEach((v,j)=>{const pv=main.data[dp][j];if(v>0&&pv>0){const dv=v-pv;if(!best||dv>best.dv)best={j,dv,g:v/pv-1};}});
       if(best&&best.dv>0)tiles.push(tile('Moteur de croissance',esc(main.names[best.j][1]),`+${plain(money(best.dv))} sur un an (${plain(pct(best.g,0,true))})`));}
   }
   const geo=A.geo||Q.geo;
   if(geo){const P=Object.keys(geo.data).sort(),row=geo.data[P[P.length-1]],t=row.reduce((s,v)=>s+(v>0?v:0),0),j=geo.names.findIndex(x=>/^(US|UnitedStatesMember)$/.test(x[0])||x[1]==='États-Unis');
-    if(j>=0)tiles.push(tile('Hors États-Unis',`${((1-row[j]/t)*100).toFixed(0)} %`,'part du chiffre d\'affaires réalisée à l\'étranger'));
-    const k=geo.names.findIndex(x=>/^Chine/.test(x[1]));if(k>=0)tiles.push(tile('Exposition à la Chine',`${(row[k]/t*100).toFixed(0)} %`,esc(geo.names[k][1])));}
+    if(j>=0)tiles.push(tile('Hors États-Unis',`${fr((1-row[j]/t)*100,0)} %`,'part du chiffre d\'affaires réalisée à l\'étranger'));
+    const k=geo.names.findIndex(x=>/^Chine/.test(x[1]));if(k>=0)tiles.push(tile('Exposition à la Chine',`${fr(row[k]/t*100,0)} %`,esc(geo.names[k][1])));}
   const sg=A.segments;
   if(sg&&sg.op){const d=Object.keys(sg.op).sort().pop(),r=sg.data[d],o=sg.op[d];let b=null;r.forEach((v,j)=>{if(v>0&&!nul(o[j])){const m=o[j]/v;if(!b||m>b.m)b={j,m};}});
     if(b)tiles.push(tile('Division la plus rentable',esc(sg.names[b.j][1]),`marge opérationnelle ${plain(pct(b.m,1))}`));}
@@ -1661,9 +1683,9 @@ function bizTab(c){
 /* ============ historique long (10 ans) & dépenses ============ */
 const HC={cogs:'#9aa3b5',rd:'#3d63f5',sm:'#d9477e',ga:'#a8743f',sga:'#d9477e',oth:'#c9ced8',op:'#16a394',capex:'#4fb0e8',acq:'#8b62d9',div:'#f0a030',buyback:'#16a394',
   gm:'#8b62d9',om:'#3d63f5',nm:'#f0a030',fm:'#16a394',roe:'#3d63f5',roic:'#f0a030',eq:'#3d63f5',debt:'#d9477e',cash:'#16a394',sbc:'#8b62d9'};
-const epsF=v=>nul(v)?D:`${(v*fxv()).toFixed(2)} ${st.ccy==='EUR'?'€':'$'}`, shF=v=>nul(v)?D:v>=1e9?(v/1e9).toFixed(2)+' Md':(v/1e6).toFixed(0)+' M';
+const epsF=v=>nul(v)?D:`${fr(v*fxv(),2)} ${st.ccy==='EUR'?'€':'$'}`, shF=v=>nul(v)?D:v>=1e9?(v/1e9).toFixed(2)+' Md':(v/1e6).toFixed(0)+' M';
 const hv=(X,k)=>X[k]||X.y.map(()=>null);
-const moneyS=v=>{if(nul(v))return D;v*=fxv();const a=Math.abs(v),u=st.ccy==='EUR'?'€':'$';return a>=1e12?(v/1e12).toFixed(1)+' T'+u:a>=1e9?Math.round(v/1e9)+' Md'+u:a>=1e6?Math.round(v/1e6)+' M'+u:Math.round(v)+' '+u;};
+const moneyS=v=>{if(nul(v))return D;v*=fxv();const a=Math.abs(v),u=st.ccy==='EUR'?'€':'$',z=x=>x===0?0:x;return a>=1e12?fr(v/1e12,1)+NBSP+'T'+u:a>=1e9?fr(z(Math.round(v/1e9)),0)+NBSP+'Md'+u:a>=1e6?fr(z(Math.round(v/1e6)),0)+NBSP+'M'+u:fr(z(Math.round(v)),0)+NBSP+u;};
 const hsafe=(a,b)=>!nul(a)&&!nul(b)&&b!==0?a/b:null;
 function hDerive(H){
   const A=JSON.parse(JSON.stringify(H.A)),n=A.y.length,g=k=>hv(A,k);
@@ -1717,7 +1739,7 @@ function hstack(o){
   const tot=o.labels.map((_,i)=>P.reduce((s,p)=>s+(p.v[i]>0?p.v[i]:0),0)),lv=o.line?o.line.v:[],mx=Math.max(...tot,...lv.filter(x=>!nul(x)),0)||1,y=v=>(H-top-bot)*v/mx;
   let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
   o.labels.forEach((lb,i)=>{const X=i*sl+(sl-bw)/2;let yy=H-bot;
-    P.forEach(p=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"><title>${esc(p.n)} · ${esc(String(lb))} : ${plain(o.fmt(v))}${o.pctOf&&o.pctOf[i]>0?` (${(v/o.pctOf[i]*100).toFixed(1)} % du CA)`:''}</title></rect>`;});
+    P.forEach(p=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"><title>${esc(p.n)} · ${esc(String(lb))} : ${plain(o.fmt(v))}${o.pctOf&&o.pctOf[i]>0?` (${fr(v/o.pctOf[i]*100,1)} % du CA)`:''}</title></rect>`;});
     g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;
     if((i===N-1||i===0)&&tot[i]>0) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${yy-6}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(tot[i]))}</text>`;});
   if(o.line){let d='',pen=false;lv.forEach((v,i)=>{if(nul(v)){pen=false;return;}const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));d+=`${pen?'L':'M'}${X},${Y}`;pen=true;});
@@ -1870,12 +1892,15 @@ const DT={
     </div></div></div>`;},
   news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · ${esc(c.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div><div class="help">Sources : Yahoo Finance (actualités liées au titre) et flux d'actualités du site où la société est citée.</div>`;},
 };
-/* logos : Financial Modeling Prep (par symbole), sinon icône du site de la société, sinon initiales */
-const domainOf=c=>{try{return new URL(c.website).hostname.replace(/^www\./,'')}catch(e){return ''}};
+/* logos : téléchargés pendant la collecte (logos.py) et intégrés à la fiche ; sinon tuile aux initiales.
+   Aucune requête vers un site tiers (U4). Seules des images data: en PNG/JPEG/GIF/WebP/ICO sont acceptées. */
+const LOGO_OK=/^data:image\/(png|jpeg|gif|webp|x-icon);base64,[A-Za-z0-9+\/=]+$/;
 function logoHTML(c,sz){
-  return `<span class="logo" style="width:${sz}px;height:${sz}px" title="${esc(c.name)}"><i>${esc((c.ticker||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,3))}</i><img alt="" referrerpolicy="no-referrer" src="https://financialmodelingprep.com/image-stock/${encodeURIComponent(c.id)}.png" data-d="${esc(domainOf(c))}" onerror="logoFail(this)"></span>`;
+  const ini=(c.ticker||'?').replace(/\.[A-Z]+$/,'').replace(/[^A-Za-z0-9]/g,'').slice(0,sz<34?2:3)||'?';
+  const fs=Math.max(8,Math.min(17,Math.round(sz*(ini.length>2?.27:.34))));
+  const img=typeof c.logo==='string'&&LOGO_OK.test(c.logo)?`<img alt="" src="${c.logo}">`:'';
+  return `<span class="logo" style="width:${sz}px;height:${sz}px" title="${esc(c.name)}"><i style="font-size:${fs}px">${esc(ini)}</i>${img}</span>`;
 }
-window.logoFail=img=>{const d=img.dataset.d;if(d&&!img.dataset.g){img.dataset.g=1;img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=128';}else img.remove();};
 function openDetail(id,tab){
   const c=BYID[id]; if(!c) return;
   if(DATA.split&&!c._full){
@@ -1995,14 +2020,37 @@ function renderMethod(){
 }
 
 /* ============ export ============ */
+/*CSV>*/
+// U2 : CSV lisible par Excel. fr : « ; » et virgule décimale ; intl : « , » et point. Aucune cellule ne doit devenir une date
+// ou une formule : texte toujours entre guillemets, préfixe ' devant = + - @ tabulation (injection de formule).
+function csvCell(v,fmt){
+  if(v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v))) return '';
+  if(typeof v==='boolean') return v?'oui':'non';
+  if(typeof v==='number'){ const t=String(Math.round(v*1e6)/1e6); return fmt==='fr'?t.replace('.',','):t; }
+  let t=String(v); if(/^[=+\-@\t\r]/.test(t)) t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+}
+function csvText(rows,cols,fmt){ // cols : [entête, (c)=>valeur]
+  const sep=fmt==='fr'?';':',';
+  return '\ufeff'+cols.map(([h])=>csvCell(h,fmt)).join(sep)+'\r\n'+rows.map(c=>cols.map(([,f])=>csvCell(f(c),fmt)).join(sep)).join('\r\n')+'\r\n';
+}
+/*<CSV*/
+const CSV_COLS=()=>{const cur=st.ccy==='EUR'?'M€':'M$',P=v=>nul(v)?null:v*100,M=v=>nul(v)?null:v*fxv()/1e6,k=(key,h,f)=>[h,c=>f?f(c[key]):c[key]];
+  return [k('id','Symbole'),k('ticker','Ticker'),k('name','Société'),k('index','Indice'),k('country','Pays'),k('sector','Secteur'),k('industry','Industrie'),
+  k('score','Note (0-100)'),k('rank','Rang dans l\'indice'),k('s_valuation','Pilier valorisation (0-100)'),k('s_growth','Pilier croissance (0-100)'),k('s_profitability','Pilier rentabilité (0-100)'),
+  k('s_health','Pilier santé (0-100)'),k('s_dividend','Pilier dividende (0-100)'),k('s_technical','Tendance technique (0-100)'),k('signal','Tendance technique'),
+  k('mcap',`Capitalisation (${cur})`,M),k('pe','PER (x)'),k('fpe','PER prévisionnel (x)'),k('peg','PEG'),k('ps','Prix / ventes (x)'),k('ev_ebitda','VE / EBITDA (x)'),k('ev_fcf','VE / FCF (x)'),
+  k('fcf_yield','Rendement FCF (%)',P),k('rev_growth','Croissance CA 1 an (%)',P),k('rev_cagr3','Croissance CA 3 ans par an (%)',P),k('eps_growth','Croissance BPA (%)',P),
+  k('roic','ROIC (%)',P),k('roe','ROE (%)',P),k('gross_margin','Marge brute (%)',P),k('op_margin','Marge opérationnelle (%)',P),k('net_margin','Marge nette (%)',P),k('fcf_margin','Marge FCF (%)',P),
+  k('net_debt_ebitda','Dette nette / EBITDA (x)'),k('interest_cov','Couverture des intérêts (x)'),k('piotroski','Piotroski (0-9)'),k('altman_z','Altman Z'),
+  k('div_yield','Rendement du dividende (%)',P),k('payout','Taux de distribution (%)',P),k('shareholder_yield','Rendement actionnaire (%)',P),k('shares_cagr3','Évolution du nombre d\'actions par an (%)',P),
+  k('beta','Bêta'),k('volatility','Volatilité (%)',P),k('upside','Potentiel analystes (%)',P),k('rsi','RSI 14'),k('dist_sma200','Écart à la MM200 (%)',P),
+  k('perf_1m','Performance 1 mois (%)',P),k('perf_ytd','Performance depuis le 1er janvier (%)',P),k('perf_1y','Performance 1 an (%)',P),
+  ['MOAT',c=>c.moat?c.moat.w:''],['Structure de marché',c=>c.mstruct?c.mstruct.t:''],['Exposition IA',c=>c.ai?c.ai.e:''],['Thèmes',c=>(c.themes||[]).map(t=>own(TBYID,t)?TBYID[t].name:t).join(' | ')]];};
 function exportCSV(list,label,more){
-  more=more||[];
-  const keys=["id","name","index","country","sector","industry","score","s_valuation","s_growth","s_profitability","s_health","s_dividend","s_technical","signal","trend","mcap","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","rev_growth","rev_cagr3","eps_growth","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","net_debt_ebitda","interest_cov","piotroski","altman_z","div_yield","payout","shareholder_yield","shares_cagr3","beta","volatility","upside","rsi","dist_sma200","sma_cross","perf_1m","perf_ytd","perf_1y"];
-  const extra=c=>[c.moat?c.moat.w:'',c.mstruct?c.mstruct.t:'',c.ai?c.ai.e:'',(c.themes||[]).map(t=>TBYID[t]?TBYID[t].name:t).join(' | ')];
-  const q=v=>v==null?'':typeof v==='string'?`"${v.replace(/"/g,'""')}"`:v;
-  const rows=(list||window._rows||U()).map(c=>keys.map(k=>q(k==='mcap'&&c[k]!=null?c[k]*fxv():c[k])).concat(extra(c).map(q)).concat(more.map(([,f])=>q(f(c)))).join(';'));
-  const blob=new Blob(["﻿"+keys.concat(["moat","structure","ia","themes"]).concat(more.map(([h])=>h)).join(';')+'\n'+rows.join('\n')],{type:'text/csv'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`screener_${label||'liste'}_${DATA.generated.slice(0,10)}.csv`;a.click();
+  const fmt=pick(store.get('csvfmt'),['fr','intl'],'fr');
+  const txt=csvText(list||window._rows||U(),CSV_COLS().concat(more||[]),fmt);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=`screener_${label||'liste'}_${DATA.generated.slice(0,10)}.csv`;a.click();
 }
 
 /* ============ navigation ============ */
@@ -2145,7 +2193,7 @@ function wlBanner(){
 }
 function exportWatch(){
   const list=wlShown(); if(!list.length){cmpTray('Ma liste est vide.');return;}
-  exportCSV(list,'ma_liste',[['ajoutee_le',c=>WL.get(c.id).d],['cours_ajout',c=>WL.get(c.id).px],['perf_depuis_ajout',c=>wlPerf(WL.get(c.id),c.last_px)]]);
+  exportCSV(list,'ma_liste',[['Ajoutée le',c=>WL.get(c.id).d],['Cours à l\'ajout',c=>WL.get(c.id).px],['Performance depuis l\'ajout (%)',c=>{const p=wlPerf(WL.get(c.id),c.last_px);return nul(p)?null:p*100;}]]);
 }
 COL.wl_d={t:"Ajoutée le",cls:"c",v:c=>(WL.get(c.id)||{}).d||null,h:c=>{const d=(WL.get(c.id)||{}).d;return d?`<span class="mut">${dfr(d)}</span>`:D;}};
 COL.wl_perf={t:"Depuis l'ajout",tip:"Variation du cours depuis l'ajout à la liste (devise de cotation, hors dividendes)",v:c=>wlPerf(WL.get(c.id),c.last_px),h:c=>pctC(wlPerf(WL.get(c.id),c.last_px))};
@@ -2257,9 +2305,8 @@ function renderCompare(){
 }
 function bindCmpAdd(){
   const q=$('#cmpQ'), res=$('#cmpRes'); if(!q) return;
-  const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   q.oninput=()=>{const s=fold(q.value.trim()); if(!s){res.hidden=true;return;}
-    const hits=ALL.filter(c=>!CMP.includes(c.id)&&(fold(c.ticker).startsWith(s)||fold(c.name).includes(s))).slice(0,8);
+    const hits=ALL.filter(c=>!CMP.includes(c.id)&&rankQ(c,s)<9).sort((a,b)=>rankQ(a,s)-rankQ(b,s)||(b.mcap||0)-(a.mcap||0)).slice(0,8);
     res.innerHTML=hits.map(c=>`<button type="button" data-cmp="${esc(c.id)}"><b>${esc(c.ticker)}</b><span class="mut">${esc(c.name)} · ${esc(IDXSHORT[c.index]||'')}</span></button>`).join('')||'<div class="mut" style="padding:8px 11px">Aucun résultat</div>';
     res.hidden=false;};
 }
@@ -2288,7 +2335,7 @@ function refreshAll(){
 }
 function init(){
   const nI=k=>ALL.filter(c=>c.index===k).length;
-  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${DATA.generated} · données financières du ${(DATA.fundamentals_date||DATA.generated)} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
+  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
   applyWeights(); computeMedians(); computeGroupMedians(); renderWeights();
   $('#wSliders').oninput=e=>{const i=e.target.closest('[data-w]');if(!i)return;WCUR={...WCUR,[i.dataset.w]:+i.value};
@@ -2304,6 +2351,8 @@ function init(){
   $('#snav').addEventListener('click',e=>{if(e.target.closest('[data-settings]')){e.stopPropagation();document.body.classList.remove('sideopen');setOpen(true);}});
   document.addEventListener('click',()=>setOpen(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
+  const markCsv=()=>{const m=pick(store.get('csvfmt'),['fr','intl'],'fr');document.querySelectorAll('#optCsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};markCsv();
+  $('#optCsv').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('csvfmt',b.dataset.v);markCsv();};
   $('#optCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;store.set('ccy',st.ccy);refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
   $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
     if(m==='auto'){delete r.dataset.theme;store.remove('theme');}else{r.dataset.theme=m;store.set('theme',m);}

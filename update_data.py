@@ -817,6 +817,9 @@ def attach_news(payload):
     ops = load_json(os.path.join(DATA_DIR, "kpi_ops.json"), {}).get("items", {})
     if ops:  # indicateurs d'activité trimestriels (kpi_ops.py)
         out["companies"] = [dict(c, ops=ops[c["id"]]["series"]) if c["id"] in ops else c for c in out.get("companies", [])]
+    logos = load_json(os.path.join(DATA_DIR, "logos.json"), {}).get("items", {})
+    if logos:  # U4 : logo intégré à la fiche (logos.py), plus de requête vers un site tiers
+        out["companies"] = [dict(c, logo=logos[c["id"]]) if c["id"] in logos else c for c in out.get("companies", [])]
     hist = load_json(os.path.join(DATA_DIR, "history.json"), {}).get("items", {})
     if hist:  # historique long des comptes (history.py)
         out["companies"] = [dict(c, hist=hist[c["id"]]) if c["id"] in hist else c for c in out.get("companies", [])]

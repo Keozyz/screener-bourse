@@ -73,7 +73,7 @@ def main(path="data/screener.json"):
         from jsengine import block, run
         cols = ["id", "index", "sector", "s_valuation", "s_growth", "s_profitability", "s_health", "s_dividend", "s_technical"]
         recs = [{k: c.get(k) for k in cols} for c in C]
-        w = dict(d.get("weights") or {})
+        w = {k: round(v * 100) for k, v in (d.get("weights") or {}).items()}  # comme W0 dans la page
         w.setdefault("technical", 0)
         res = run(block("REWEIGHT") + f"\nconst __r=reweight({json.dumps(recs)},{json.dumps(w)});",
                   "__r?Object.fromEntries(__r):null")

@@ -45,3 +45,15 @@ def test_one_rank_one_per_index(data):
 
 def test_freshness_present(data):
     assert set(data.get("freshness", {})) == {"SP500", "STOXX600"}
+
+
+def test_reweight_reproduces_published_scores_and_ranks(data):
+    """U3 : la page (reweight, poids W0) retrouve 100 % des notes et rangs publiés."""
+    from jsengine import block, run
+    cols = ["id", "index", "sector"] + [f"s_{p}" for p in ("valuation", "growth", "profitability", "health", "dividend", "technical")]
+    recs = [{k: c.get(k) for k in cols} for c in data["companies"]]
+    w = {k: round(v * 100) for k, v in data["weights"].items()}
+    res = run(block("REWEIGHT") + f"\nconst __r=reweight({json.dumps(recs)},{json.dumps(w)});", "Object.fromEntries(__r)")
+    for c in data["companies"]:
+        r = res[c["id"]]
+        assert (r["score"], r["rank"], r["sector_rank"]) == (c["score"], c["rank"], c["sector_rank"]), c["id"]
