@@ -16,6 +16,8 @@ Screener S&P 500 + STOXX Europe 600 — collecte hebdomadaire.
 
 Usage :  .venv/bin/python update_data.py              (complet, ~15-30 min la 1re fois)
          .venv/bin/python update_data.py --limit 15   (test rapide, 15 sociétés par indice)
+         .venv/bin/python update_data.py --tickers EOG,MU,AZN.L   (test sur une liste de symboles Yahoo)
+         SCREENER_DATA=/autre/dossier ...             (dossier de données de test, défaut : data/)
          .venv/bin/python update_data.py --html-only  (régénère le HTML)
 """
 import argparse
@@ -26,7 +28,7 @@ import os
 import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 warnings.filterwarnings("ignore")
 
@@ -35,18 +37,22 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+import freshness as FR
 import knowledge as KB
+import ratios as RT
 import sector_kpi as SK
+import snapshots as SN
+from scoring import FIN_SECTORS, WEIGHTS, score
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(ROOT, "data")
+DATA_DIR = os.environ.get("SCREENER_DATA") or os.path.join(ROOT, "data")
 HIST_DIR = os.path.join(DATA_DIR, "history")
 CACHE_DIR = os.path.join(DATA_DIR, "cache")
 FIN_DIR = os.path.join(CACHE_DIR, "fin")
 Q_DIR = os.path.join(CACHE_DIR, "quarterly")
 A_DIR = os.path.join(CACHE_DIR, "annual")
 TEMPLATE = os.path.join(ROOT, "template.html")
-OUTPUT_HTML = os.path.join(ROOT, "screener.html")
+OUTPUT_HTML = os.environ.get("SCREENER_HTML") or os.path.join(ROOT, "screener.html")
 MAIN_JSON = os.path.join(DATA_DIR, "screener.json")
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
@@ -230,7 +236,7 @@ def safe_div(a, b):
     return a / b if (a is not None and b not in (None, 0)) else None
 
 
-def fundamentals(info, fx, fin):
+def fundamentals(info, fx, fin, today=None):
     """Toutes les grandeurs monétaires sont converties en USD. Les ratios sont recalculés
     pour éviter les incohérences de devise (cotation en GBp, comptes en USD, etc.)."""
     g = lambda k: num(info.get(k))
@@ -269,7 +275,10 @@ def fundamentals(info, fx, fin):
         "employees": g("fullTimeEmployees"),
         "pe": pe, "fpe": fpe if (fpe and fpe > 0) else None, "peg": peg,
         "ps": safe_div(mcap, rev),
-        "pb": safe_div(mcap, equity) if (equity and equity > 0) else (g("priceToBook") if same_ccy else None),
+        # fonds propres <= 0 : pas de P/B (le priceToBook Yahoo est alors négatif, ex. MCD -582)
+        "pb": safe_div(mcap, equity) if (equity and equity > 0) else
+              (g("priceToBook") if (equity is None and same_ccy and (g("priceToBook") or 0) > 0) else None),
+        "equity": equity,
         "ev_ebitda": safe_div(ev, ebitda) if (ebitda and ebitda > 0) else None,
         "ev_sales": safe_div(ev, rev), "ev_fcf": safe_div(ev, fcf) if (fcf and fcf > 0) else None,
         "fcf_yield": safe_div(fcf, mcap), "earn_yield": safe_div(ni, mcap),
@@ -294,8 +303,7 @@ def fundamentals(info, fx, fin):
         "website": info.get("website"),
         "yahoo_sector": info.get("sector"), "yahoo_industry": info.get("industry"),
         "long_name": info.get("longName") or info.get("shortName"), "city": info.get("city"),
-        "next_earnings": (datetime.fromtimestamp(info["earningsTimestamp"], timezone.utc).strftime("%Y-%m-%d")
-                          if info.get("earningsTimestamp") else None),
+        "next_earnings": RT.pick_next_earnings(info, today or date.today()),
     }
     for k, v in fin.items():
         if k == "series":
@@ -625,6 +633,7 @@ def download_history(symbols):
             except Exception:
                 pass
         log(f"  {min(i + 100, len(symbols))}/{len(symbols)}")
+    refresh_stale(out)
     # yf.download ne lève pas d'erreur en cas de limitation : on reprend les titres vides
     for rnd in range(3):
         missing = [s for s in symbols if s not in out or out[s] is None or len(out[s].dropna(subset=["Close"]) if "Close" in out[s] else []) < 50]
@@ -647,54 +656,85 @@ def download_history(symbols):
     return out
 
 
+def _last_close_date(df):
+    try:
+        s = df["Close"].dropna()
+        return s.index[-1].date() if len(s) else None
+    except Exception:
+        return None
+
+
+def refresh_stale(out, now=None):
+    """Retélécharge, avec des bornes explicites (end exclusif = demain), les titres dont la dernière
+    séance est antérieure à la séance attendue sur leur place. Journalise le retard restant."""
+    now = now or datetime.now(timezone.utc)
+    exp = {m: FR.expected_session(m, now) for m in FR.MARKETS}
+    stale = [s for s, df in out.items() if df is not None and (_last_close_date(df) or date.min) < exp[FR.market_of(s)]]
+    if not stale:
+        return []
+    log(f"  {len(stale)} titres sans la séance attendue ({ {m: d.isoformat() for m, d in exp.items()} }) : nouvel essai…")
+    start = (now - timedelta(days=740)).strftime("%Y-%m-%d")
+    end = (now + timedelta(days=1)).strftime("%Y-%m-%d")
+    for i in range(0, len(stale), 50):
+        chunk = stale[i:i + 50]
+        try:
+            df = yf.download(chunk, start=start, end=end, interval="1d", group_by="ticker",
+                             auto_adjust=True, threads=True, progress=False)
+        except Exception as e:
+            log("  échec du nouvel essai", e)
+            continue
+        for s in chunk:
+            try:
+                x = (df[s] if len(chunk) > 1 else df).dropna(how="all")
+            except Exception:
+                continue
+            if (_last_close_date(x) or date.min) > (_last_close_date(out[s]) or date.min):
+                out[s] = x
+    still = [s for s in stale if (_last_close_date(out[s]) or date.min) < exp[FR.market_of(s)]]
+    if still:
+        log(f"  ALERTE fraîcheur : {len(still)} titres toujours sans la séance attendue, ex. {still[:8]}")
+    return still
+
+
+def finalize_rows(rows, today_iso):
+    """Contrôles communs aux modes complet et --quick : ratios aberrants -> None, dates de résultats
+    passées -> None, champs des cycliques. Renvoie {champ: nb de valeurs annulées}."""
+    fixed = {}
+    for r in rows:
+        for k in RT.sanitize_row(r):
+            fixed[k] = fixed.get(k, 0) + 1
+        if r.get("next_earnings") and not RT.future_or_none(r["next_earnings"], today_iso):
+            fixed["next_earnings"] = fixed.get("next_earnings", 0) + 1
+            r["next_earnings"] = None
+        r.update(RT.cyclical_fields(r))
+    return fixed
+
+
+def fetch_calendar_earnings(sym, today):
+    """Prochaine date de résultats via le calendrier Yahoo (si .info ne donne qu'une date passée)."""
+    try:
+        return RT.next_from_calendar(yf.Ticker(sym).calendar, today)
+    except Exception:
+        return None
+
+
+def history_and_previous(companies, generated):
+    """Instantané compact de cette génération + comparaison avec l'instantané de référence."""
+    prev_gen, prev_rows = SN.reference(HIST_DIR, generated[:10])
+    SN.apply_previous(companies, prev_rows)
+    SN.save(HIST_DIR, companies, generated)
+    return prev_gen
+
+
+def log_freshness(fr):
+    for k, v in fr.items():
+        msg = (f"Fraîcheur {k} : dernière séance {v['last_date']} (attendue {v['expected']}, retard {v['lag']}), "
+               f"{v['n_late']} titres en retard, {v['n_missing']} sans cours")
+        log(("ALERTE " if v["alert"] else "") + msg)
+
+
 # =============================================================== 6. Notes
-PILLARS = {
-    "valuation": [("pe", -1), ("fpe", -1), ("peg", -1), ("ev_ebitda", -1), ("ev_sales", -1), ("fcf_yield", +1)],
-    "growth": [("rev_growth", +1), ("eps_growth", +1), ("eps_fwd_growth", +1), ("rev_cagr3", +1), ("ni_cagr3", +1)],
-    "profitability": [("roic", +1), ("roe", +1), ("op_margin", +1), ("net_margin", +1), ("fcf_margin", +1), ("gross_margin", +1)],
-    "health": [("net_debt_ebitda", -1), ("debt_eq", -1), ("interest_cov", +1), ("current_ratio", +1), ("piotroski", +1), ("altman_z", +1)],
-    "dividend": [("shareholder_yield", +1), ("div_yield", +1), ("payout", -1), ("shares_cagr3", -1)],
-    "technical": [("tech_raw", +1), ("rs_6m", +1), ("mom_12_1", +1), ("dist_sma200", +1)],
-}
-WEIGHTS = {"valuation": 0.20, "growth": 0.18, "profitability": 0.22, "health": 0.15, "dividend": 0.07, "technical": 0.18}
-SECTOR_RELATIVE = {"valuation", "health"}
-FIN_SECTORS = {"Finance", "Immobilier"}
-
-
-def score(df):
-    df = df.copy()
-    for k in PILLARS.values():
-        for col, _ in k:
-            if col not in df:
-                df[col] = np.nan
-    if "buyback_yield" not in df:
-        df["buyback_yield"] = np.nan
-    df["peg"] = df["peg"].where(df["peg"] > 0)
-    df["net_debt_ebitda"] = df["net_debt_ebitda"].where(df["net_debt_ebitda"] > 0)
-    df.loc[df.get("net_cash", pd.Series(dtype=float)) > 0, "net_debt_ebitda"] = -1  # trésorerie nette = meilleur cas
-    df["payout"] = df["payout"].clip(upper=1.5)
-    for idx in df["index"].unique():
-        m_idx = df["index"] == idx
-        sub = df[m_idx]
-        for p, metrics in PILLARS.items():
-            parts = []
-            for k, d in metrics:
-                s = pd.to_numeric(sub[k], errors="coerce")
-                if p == "health" and k in ("altman_z", "net_debt_ebitda", "interest_cov", "current_ratio"):
-                    s = s.where(~sub["sector"].isin(FIN_SECTORS))
-                grp = sub["sector"] if p in SECTOR_RELATIVE else pd.Series("all", index=sub.index)
-                parts.append(s.groupby(grp).rank(pct=True, ascending=d > 0))
-            m = pd.concat(parts, axis=1)
-            mean = m.mean(axis=1, skipna=True).where(m.notna().sum(axis=1) >= 2)
-            df.loc[m_idx, "s_" + p] = (mean.rank(pct=True) * 100).round(0)
-        no_ret = m_idx & (df["div_yield"].fillna(0) <= 0) & (df["buyback_yield"].fillna(0) <= 0)
-        df.loc[no_ret, "s_dividend"] = 0
-        tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items())
-        df.loc[m_idx, "score"] = (tot.rank(pct=True) * 100).round(0)
-        df.loc[m_idx, "rank"] = df.loc[m_idx, "score"].rank(ascending=False, method="min")
-        df.loc[m_idx, "n_index"] = int(m_idx.sum())
-        df.loc[m_idx, "sector_rank"] = df[m_idx].groupby("sector")["score"].rank(ascending=False, method="min")
-    return df
+# Voir scoring.py (piliers, pondérations, winsorisation, cycliques, timing technique).
 
 
 # =============================================================== 7. Main
@@ -737,8 +777,21 @@ def build_html(payload):
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
 
 
+COMPACT_DROP = ("long_name", "yahoo_sector", "yahoo_industry", "city", "equity")
+
 MARKET_KEYS = ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_ytd", "perf_1y", "dist_sma200", "from_high",
                "volatility", "spark", "tech_checks", "tech_raw", "chg_1d", "last_px", "last_date", "chart"]
+
+
+def to_companies(df):
+    companies = clean(df.astype(object).where(df.notna(), None).to_dict(orient="records"))
+    for c in companies:
+        for k in COMPACT_DROP:
+            c.pop(k, None)
+        for k in ("rank", "n_index", "sector_rank"):
+            if c.get(k) is not None:
+                c[k] = int(c[k])
+    return companies
 
 
 def quick_update():
@@ -759,22 +812,22 @@ def quick_update():
         if t:
             row.update(t)
             ok += 1
-    keep = {c["id"]: (c.get("score_prev"), c.get("signal_prev")) for c in rows}
-    df = score(pd.DataFrame(rows))
-    df["score_prev"] = df["id"].map(lambda i: keep[i][0])
-    df["signal_prev"] = df["id"].map(lambda i: keep[i][1])
-    companies = clean(df.astype(object).where(df.notna(), None).to_dict(orient="records"))
-    for c in companies:
-        for k in ("rank", "n_index", "sector_rank"):
-            if c.get(k) is not None:
-                c[k] = int(c[k])
+    now = datetime.now()
+    fixed = finalize_rows(rows, now.strftime("%Y-%m-%d"))
+    companies = to_companies(score(pd.DataFrame(rows)))
     markets = dict(prev.get("markets") or {})
     for k, v in INDICES.items():
         t = technicals(hist.get(v["bench"]), None)
         if t:
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
-    payload = clean(dict(prev, generated=datetime.now().strftime("%Y-%m-%d %H:%M"), markets=markets,
-                         themes=KB.apply_themes(companies), companies=companies,
+    generated = now.strftime("%Y-%m-%d %H:%M")
+    themes = KB.apply_themes(companies)
+    previous = history_and_previous(companies, generated)
+    fr = FR.report(companies, markets)
+    log_freshness(fr)
+    log(f"Valeurs aberrantes mises à n.d. : {fixed}")
+    payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS,
+                         themes=themes, companies=companies, freshness=fr,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
     save_json(MAIN_JSON, payload)
     build_html(payload)
@@ -785,6 +838,7 @@ def quick_update():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="nb de sociétés par indice (test)")
+    ap.add_argument("--tickers", default="", help="liste de symboles Yahoo séparés par des virgules (test)")
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
     ap.add_argument("--quick", action="store_true", help="cours et signaux du jour seulement")
@@ -801,6 +855,12 @@ def main():
     sp, st = get_sp500(), get_stoxx600()
     if args.limit:
         sp, st = sp[: args.limit], st[: args.limit]
+    if args.tickers:
+        want = {t.strip() for t in args.tickers.split(",") if t.strip()}
+        sp, st = [u for u in sp if u["id"] in want], [u for u in st if u["id"] in want]
+        unknown = want - {u["id"] for u in sp + st}
+        if unknown:
+            log(f"Symboles absents de l'univers ignorés : {sorted(unknown)}")
     universe = sp + st
     log(f"Univers : {len(sp)} S&P 500 + {len(st)} STOXX 600")
     syms = [u["id"] for u in universe]
@@ -823,6 +883,15 @@ def main():
         with ThreadPoolExecutor(max_workers=2) as ex:
             for s, res in zip(missing, ex.map(fetch_info, missing)):
                 infos[s] = res
+
+    today = date.today()
+    no_date = [s for s in syms if infos.get(s) and not RT.pick_next_earnings(infos[s], today)]
+    if no_date:
+        log(f"Prochains résultats : calendrier Yahoo pour {len(no_date)} sociétés sans date future…")
+        with ThreadPoolExecutor(max_workers=args.workers) as ex:
+            cal_dates = dict(zip(no_date, ex.map(lambda x: fetch_calendar_earnings(x, today), no_date)))
+    else:
+        cal_dates = {}
 
     log("États financiers (cache 28 j)…")
     fins = {}
@@ -864,7 +933,9 @@ def main():
         info, fin = infos.get(s) or {}, dict(fins.get(s) or {})
         row = dict(u)
         if info:
-            row.update(fundamentals(info, fx, fin))
+            row.update(fundamentals(info, fx, fin, today))
+            if not row.get("next_earnings"):
+                row["next_earnings"] = cal_dates.get(s)
         elif s in prev:
             row.update({k: v for k, v in prev[s].items() if k not in u and not k.startswith(("s_", "score", "rank", "theme"))})
             row["stale"] = True
@@ -889,9 +960,7 @@ def main():
             if qs:
                 for m in ("rev", "ni"):
                     qs[m] = [x * fxq if x is not None else None for x in qs[m]]
-            prev_q = (prev.get(s) or {}).get("sk_last_q")
-            sk["sk_new"] = bool(prev_q and sk.get("sk_last_q") and sk["sk_last_q"] > prev_q)
-            row.update(sk)
+            row.update(sk)  # sk_new : recalculé d'après l'instantané de référence (snapshots.py)
         elif s in prev:
             row.update({k: v for k, v in prev[s].items() if k.startswith(("k_", "sk_", "qseries"))})
         bench = hist.get(INDICES[u["index"]]["bench"])
@@ -900,17 +969,9 @@ def main():
             row.update(t)
         rows.append(row)
 
-    df = score(pd.DataFrame(rows))
-    df["score_prev"] = df["id"].map(lambda i: (prev.get(i) or {}).get("score"))
-    df["signal_prev"] = df["id"].map(lambda i: (prev.get(i) or {}).get("signal"))
-    companies = clean(df.astype(object).where(df.notna(), None).to_dict(orient="records"))
-    for c in companies:
-        for k in ("long_name", "yahoo_sector", "yahoo_industry", "city"):
-            c.pop(k, None)
-        for k in ("rank", "n_index", "sector_rank"):
-            if c.get(k) is not None:
-                c[k] = int(c[k])
-
+    fixed = finalize_rows(rows, today.isoformat())
+    log(f"Valeurs aberrantes mises à n.d. : {fixed}")
+    companies = to_companies(score(pd.DataFrame(rows)))
     themes = KB.apply_themes(companies)
 
     markets = {}
@@ -919,8 +980,12 @@ def main():
         if t:
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     now = datetime.now()
+    generated = now.strftime("%Y-%m-%d %H:%M")
+    previous = history_and_previous(companies, generated)
+    fr = FR.report(companies, markets)
+    log_freshness(fr)
     payload = clean({
-        "generated": now.strftime("%Y-%m-%d %H:%M"), "previous": prev_payload.get("generated"),
+        "generated": generated, "previous": previous, "freshness": fr,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,

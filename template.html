@@ -111,6 +111,9 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .tag.aiR{background:color-mix(in srgb,#00b894 14%,transparent);color:var(--good-ink)}
 .tag.aiM{background:color-mix(in srgb,#dc3c3d 14%,transparent);color:var(--crit-ink)}
 .tag.aiD{background:color-mix(in srgb,#fbb315 18%,transparent);color:var(--warn-ink)}
+.tag.cyc{background:color-mix(in srgb,#fbb315 18%,transparent);color:var(--warn-ink)}
+.tag.nev{background:transparent;border:1px dashed var(--border);color:var(--text-3);font-weight:500}
+.fresh-banner{margin:-6px 0 14px;padding:7px 12px;border-radius:6px;font-size:12.5px;background:color-mix(in srgb,#fbb315 14%,transparent);color:var(--warn-ink);border:1px solid color-mix(in srgb,#fbb315 35%,transparent)}
 .bars{display:inline-flex;gap:2px;align-items:flex-end;height:20px}
 .bars i{display:block;width:6px;border-radius:2px 2px 0 0;background:var(--bar)}
 .bars i.lo{background:var(--neutral)}
@@ -130,7 +133,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .tcard .avg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--text-2);border-top:1px solid var(--border);padding-top:6px;margin-top:auto}
 #treemap{position:relative;width:100%;height:calc(100vh - 250px);min-height:520px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .tm-sec{position:absolute;border:2px solid var(--surface)}
-.tm-sec>span{position:absolute;left:4px;top:1px;font-size:10.5px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;z-index:2}
+.tm-sec>span{position:absolute;left:4px;top:1px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:13px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.03em;z-index:2}
 .tm-cell{position:absolute;border:1px solid var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;line-height:1.1}
 .tm-cell:hover{outline:2px solid var(--text);z-index:3}
 .tm-cell small{font-size:10.5px}
@@ -509,8 +512,8 @@ body.sidecol #side{margin-left:-252px}
       <select id="fSector"><option value="">Tous les secteurs</option></select>
       <select id="fCountry"><option value="">Tous les pays</option></select>
       <select id="fSignal"><option value="">Signal technique</option><option>Achat fort</option><option>Achat</option><option>Neutre</option><option>Vente</option><option>Vente forte</option></select>
-      <select id="fGrade"><option value="">Note</option><option value="75">A (≥ 75)</option><option value="60">B ou mieux</option><option value="45">C ou mieux</option></select>
-      <select id="fMoat"><option value="">MOAT</option><option value="any">Avec MOAT</option><option value="Large">MOAT large</option></select>
+      <select id="fGrade"><option value="">Note fondamentale</option><option value="75">A (≥ 75)</option><option value="60">B ou mieux</option><option value="45">C ou mieux</option></select>
+      <select id="fMoat" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
       <select id="fAI"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
       <select id="fCap"><option value="">Capitalisation</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
       <span class="lbl">Vue</span>
@@ -533,10 +536,10 @@ body.sidecol #side{margin-left:-252px}
     <div class="bar">
       <span class="lbl">Couleur</span>
       <select id="mapMetric">
-        <option value="chg_1d">Variation du jour</option><option value="score">Note globale</option><option value="perf_1w">Performance 1 semaine</option><option value="perf_1m">Performance 1 mois</option>
+        <option value="chg_1d">Variation du jour</option><option value="score">Note fondamentale</option><option value="perf_1w">Performance 1 semaine</option><option value="perf_1m">Performance 1 mois</option>
         <option value="perf_ytd">Performance depuis le 1er janvier</option><option value="perf_1y">Performance 1 an</option><option value="rsi">RSI 14</option>
         <option value="upside">Potentiel analystes</option><option value="s_valuation">Note valorisation</option><option value="s_growth">Note croissance</option>
-        <option value="s_profitability">Note rentabilité</option><option value="s_technical">Note technique</option>
+        <option value="s_profitability">Note rentabilité</option><option value="s_technical">Timing technique</option>
       </select>
       <span class="lbl">Taille = capitalisation</span>
       <span class="count"><span class="legend" id="mapLegend"></span></span>
@@ -561,8 +564,12 @@ const THEMES = DATA.themes||[];
 const TBYID = Object.fromEntries(THEMES.map(t=>[t.id,t]));
 const $ = s => document.querySelector(s);
 const PILL = ["valuation","growth","profitability","health","dividend","technical"];
-const PNAME = {valuation:"Valorisation",growth:"Croissance",profitability:"Rentabilité",health:"Solidité du bilan",dividend:"Rendement actionnaire",technical:"Technique"};
-const PSHORT = {valuation:"Valo",growth:"Croiss.",profitability:"Renta",health:"Bilan",dividend:"Rdt",technical:"Tech"};
+const PNAME = {valuation:"Valorisation",growth:"Croissance",profitability:"Rentabilité",health:"Solidité du bilan",dividend:"Rendement actionnaire",technical:"Timing technique"};
+const PSHORT = {valuation:"Valo",growth:"Croiss.",profitability:"Renta",health:"Bilan",dividend:"Rdt",technical:"Timing"};
+const FPILL = PILL.filter(p=>p!=='technical'); // piliers de la note fondamentale
+const TODAY = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+const nextEarn = c => c.next_earnings&&c.next_earnings>=TODAY?c.next_earnings:null; // jamais une date passée
+const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?(c.net_margin*100).toFixed(0)+' % contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
 const IDXSHORT = {SP500:"US",STOXX600:"EU"};
 const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
 
@@ -572,7 +579,7 @@ const U = () => st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
 
 /* ============ formats ============ */
 const nul = v => v===null||v===undefined||Number.isNaN(v);
-const D = '<span class="mut">—</span>';
+const D = '<span class="mut" title="non disponible">n.d.</span>';
 const pct = (v,d=1,s=false) => nul(v)?D:`${s&&v>0?'+':''}${(v*100).toFixed(d)} %`;
 const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${(v*100).toFixed(d)} %</span>`;
 const xx = (v,d=1) => nul(v)?D:`${v.toFixed(d)}×`;
@@ -589,11 +596,12 @@ const sigIco = {"Achat fort":"▲▲","Achat":"▲","Neutre":"●","Vente":"▼"
 const sigPill = s => s?`<span class="pill ${sigCls[s]}">${sigIco[s]} ${s}</span>`:D;
 const trendTxt = t => !t?D:`<span class="${/Hauss/.test(t)?'pos':/Baiss/.test(t)?'neg':''}">${({"Haussière forte":"⬈⬈","Haussière":"⬈","Neutre":"→","Baissière":"⬊","Baissière forte":"⬊⬊"}[t]||'')}</span> ${t}`;
 const recoFR = {strong_buy:"Achat fort",buy:"Achat",hold:"Conserver",underperform:"Sous-performance",sell:"Vente",none:"—"};
-const moatTag = c => c.moat?`<span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span>`:'';
+const moatTag = c => c.moat?`<span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span>`:(c.moat_eval==='Aucun'?'<span class="tag">Pas de MOAT</span>':'');
+const NEV = '<span class="tag nev" title="Pas encore évalué dans la base d\'analyse : cela ne signifie pas l\'absence d\'avantage">non évalué</span>';
 const aiCls = {Gagnant:"aiG",Résilient:"aiR",Menacé:"aiM",Débattu:"aiD",Modéré:""};
 const aiTag = c => c.ai?`<span class="tag ${aiCls[c.ai.e]}">IA : ${c.ai.e}</span>`:'';
 const structTag = c => c.mstruct?`<span class="tag">${c.mstruct.t}</span>`:'';
-const pillarBars = c => `<span class="bars">${PILL.map(p=>{const v=c['s_'+p]??0;return `<i class="${v<50?'lo':''}" style="height:${Math.max(3,v/100*20)}px"></i>`}).join('')}</span>`;
+const pillarBars = c => `<span class="bars">${FPILL.map(p=>{const v=c['s_'+p]??0;return `<i class="${v<50?'lo':''}" style="height:${Math.max(3,v/100*20)}px"></i>`}).join('')}</span>`;
 const rsiGauge = r => nul(r)?D:`<span><span class="rsi"><i style="left:calc(${r}% - 1.5px)"></i></span> ${r.toFixed(0)}</span>`;
 function spark(arr,w=86,h=22){
   if(!arr||arr.length<2) return D;
@@ -606,7 +614,7 @@ const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d
 /* ============ glossaire ============ */
 const lvl = (v,t,labels) => { for(let i=0;i<t.length;i++) if(v<t[i]) return labels[i]; return labels[labels.length-1]; };
 const G = {
-  score:{n:"Note globale",d:"Synthèse des 6 piliers, exprimée en percentile au sein de l'indice de la société.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${v.toFixed(0)} % des sociétés de son indice.`},
+  score:{n:"Note fondamentale",d:"Synthèse des 5 piliers fondamentaux (valorisation, croissance, rentabilité, bilan, rendement), exprimée en percentile au sein de l'indice de la société. Le timing technique n'entre pas dans cette note : il est affiché à part.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${v.toFixed(0)} % des sociétés de son indice.`},
   pe:{n:"PER (Price / Earnings)",d:"Nombre d'années de bénéfices actuels payées par le marché.",f:"Capitalisation / bénéfice net sur 12 mois",r:"Plus bas = moins cher. À comparer au secteur et à la croissance. Non significatif si bénéfice négatif.",dir:-1,i:v=>lvl(v,[10,16,25,40],["Très faible : marché sceptique (ou vraie décote)","Modéré","Dans la moyenne historique du marché (~16-25)","Élevé : forte croissance attendue","Très élevé : la croissance doit être exceptionnelle"])},
   fpe:{n:"PER prévisionnel",d:"PER calculé sur le bénéfice attendu par les analystes pour les 12 prochains mois.",f:"PER × BPA 12 m / BPA attendu",r:"Inférieur au PER actuel = bénéfices attendus en hausse.",dir:-1,i:v=>lvl(v,[12,18,28],["Faible","Raisonnable","Élevé","Très élevé"])},
   peg:{n:"PEG",d:"PER rapporté à la croissance attendue du bénéfice par action.",f:"PER / (croissance du BPA attendue × 100)",r:"< 1 : croissance pas chère ; 1-2 : correct ; > 2 : on paie cher la croissance.",dir:-1,i:v=>lvl(v,[1,2,3],["La croissance n'est pas payée cher","Croissance payée correctement","Croissance payée cher","Croissance payée très cher"])},
@@ -681,7 +689,7 @@ const G = {
   vol_regime:{n:"Régime de volatilité",d:"ATR actuel comparé à sa moyenne sur 1 an.",f:"ATR % actuel / moyenne 1 an",r:"> 1,3 : nervosité inhabituelle ; < 0,8 : calme.",i:v=>v>1.3?"Volatilité anormalement élevée":v<.8?"Volatilité anormalement basse":"Volatilité normale"},
   range_pos:{n:"Position dans le range 52 semaines",d:"Où se situe le cours entre son plus bas et son plus haut d'un an.",f:"(Cours − plus bas 52 s) / (plus haut − plus bas)",r:"Près de 100 % : sur ses plus hauts (force) ; près de 0 % : sur ses plus bas.",i:v=>v>.9?"Sur ses plus hauts annuels":v<.1?"Sur ses plus bas annuels":v>.5?"Moitié haute du range":"Moitié basse du range"},
   from_high:{n:"Écart au plus haut 52 semaines",d:"Distance au plus haut des 12 derniers mois.",f:"Cours / plus haut 52 s − 1",r:"Les titres proches de leurs plus hauts ont tendance à continuer (effet momentum).",dir:1},
-  tech_raw:{n:"Score technique",d:"Somme de 10 signaux techniques (+1 haussier, −1 baissier).",f:"Σ signaux (de −10 à +10)",r:"≥ 6 : Achat fort ; 2 à 5 : Achat ; −1 à 1 : Neutre ; −5 à −2 : Vente ; ≤ −6 : Vente forte."},
+  tech_raw:{n:"Timing technique",d:"Somme de 10 contrôles techniques (+1 haussier, −1 baissier). Il donne le signal et la note de timing sur 100 ((score + 10) × 5). Il mesure le moment du marché, pas la qualité de l'entreprise : une société peut avoir une excellente note fondamentale et un timing négatif.",f:"Σ signaux (de −10 à +10)",r:"≥ 6 : Achat fort ; 2 à 5 : Achat ; −1 à 1 : Neutre ; −5 à −2 : Vente ; ≤ −6 : Vente forte."},
 };
 function tipHTML(k,c){
   const g=G[k]; if(!g) return '';
@@ -694,18 +702,18 @@ const qi = (k,c) => G[k]?`<span class="qi" data-g="${k}"${c?` data-c="${esc(c.id
 
 /* ============ colonnes ============ */
 const COL = {
-  ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>`},
+  ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>${c.cyc_peak?' <span class="tag cyc" title="Cyclique — bénéfices possiblement au pic">Pic ?</span>':''}`},
   sector:{t:"Secteur",cls:"l",v:c=>c.sector,h:c=>`<span class="mut">${esc(c.sector)}</span>`},
   country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
   last_px:{t:"Cours",v:c=>c.last_px,h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(c.last_px,c)}</b>`},
   chg_1d:{t:"Jour",v:c=>c.chg_1d,h:c=>chgPill(c.chg_1d),tip:"Variation de la dernière séance"},
-  score:{t:"Note",g:"score",cls:"c",v:c=>c.score,h:c=>`<span class="sc">${gradeBadge(c.score)}<b>${n(c.score,0)}</b>${deltaScore(c)}</span>`},
+  score:{t:"Note fond.",g:"score",tip:"Note fondamentale (5 piliers), indépendante du timing technique",cls:"c",v:c=>nul(c.score)?null:c.score+(nul(c.score_raw)?0:c.score_raw/1000),h:c=>`<span class="sc">${gradeBadge(c.score)}<b>${n(c.score,0)}</b>${deltaScore(c)}</span>`},
   pillars:{t:"Piliers",cls:"c",v:c=>c.score,h:pillarBars},
-  signal:{t:"Signal tech.",g:"tech_raw",cls:"c",v:c=>c.tech_raw,h:c=>sigPill(c.signal)},
+  signal:{t:"Timing tech.",g:"tech_raw",cls:"c",v:c=>c.tech_raw,h:c=>sigPill(c.signal)},
   trend:{t:"Tendance",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
   spark:{t:"12 mois",cls:"c",v:c=>c.perf_1y,h:c=>spark(c.spark)},
-  moat:{t:"MOAT",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?2:1):0,h:c=>moatTag(c)||D},
-  mstruct:{t:"Structure",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||D},
+  moat:{t:"MOAT",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
+  mstruct:{t:"Structure",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||NEV},
   ai:{t:"Exposition IA",cls:"l",v:c=>c.ai?({"Gagnant":4,"Résilient":3,"Modéré":2,"Débattu":1,"Menacé":0}[c.ai.e]):null,h:c=>aiTag(c)},
   tnote:{t:"Pourquoi ce thème",cls:"l",v:c=>c.ticker,h:c=>{const t=TBYID[st.theme];const m=t&&t.members[c.id];const why=m||(c.moat&&/^moat/.test(st.theme)?c.moat.why:'')||(c.mstruct&&/poly/.test(st.theme)?c.mstruct.why:'')||(c.ai&&/^ai_/.test(st.theme)?c.ai.why:'');return `<span class="note">${esc(why||'')}</span>`}},
   mcap:{t:"Capi.",v:c=>c.mcap,h:c=>money(c.mcap)},
@@ -762,7 +770,7 @@ const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLo
 const annTag=c=>isAnn(c)?' <span class="tag" title="Pas de comptes trimestriels publiés (société qui publie tous les six mois) : KPI calculés sur les comptes annuels">annuel</span>':'';
 COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
 COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
-COL.next_earnings={t:"Prochains rés.",cls:"l",v:c=>c.next_earnings,h:c=>c.next_earnings?`<span class="mut">${esc(c.next_earnings)}</span>`:D};
+COL.next_earnings={t:"Prochains rés.",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
 VIEWS.sector=["KPI sectoriels",null];
 function viewCols(){
   if(st.view!=='sector') return VIEWS[st.view][1];
@@ -788,7 +796,7 @@ const PRESETS = [
   {k:"squeeze",t:"Compression Bollinger",f:c=>c.bb_squeeze<0.7},
   {k:"pio",t:"Piotroski ≥ 8",f:c=>c.piotroski>=8},
   {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
-  {k:"improve",t:"Note en hausse",f:c=>!nul(c.score_prev)&&c.score-c.score_prev>=5},
+  {k:"improve",t:"Note en hausse"+(DATA.previous?" (vs "+String(DATA.previous).slice(0,10)+")":""),f:c=>!nul(c.score_prev)&&c.score-c.score_prev>=5},
   {k:"newq",t:"Nouveaux résultats publiés",f:c=>c.sk_new},
 ];
 
@@ -803,6 +811,8 @@ function filtered(){
     if(st.signal && c.signal!==st.signal) return false;
     if(st.grade && !(c.score>=+st.grade)) return false;
     if(st.moat==='any' && !c.moat) return false;
+    if(st.moat==='none' && c.moat_eval!=='Aucun') return false;
+    if(st.moat==='ne' && (c.moat||c.moat_eval)) return false;
     if(st.moat==='Large' && !(c.moat&&c.moat.w==='Large')) return false;
     if(st.ai && !(c.ai&&c.ai.e===st.ai)) return false;
     if(st.cap){const v=+st.cap*(1/fxv()); if(v>0? !(c.mcap>v) : !(c.mcap<-v)) return false;}
@@ -898,7 +908,7 @@ function renderSectors(){
     const md=k=>median(a.map(c=>c[k]));
     const top=[...a].sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,4);
     return `<div class="sec" data-sec="${esc(s)}"><h3>${gradeBadge(avg,22)} ${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+(c.mcap||0),0)))}</span></h3>
-      ${PILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${v.toFixed(0)}</b></div>`}).join('')}
+      ${FPILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${v.toFixed(0)}</b></div>`}).join('')}
       <div class="stack">${order.filter(o=>sig[o]).map(o=>`<i style="flex:${sig[o]};background:${colr[o]}" title="${o} : ${sig[o]}"></i>`).join('')}</div>
       <div class="mut" style="font-size:11.5px">${order.filter(o=>sig[o]).map(o=>`${sigIco[o]} ${o} ${sig[o]}`).join(' · ')}</div>
       <div class="mut" style="margin-top:8px;font-size:12px">PER méd. <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
@@ -908,13 +918,13 @@ function renderSectors(){
 
 /* ============ fiche société ============ */
 function radar(c){
-  const S=240,cx=S/2,cy=S/2,R=86,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/6;return [cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
-  let g='';[25,50,75,100].forEach(l=>g+=`<polygon points="${PILL.map((_,i)=>pt(i,l).join(',')).join(' ')}" fill="none" stroke="var(--border)"/>`);
-  PILL.forEach((p,i)=>{const [x2,y2]=pt(i,100);g+=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="var(--border)"/>`;const [lx,ly]=pt(i,124);g+=`<text x="${lx}" y="${ly}" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="var(--text-2)">${PSHORT[p]} ${n(c['s_'+p],0)}</text>`});
+  const S=240,cx=S/2,cy=S/2,R=86,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/FPILL.length;return [cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+  let g='';[25,50,75,100].forEach(l=>g+=`<polygon points="${FPILL.map((_,i)=>pt(i,l).join(',')).join(' ')}" fill="none" stroke="var(--border)"/>`);
+  FPILL.forEach((p,i)=>{const [x2,y2]=pt(i,100);g+=`<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="var(--border)"/>`;const [lx,ly]=pt(i,124);g+=`<text x="${lx}" y="${ly}" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="var(--text-2)">${PSHORT[p]} ${nul(c['s_'+p])?'n.d.':n(c['s_'+p],0)}</text>`});
   const md=SECMED[c.index+'|'+c.sector]||{};
-  g+=`<polygon points="${PILL.map((p,i)=>pt(i,md['s_'+p]||0).join(',')).join(' ')}" fill="none" stroke="var(--text-3)" stroke-dasharray="4 3" stroke-width="1.4"/>`;
-  g+=`<polygon points="${PILL.map((p,i)=>pt(i,c['s_'+p]||0).join(',')).join(' ')}" fill="var(--accent-2)" fill-opacity=".2" stroke="var(--accent-2)" stroke-width="2"/>`;
-  PILL.forEach((p,i)=>{const [px,py]=pt(i,c['s_'+p]||0);g+=`<circle cx="${px}" cy="${py}" r="4" fill="var(--accent-2)" stroke="var(--surface)" stroke-width="2"/>`});
+  g+=`<polygon points="${FPILL.map((p,i)=>pt(i,md['s_'+p]||0).join(',')).join(' ')}" fill="none" stroke="var(--text-3)" stroke-dasharray="4 3" stroke-width="1.4"/>`;
+  g+=`<polygon points="${FPILL.map((p,i)=>pt(i,c['s_'+p]||0).join(',')).join(' ')}" fill="var(--accent-2)" fill-opacity=".2" stroke="var(--accent-2)" stroke-width="2"/>`;
+  FPILL.forEach((p,i)=>{const [px,py]=pt(i,c['s_'+p]||0);g+=`<circle cx="${px}" cy="${py}" r="4" fill="var(--accent-2)" stroke="var(--surface)" stroke-width="2"/>`});
   return `<svg viewBox="-34 -12 ${S+68} ${S+24}" width="100%" style="max-width:330px;display:block;margin:auto">${g}</svg><div class="legendbar" style="justify-content:center"><span><span class="dot" style="background:var(--accent-2)"></span>${esc(c.ticker)}</span><span>┄ médiane du secteur</span></div>`;
 }
 function kv(c,rows){
@@ -1108,8 +1118,10 @@ function drawMap(box,list,key,legendEl){
   const sl=squarify(Object.entries(secs).map(([k,v])=>({k,v:v.reduce((s,c)=>s+c.mcap,0),items:v})),0,0,W,H);
   let h='';
   for(const s of sl){
-    h+=`<div class="tm-sec" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"><span>${s.w>70?esc(s.k):''}</span></div>`;
-    for(const t of squarify(s.items.map(c=>({c,v:c.mcap})),s.x+1,s.y+15,s.w-2,Math.max(1,s.h-16))){
+    const lab=s.w>=60&&s.h>=44; // titre seulement si la case peut le loger sans recouvrir les sociétés
+    h+=`<div class="tm-sec" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"${lab?'':` title="${esc(s.k)}"`}><span>${lab?esc(s.k):''}</span></div>`;
+    const top=lab?15:1;
+    for(const t of squarify(s.items.map(c=>({c,v:c.mcap})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
       const c=t.c,v=c[key],big=t.w>40&&t.h>22;
       h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${Math.min(20,Math.max(9.5,Math.sqrt(t.w*t.h)/6.5))}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
     }
@@ -1121,10 +1133,20 @@ function drawMap(box,list,key,legendEl){
     el.onmousemove=e=>showTip(e,`<div class="h">${esc(c.ticker)} · ${esc(c.name)}</div>${esc(c.sector)} · ${esc(c.country)} · ${plain(money(c.mcap))}<br>${lbl} : <b>${plain(m.f(c[key]))}</b>${key!=='chg_1d'&&!nul(c.chg_1d)?`<br>Variation du jour : <b>${plain(pct(c.chg_1d,2,true))}</b>`:''}<br>Note ${n(c.score,0)} ${gradeOf(c.score)||''} · ${c.signal||''}`);
     el.onmouseleave=hideTip; el.onclick=()=>openDetail(c.id);});
 }
-const MAPLBL={chg_1d:"Variation du jour",score:"Note globale",perf_1w:"Performance 1 semaine",perf_1m:"Performance 1 mois",perf_ytd:"Depuis le 1er janvier",perf_1y:"Performance 1 an",rsi:"RSI 14",upside:"Potentiel analystes",s_valuation:"Note valorisation",s_growth:"Note croissance",s_profitability:"Note rentabilité",s_technical:"Note technique"};
+const MAPLBL={chg_1d:"Variation du jour",score:"Note fondamentale",perf_1w:"Performance 1 semaine",perf_1m:"Performance 1 mois",perf_ytd:"Depuis le 1er janvier",perf_1y:"Performance 1 an",rsi:"RSI 14",upside:"Potentiel analystes",s_valuation:"Note valorisation",s_growth:"Note croissance",s_profitability:"Note rentabilité",s_technical:"Timing technique"};
 
 /* ============ accueil ============ */
 st.hix='SP500';
+function sessTxt(){
+  const F=DATA.freshness||{},M=DATA.markets||{};
+  return ['SP500','STOXX600'].map(k=>{const d=(F[k]&&F[k].last_date)||(M[k]&&M[k].last_date);return d?`${esc((DATA.indices||{})[k]||k)} : séance du ${dfr(d)}`:''}).filter(Boolean).join(' · ');
+}
+function freshBanner(){
+  const F=DATA.freshness||{};
+  const al=Object.entries(F).filter(([k,v])=>v&&v.alert);
+  if(!al.length) return '';
+  return `<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
+}
 function idxCard(k){
   const m=(DATA.markets||{})[k]||{},C=ALL.filter(c=>c.index===k);
   const up=C.filter(c=>c.chg_1d>0).length,dn=C.filter(c=>c.chg_1d<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
@@ -1150,7 +1172,7 @@ function sectorsDayHTML(){
   return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--accent)':'var(--crit-ink)'}">${v>0?'+':''}${(v*100).toFixed(2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
 }
 function agendaHTML(){
-  const today=(DATA.generated||'').slice(0,10),lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
   const L=ALL.filter(c=>c.next_earnings&&c.next_earnings>=today&&c.next_earnings<=lim).sort((a,b)=>a.next_earnings.localeCompare(b.next_earnings)||(b.mcap||0)-(a.mcap||0)).slice(0,12);
   const fresh=ALL.filter(c=>c.sk_new).sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,5);
   return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)} <small>· ${c.index==='SP500'?'US':'EU'}</small></span><b style="font-size:12px">${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
@@ -1170,7 +1192,7 @@ function renderHome(){
   const mac=NEWS.filter(it=>it.c==='macro').slice(0,8), mar=NEWS.filter(it=>it.c==='marches').slice(0,8);
   const upd=(DATA.news||{}).updated;
   $('#tab-home').innerHTML=`
-  <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">Cours du ${esc((DATA.generated||'').slice(0,16).replace(' ',' à '))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>
+  <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc((DATA.generated||'').slice(0,16).replace(' ',' à '))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
   <div class="icards">${idxCard('SP500')}${idxCard('STOXX600')}</div>
   <div class="hgrid">
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
@@ -1339,8 +1361,8 @@ function analystBox(c){
 }
 function techCard(c){
   const tchecks=c.tech_checks||{};
-  return `<div class="card full"><h4>Analyse technique ${qi('tech_raw',c)}<span class="r">${gradeBadge(c.s_technical,20)} ${n(c.s_technical,0)}/100</span></h4>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sigPill(c.signal)} <span>${trendTxt(c.trend)}</span><span class="mut">Score technique ${c.tech_raw>0?'+':''}${n(c.tech_raw,0)} / 10</span></div>
+  return `<div class="card full"><h4>Timing technique ${qi('tech_raw',c)}<span class="r">${gradeBadge(c.s_technical,20)} ${n(c.s_technical,0)}/100</span></h4>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sigPill(c.signal)} <span>${trendTxt(c.trend)}</span><span class="mut">Score ${c.tech_raw>0?'+':''}${n(c.tech_raw,0)} / 10</span></div>
       <div class="checks" style="margin-bottom:8px">${Object.entries(tchecks).map(([k,v])=>`<div><span class="${v?'ok':'ko'}">${v?'✓':'✗'}</span>${esc(k)}</div>`).join('')}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
       <div>
@@ -1505,13 +1527,13 @@ const DT={
       <div class="ktiles">${tiles}</div><div class="chartc" style="margin-top:12px">${qBars(c)}</div>
       <div class="help">${isAnn(c)?"<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels. Les KPI portent sur le dernier exercice complet ; ▲▼ = évolution par rapport à l'exercice précédent.":"KPI calculés sur les 4 derniers trimestres publiés (ou le trimestre comparé au même trimestre de l'an dernier), recalculés dès qu'un nouveau bilan est publié. ▲▼ = évolution par rapport au trimestre précédent."} « Pairs » : médiane des sociétés du même modèle dans l'indice (bleu = meilleur, rouge = moins bon).</div>`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
-    <div class="card"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${sigPill(c.signal)} ${moatTag(c)} ${structTag(c)} ${aiTag(c)}</div>
+    <div class="card"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${sigPill(c.signal)} ${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
       ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString('fr-FR')],["next_earnings","Prochains résultats",v=>v||D]])}
       <p class="summary">${esc(c.summary)}${c.summary&&c.summary.length>=900?'…':''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
-    <div class="card"><h4>Profil en 6 piliers ${qi('score',c)}</h4>${radar(c)}</div>
+    <div class="card"><h4>Profil fondamental (5 piliers) ${qi('score',c)}</h4>${radar(c)}</div>
     <div class="card full"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
-      ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${esc(c.moat.why)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:`<div class="mut">Pas de MOAT identifié dans la base d'analyse (elle couvre ~230 sociétés emblématiques ; cela ne prouve pas l'absence d'avantage).</div>`}
-      ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${esc(c.mstruct.why)}</div>`:''}
+      ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${esc(c.moat.why)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
+      ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${esc(c.mstruct.why)}</div>`:`<div>${NEV} <span class="mut">Structure de marché non évaluée.</span></div>`}
       ${c.ai?`<div>${aiTag(c)} ${esc(c.ai.why)}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
       ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
@@ -1529,8 +1551,9 @@ function openDetail(id,tab){
   $('#drawer').innerHTML=`
   <div class="dhead"><div class="dlg">${logoHTML(c,58)}${gradeBadge(c.score,36)}</div>
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
-    <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank})${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${sigPill(c.signal)} ${moatTag(c)} ${aiTag(c)}</div></div>
+    <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank}) · Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${sigPill(c.signal)} ${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
+    <div class="mut" style="font-size:11.5px;margin-top:4px">La note (lettre) juge les fondamentaux ; le signal mesure le timing technique, indépendamment de la note.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
@@ -1564,7 +1587,11 @@ function renderMethod(){
     <div class="card"><h4>Construction des notes</h4><div class="summary" style="margin:0">
       Pour chaque indicateur, chaque société est classée en <b>percentile au sein de son indice</b> (S&amp;P 500 ou STOXX 600). La moyenne des percentiles d'un pilier est elle-même reclassée en percentile : une note de 80 signifie « meilleure que 80 % des sociétés de son indice ».<br><br>
       Les piliers <b>Valorisation</b> et <b>Solidité du bilan</b> sont calculés <b>au sein du même secteur</b> (une banque n'est pas comparée à un éditeur de logiciels). Les ratios de levier et l'Altman Z sont exclus pour les financières et les foncières.<br><br>
-      Pondérations : ${PILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}.</div></div>
+      <b>Note fondamentale et timing technique sont séparés.</b> La note (lettre A à E) ne repose que sur les 5 piliers fondamentaux. Le <b>timing technique</b> (signal et note sur 100) résume 10 contrôles de tendance et de momentum : il indique le moment du marché, pas la qualité de l'entreprise. Une société peut donc être bien notée avec un timing négatif.<br><br>
+      <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…), qui ne peut jamais être classé « bon marché ». Avant classement, chaque indicateur est écrêté au 2e-98e centile de l'indice.<br><br>
+      <b>Cycliques</b> (énergie, matières premières, chimie de base, mémoire et stockage, automobile, transport maritime, aérien, construction…) : le PER est calculé sur un bénéfice normalisé (marge nette moyenne des derniers exercices × CA actuel), PER prévisionnel et PEG sont ignorés ; les marges nette et opérationnelle du pilier rentabilité sont des moyennes pluriannuelles ; le pilier croissance ne retient que les croissances sur 3 ans. Le drapeau « Cyclique — bénéfices possiblement au pic » signale une marge actuelle supérieure à 1,5 fois sa moyenne.<br><br>
+      <b>MOAT</b> : quatre états, large, étroit, pas de MOAT (société évaluée) et non évalué. La base d'analyse ne couvre qu'une partie des sociétés.<br><br>
+      Pondérations de la note fondamentale : ${FPILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}.</div></div>
     <div class="card"><h4>Sources, devises &amp; limites</h4><div class="summary" style="margin:0">
       <b>Composition :</b> S&amp;P 500 (Wikipedia), STOXX Europe 600 (composition de l'ETF Xtrackers, ISIN rapprochés des symboles Yahoo).<br>
       <b>Données :</b> Yahoo Finance via yfinance (profils, KPI, consensus, états financiers annuels, cours ajustés pour les indicateurs techniques).<br>

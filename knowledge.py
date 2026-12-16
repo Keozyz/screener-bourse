@@ -306,6 +306,12 @@ MOAT = {
     "AM.PA": ("Étroit", ["INT"], "Dassault Aviation : Rafale et Falcon."),
 }
 
+# Sociétés ÉVALUÉES et jugées SANS MOAT : symbole -> explication.
+# Toute société absente de MOAT et de NO_MOAT est « Non évaluée » (et non « sans MOAT »).
+NO_MOAT = {
+    # "XYZ": "Produit banalisé, aucun avantage durable identifié.",
+}
+
 # ------------------------------------------------------------------ Structures de marché
 STRUCT = {
     # Monopoles / quasi-monopoles
@@ -719,11 +725,13 @@ def apply_themes(companies):
     for c in companies:
         c["themes"] = []
         m = MOAT.get(c["id"])
-        if m:
-            c["moat"] = {"w": m[0], "src": m[1], "why": m[2]}
+        c["moat"] = {"w": m[0], "src": m[1], "why": m[2]} if m else None
+        # état explicite : "Large" / "Étroit" / "Aucun" (évaluée sans MOAT) / None (non évaluée)
+        c["moat_eval"] = m[0] if m else ("Aucun" if c["id"] in NO_MOAT else None)
+        if not m and c["id"] in NO_MOAT:
+            c["moat_none_why"] = NO_MOAT[c["id"]]
         s = STRUCT.get(c["id"])
-        if s:
-            c["mstruct"] = {"t": s[0], "why": s[1]}
+        c["mstruct"] = {"t": s[0], "why": s[1]} if s else None
         c["ai"] = ai_exposure(c)
 
     themes = []

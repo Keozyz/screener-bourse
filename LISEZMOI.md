@@ -59,7 +59,19 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 - `data/cache/`     : états financiers annuels (28 jours), comptes trimestriels (jusqu'au prochain bilan),
                       correspondances ISIN → symboles
 
-Pondérations des piliers : variable `WEIGHTS` dans `update_data.py`.
+Pondérations des piliers : variable `WEIGHTS` dans `scoring.py`.
+- `ratios.py`       : ratios aberrants -> n.d., prochaine date de résultats, bénéfices normalisés des cycliques
+- `scoring.py`      : note fondamentale (5 piliers, winsorisation, cycliques) et timing technique (séparé)
+- `freshness.py`    : séance attendue par place de cotation, alerte de retard des cours
+- `snapshots.py`    : instantané compact à chaque génération (`data/history/snap_*.json`), comparaison
+                      avec l'instantané d'il y a ~7 jours (« Note en hausse », « Nouveaux résultats publiés »)
+- `knowledge.py`    : `NO_MOAT` = sociétés évaluées SANS MOAT (les autres absentes de `MOAT` sont « non évaluées »)
+
+## Tests
+    .venv/bin/pip install -r requirements-dev.txt
+    .venv/bin/python -m pytest -q tests
+    # collecte de test sur quelques symboles, dans un dossier séparé :
+    SCREENER_DATA=/tmp/test SCREENER_HTML=/tmp/test/screener.html .venv/bin/python update_data.py --tickers EOG,MU,AZN.L,NESN.SW
 Les thèmes qualitatifs sont des appréciations analytiques, pas des données de marché.
 Outil d'aide à l'analyse, pas un conseil en investissement.
 
