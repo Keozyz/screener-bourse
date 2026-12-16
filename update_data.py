@@ -555,8 +555,8 @@ def technicals(df, bench):
         "Au-dessus du nuage Ichimoku": ichi == "au-dessus", "OBV en hausse (volumes acheteurs)": (obv_slope or 0) > 0,
     }
     raw = sum(1 if bool(x) else -1 for x in checks.values())
-    signal = ("Achat fort" if raw >= 6 else "Achat" if raw >= 2 else "Neutre" if raw > -2 else
-              "Vente" if raw > -6 else "Vente forte")
+    # tendance technique : libellés descriptifs (SN.SIGNALS), volontairement pas « achat / vente »
+    signal = SN.SIGNALS[0 if raw >= 6 else 1 if raw >= 2 else 2 if raw > -2 else 3 if raw > -6 else 4]
     # Courbes pour la fiche : 1 an, un point toutes les 2 séances (aligné sur la dernière séance)
     def sig4(x):
         if x is None or (isinstance(x, float) and math.isnan(x)):
@@ -716,6 +716,9 @@ def fetch_calendar_earnings(sym, today):
 
 def history_and_previous(companies, generated):
     """Instantané compact de cette génération + comparaison avec l'instantané de référence."""
+    for c in companies:  # lignes reprises d'une génération précédente : anciens libellés
+        if c.get("signal"):
+            c["signal"] = SN.norm_signal(c["signal"])
     prev_gen, prev_rows = SN.reference(HIST_DIR, generated[:10])
     SN.apply_previous(companies, prev_rows)
     SN.save(HIST_DIR, companies, generated)

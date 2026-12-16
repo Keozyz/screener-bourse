@@ -28,3 +28,13 @@ def test_legacy_snapshot_is_readable(tmp_path):
                                                           "companies": [{"id": "MU", "score": 100}]}))
     gen, rows = SN.reference(str(tmp_path), "2026-12-16")
     assert gen == "2026-12-01 00:04" and rows["MU"]["score"] == 100
+
+
+def test_old_signal_labels_become_descriptive(tmp_path):
+    assert SN.norm_signal("Achat fort") == "Très positive" and SN.norm_signal("Vente") == "Négative"
+    assert SN.norm_signal("Neutre") == "Neutre" and SN.norm_signal(None) is None
+    comp = [{"id": "MMM", "score": 71, "signal": "Achat"}, {"id": "EOG", "score": 100, "signal": "Vente forte"}]
+    SN.save(str(tmp_path), comp, "2026-12-08 21:25")
+    _, rows = SN.reference(str(tmp_path), "2026-12-16")
+    assert rows["MMM"]["signal"] == "Positive" and rows["EOG"]["signal"] == "Très négative"
+    assert set(SN.LEGACY_SIGNAL.values()) <= set(SN.SIGNALS)

@@ -14,6 +14,14 @@ from datetime import date, timedelta
 FIELDS = ("score", "s_valuation", "s_growth", "s_profitability", "s_health", "s_dividend", "s_technical",
           "signal", "sk_last_q", "index")
 REF_DAYS = 7
+# Libellés de la tendance technique (descriptifs, pas des recommandations) et anciens libellés
+SIGNALS = ("Très positive", "Positive", "Neutre", "Négative", "Très négative")
+LEGACY_SIGNAL = {"Achat fort": "Très positive", "Achat": "Positive", "Vente": "Négative", "Vente forte": "Très négative"}
+
+
+def norm_signal(s):
+    """Convertit un ancien libellé (« Achat fort »…) en libellé descriptif ; laisse les autres intacts."""
+    return LEGACY_SIGNAL.get(s, s)
 KEEP_ALL_DAYS = 14   # au-delà : un instantané par jour
 SNAP_RE = re.compile(r"^snap_(\d{4}-\d{2}-\d{2})_(\d{4})\.json$")
 LEGACY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")  # anciens instantanés hebdomadaires complets
@@ -82,8 +90,13 @@ def load(path):
         d = json.load(f)
     if "rows" in d:
         flds = d["fields"]
-        return d.get("generated"), {k: dict(zip(flds, v)) for k, v in d["rows"].items()}
-    return d.get("generated"), {c["id"]: {k: c.get(k) for k in FIELDS} for c in d.get("companies", [])}
+        rows = {k: dict(zip(flds, v)) for k, v in d["rows"].items()}
+    else:
+        rows = {c["id"]: {k: c.get(k) for k in FIELDS} for c in d.get("companies", [])}
+    for r in rows.values():
+        if "signal" in r:
+            r["signal"] = norm_signal(r["signal"])
+    return d.get("generated"), rows
 
 
 def reference(hist_dir, today):

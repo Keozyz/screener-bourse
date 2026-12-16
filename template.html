@@ -560,7 +560,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
       <select id="fTheme"><option value="">Tous les thèmes</option></select>
       <select id="fSector"><option value="">Tous les secteurs</option></select>
       <select id="fCountry"><option value="">Tous les pays</option></select>
-      <select id="fSignal"><option value="">Signal technique</option><option>Achat fort</option><option>Achat</option><option>Neutre</option><option>Vente</option><option>Vente forte</option></select>
+      <select id="fSignal"><option value="">Tendance technique</option><option>Très positive</option><option>Positive</option><option>Neutre</option><option>Négative</option><option>Très négative</option></select>
       <select id="fGrade"><option value="">Note fondamentale</option><option value="75">A (≥ 75)</option><option value="60">B ou mieux</option><option value="45">C ou mieux</option></select>
       <select id="fMoat" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
       <select id="fAI"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
@@ -683,9 +683,11 @@ const plain = s => String(s).replace(/<[^>]+>/g,'');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gradeOf = s => nul(s)?null: s>=75?'A':s>=60?'B':s>=45?'C':s>=30?'D':'E';
 const gradeBadge = (s,z) => { const g=gradeOf(s); return g?`<span class="grade g${g}" ${z?`style="width:${z}px;height:${z}px;font-size:${z*.5}px"`:''}>${g}</span>`:D; };
-const sigCls = {"Achat fort":"sig-af","Achat":"sig-a","Neutre":"sig-n","Vente":"sig-v","Vente forte":"sig-vf"};
-const sigIco = {"Achat fort":"▲▲","Achat":"▲","Neutre":"●","Vente":"▼","Vente forte":"▼▼"};
-const sigPill = s => s?`<span class="pill ${sigCls[s]}">${sigIco[s]} ${s}</span>`:D;
+// Tendance technique : libellés descriptifs (pas des recommandations). SIG_OLD : anciens libellés (liens partagés, données en cache).
+const SIG_OLD = {"Achat fort":"Très positive","Achat":"Positive","Vente":"Négative","Vente forte":"Très négative"};
+const sigCls = {"Très positive":"sig-af","Positive":"sig-a","Neutre":"sig-n","Négative":"sig-v","Très négative":"sig-vf"};
+const sigIco = {"Très positive":"▲▲","Positive":"▲","Neutre":"●","Négative":"▼","Très négative":"▼▼"};
+const sigPill = (s,long) => s?`<span class="pill ${sigCls[s]||'sig-n'}" title="Tendance technique ${esc(s.toLowerCase())} : mesure le moment du marché, pas une recommandation">${sigIco[s]||''} ${long?'Tendance technique '+esc(s.toLowerCase()):esc(s)}</span>`:D;
 const trendTxt = t => !t?D:`<span class="${/Hauss/.test(t)?'pos':/Baiss/.test(t)?'neg':''}">${({"Haussière forte":"⬈⬈","Haussière":"⬈","Neutre":"→","Baissière":"⬊","Baissière forte":"⬊⬊"}[t]||'')}</span> ${t}`;
 const recoFR = {strong_buy:"Achat fort",buy:"Achat",hold:"Conserver",underperform:"Sous-performance",sell:"Vente",none:"—"};
 const moatTag = c => c.moat?`<span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span>`:(c.moat_eval==='Aucun'?'<span class="tag">Pas de MOAT</span>':'');
@@ -765,7 +767,7 @@ const G = {
   stoch:{n:"Stochastique %K (14)",d:"Position du cours dans la fourchette haut/bas des 14 dernières séances.",f:"(Cours − plus bas 14 j) / (plus haut 14 j − plus bas 14 j) × 100",r:"> 80 : proche du haut de la fourchette ; < 20 : proche du bas.",i:v=>v>80?"Proche des plus hauts récents (suracheté à court terme)":v<20?"Proche des plus bas récents (survendu à court terme)":"Milieu de fourchette"},
   willr:{n:"Williams %R",d:"Variante inversée du stochastique (de −100 à 0).",f:"(Plus haut 14 j − cours) / (plus haut − plus bas) × −100",r:"> −20 : suracheté ; < −80 : survendu.",i:v=>v>-20?"Suracheté à court terme":v<-80?"Survendu à court terme":"Neutre"},
   mfi:{n:"MFI (Money Flow Index)",d:"« RSI pondéré par les volumes » : indique si l'argent entre dans le titre ou en sort.",f:"RSI appliqué au flux monétaire (prix typique × volume)",r:"> 80 : afflux excessif ; < 20 : sorties excessives. Une divergence MFI/prix annonce souvent un retournement.",i:v=>v>80?"Afflux de capitaux excessif (suracheté)":v<20?"Sorties de capitaux excessives (survendu)":v>50?"Flux acheteurs dominants":"Flux vendeurs dominants"},
-  macd:{n:"MACD (12, 26, 9)",d:"Écart entre deux moyennes mobiles exponentielles (12 et 26 j) comparé à sa propre moyenne (signal, 9 j). Mesure l'accélération de la tendance.",f:"MACD = MME12 − MME26 ; signal = MME9(MACD)",r:"MACD au-dessus du signal = momentum haussier ; croisement à la hausse = signal d'achat classique.",i:(v,c)=>c.macd_pos?`Momentum haussier${c.macd_cross==='haussier'?' — croisement haussier récent (signal d\'achat)':''}`:`Momentum baissier${c.macd_cross==='baissier'?' — croisement baissier récent (signal de vente)':''}`},
+  macd:{n:"MACD (12, 26, 9)",d:"Écart entre deux moyennes mobiles exponentielles (12 et 26 j) comparé à sa propre moyenne (signal, 9 j). Mesure l'accélération de la tendance.",f:"MACD = MME12 − MME26 ; signal = MME9(MACD)",r:"MACD au-dessus du signal = momentum haussier ; croisement à la hausse = retournement haussier classique.",i:(v,c)=>c.macd_pos?`Momentum haussier${c.macd_cross==='haussier'?' — croisement haussier récent (signal d\'achat)':''}`:`Momentum baissier${c.macd_cross==='baissier'?' — croisement baissier récent (signal de vente)':''}`},
   adx:{n:"ADX (14) et ±DI",d:"Force d'une tendance quelle que soit sa direction, avec +DI (pression acheteuse) et −DI (pression vendeuse).",f:"Moyenne lissée de |+DI − −DI| / (+DI + −DI)",r:"< 20 : pas de tendance (marché en range) ; 20-25 : naissante ; > 25 : tendance établie ; > 40 : très forte.",i:(v,c)=>`${v<20?'Pas de tendance nette':v<25?'Tendance naissante':v<40?'Tendance établie':'Tendance très forte'}, ${c.di_pos?'acheteurs':'vendeurs'} aux commandes (${c.di_pos?'+DI > −DI':'−DI > +DI'})`},
   dist_sma20:{n:"Écart à la MM20",d:"Distance du cours à sa moyenne mobile 20 jours (tendance court terme, ~1 mois).",f:"Cours / MM20 − 1",r:"Au-dessus = tendance court terme haussière.",i:v=>v>0?"Au-dessus de sa tendance d'un mois":"Sous sa tendance d'un mois"},
   dist_sma50:{n:"Écart à la MM50",d:"Distance à la moyenne mobile 50 jours (tendance moyen terme, ~1 trimestre).",f:"Cours / MM50 − 1",r:"Référence suivie par les gérants ; souvent un support en tendance haussière.",i:v=>v>.1?"Nettement au-dessus de la MM50 : tendance forte mais étirée":v>0?"Au-dessus de la MM50 : tendance moyen terme haussière":v>-.1?"Sous la MM50 : tendance moyen terme fragile":"Nettement sous la MM50 : tendance moyen terme baissière"},
@@ -783,7 +785,7 @@ const G = {
   vol_regime:{n:"Régime de volatilité",d:"ATR actuel comparé à sa moyenne sur 1 an.",f:"ATR % actuel / moyenne 1 an",r:"> 1,3 : nervosité inhabituelle ; < 0,8 : calme.",i:v=>v>1.3?"Volatilité anormalement élevée":v<.8?"Volatilité anormalement basse":"Volatilité normale"},
   range_pos:{n:"Position dans le range 52 semaines",d:"Où se situe le cours entre son plus bas et son plus haut d'un an.",f:"(Cours − plus bas 52 s) / (plus haut − plus bas)",r:"Près de 100 % : sur ses plus hauts (force) ; près de 0 % : sur ses plus bas.",i:v=>v>.9?"Sur ses plus hauts annuels":v<.1?"Sur ses plus bas annuels":v>.5?"Moitié haute du range":"Moitié basse du range"},
   from_high:{n:"Écart au plus haut 52 semaines",d:"Distance au plus haut des 12 derniers mois.",f:"Cours / plus haut 52 s − 1",r:"Les titres proches de leurs plus hauts ont tendance à continuer (effet momentum).",dir:1},
-  tech_raw:{n:"Timing technique",d:"Somme de 10 contrôles techniques (+1 haussier, −1 baissier). Il donne le signal et la note de timing sur 100 ((score + 10) × 5). Il mesure le moment du marché, pas la qualité de l'entreprise : une société peut avoir une excellente note fondamentale et un timing négatif.",f:"Σ signaux (de −10 à +10)",r:"≥ 6 : Achat fort ; 2 à 5 : Achat ; −1 à 1 : Neutre ; −5 à −2 : Vente ; ≤ −6 : Vente forte."},
+  tech_raw:{n:"Timing technique",d:"Somme de 10 contrôles techniques (+1 haussier, −1 baissier). Il donne la tendance technique (de « très négative » à « très positive ») et la note de timing sur 100 ((score + 10) × 5). Il mesure le moment du marché, pas la qualité de l'entreprise : une société peut avoir une excellente note fondamentale et un timing négatif.",f:"Σ signaux (de −10 à +10)",r:"≥ 6 : très positive ; 2 à 5 : positive ; −1 à 1 : neutre ; −5 à −2 : négative ; ≤ −6 : très négative. Ce sont des descriptions de l'état technique du cours, pas des recommandations d'achat ou de vente."},
 };
 function tipHTML(k,c){
   const g=G[k]; if(!g) return '';
@@ -897,7 +899,7 @@ const PRESETS = [
   {k:"value",t:"Décotées",f:c=>c.s_valuation>=80&&c.net_margin>0},
   {k:"growth",t:"Forte croissance",f:c=>c.rev_growth>0.15&&c.eps_growth>0.15},
   {k:"div",t:"Dividendes solides",f:c=>c.div_yield>=0.03&&c.payout>0&&c.payout<0.8&&c.s_health>=40},
-  {k:"mom",t:"Momentum",f:c=>c.signal==="Achat fort"&&c.rs_6m>0},
+  {k:"mom",t:"Momentum",f:c=>c.signal==="Très positive"&&c.rs_6m>0},
   {k:"golden",t:"Golden cross récent",f:c=>c.sma_cross==="golden"},
   {k:"oversold",t:"Survendues (RSI < 30)",f:c=>c.rsi<30},
   {k:"overbought",t:"Surachetées (RSI > 70)",f:c=>c.rsi>70},
@@ -1013,14 +1015,14 @@ function computeMedians(){
 function renderSectors(){
   const by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
   const list=Object.entries(by).map(([s,a])=>({s,a,avg:a.reduce((t,c)=>t+(c.score||0),0)/a.length})).sort((a,b)=>b.avg-a.avg);
-  const order=["Achat fort","Achat","Neutre","Vente","Vente forte"],colr={"Achat fort":"#0aac23","Achat":"#6cc070","Neutre":"#a3a8b0","Vente":"#f18a59","Vente forte":"#dc3c3d"};
+  const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"#0aac23","Positive":"#6cc070","Neutre":"#a3a8b0","Négative":"#f18a59","Très négative":"#dc3c3d"};
   $('#secgrid').innerHTML=list.map(({s,a,avg})=>{
     const sig={}; a.forEach(c=>sig[c.signal]=(sig[c.signal]||0)+1);
     const md=k=>median(a.map(c=>c[k]));
     const top=[...a].sort((x,y)=>(y.score||0)-(x.score||0)).slice(0,4);
     return `<div class="sec" data-sec="${esc(s)}"><h3>${gradeBadge(avg,22)} ${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+(c.mcap||0),0)))}</span></h3>
       ${FPILL.map(p=>{const v=a.reduce((t,c)=>t+(c['s_'+p]||0),0)/a.length;return `<div class="prow"><span class="mut">${PNAME[p]}</span><span class="ptrack"><i style="width:${v}%"></i></span><b class="num">${v.toFixed(0)}</b></div>`}).join('')}
-      <div class="stack">${order.filter(o=>sig[o]).map(o=>`<i style="flex:${sig[o]};background:${colr[o]}" title="${o} : ${sig[o]}"></i>`).join('')}</div>
+      <div class="stack">${order.filter(o=>sig[o]).map(o=>`<i style="flex:${sig[o]};background:${colr[o]}" title="Tendance technique ${o.toLowerCase()} : ${sig[o]}"></i>`).join('')}</div>
       <div class="mut" style="font-size:11.5px">${order.filter(o=>sig[o]).map(o=>`${sigIco[o]} ${o} ${sig[o]}`).join(' · ')}</div>
       <div class="mut" style="margin-top:8px;font-size:12px">PER méd. <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
       <div style="margin-top:7px;font-size:12px">Meilleures notes : ${top.map(c=>`<b>${esc(c.ticker)}</b> ${n(c.score,0)}`).join(' · ')}</div></div>`}).join('');
@@ -1479,7 +1481,7 @@ function analystBox(c){
 function techCard(c){
   const tchecks=c.tech_checks||{};
   return `<div class="card full"><h4>Timing technique ${qi('tech_raw',c)}<span class="r">${gradeBadge(c.s_technical,20)} ${n(c.s_technical,0)}/100</span></h4>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sigPill(c.signal)} <span>${trendTxt(c.trend)}</span><span class="mut">Score ${c.tech_raw>0?'+':''}${n(c.tech_raw,0)} / 10</span></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${sigPill(c.signal,1)} <span>${trendTxt(c.trend)}</span><span class="mut">Score ${c.tech_raw>0?'+':''}${n(c.tech_raw,0)} / 10</span></div>
       <div class="checks" style="margin-bottom:8px">${Object.entries(tchecks).map(([k,v])=>`<div><span class="${v?'ok':'ko'}">${v?'✓':'✗'}</span>${esc(k)}</div>`).join('')}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
       <div>
@@ -1679,7 +1681,7 @@ function openDetail(id,tab){
     <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank}) · Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${sigPill(c.signal)} ${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}</div>
-    <div class="mut" style="font-size:11.5px;margin-top:4px">La note (lettre) juge les fondamentaux ; le signal mesure le timing technique, indépendamment de la note.</div></div>
+    <div class="mut" style="font-size:11.5px;margin-top:4px">La note (lettre) juge les fondamentaux ; la tendance technique décrit le moment du marché, indépendamment de la note. Ni l'une ni l'autre n'est une recommandation d'investissement.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
@@ -1758,7 +1760,7 @@ function renderMethod(){
     <div class="card"><h4>Construction des notes</h4><div class="summary" style="margin:0">
       Pour chaque indicateur, chaque société est classée en <b>percentile au sein de son indice</b> (S&amp;P 500 ou STOXX 600). La moyenne des percentiles d'un pilier est elle-même reclassée en percentile : une note de 80 signifie « meilleure que 80 % des sociétés de son indice ».<br><br>
       Les piliers <b>Valorisation</b> et <b>Solidité du bilan</b> sont calculés <b>au sein du même secteur</b> (une banque n'est pas comparée à un éditeur de logiciels). Les ratios de levier et l'Altman Z sont exclus pour les financières et les foncières.<br><br>
-      <b>Note fondamentale et timing technique sont séparés.</b> La note (lettre A à E) ne repose que sur les 5 piliers fondamentaux. Le <b>timing technique</b> (signal et note sur 100) résume 10 contrôles de tendance et de momentum : il indique le moment du marché, pas la qualité de l'entreprise. Une société peut donc être bien notée avec un timing négatif.<br><br>
+      <b>Note fondamentale et timing technique sont séparés.</b> La note (lettre A à E) ne repose que sur les 5 piliers fondamentaux. Le <b>timing technique</b> (tendance technique, de « très négative » à « très positive », et note sur 100) résume 10 contrôles de tendance et de momentum : il indique le moment du marché, pas la qualité de l'entreprise. Une société peut donc être bien notée avec un timing négatif.<br><br>
       <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…), qui ne peut jamais être classé « bon marché ». Avant classement, chaque indicateur est écrêté au 2e-98e centile de l'indice.<br><br>
       <b>Cycliques</b> (énergie, matières premières, chimie de base, mémoire et stockage, automobile, transport maritime, aérien, construction…) : le PER est calculé sur un bénéfice normalisé (marge nette moyenne des derniers exercices × CA actuel), PER prévisionnel et PEG sont ignorés ; les marges nette et opérationnelle du pilier rentabilité sont des moyennes pluriannuelles ; le pilier croissance ne retient que les croissances sur 3 ans. Le drapeau « Cyclique — bénéfices possiblement au pic » signale une marge actuelle supérieure à 1,5 fois sa moyenne.<br><br>
       <b>Valorisation vs historique</b> : PER et VE/EBITDA actuels comparés à leur moyenne aux clôtures des derniers exercices publiés (4 au plus chez Yahoo, 3 au minimum) ; information affichée à part, elle n'entre pas dans la note.<br><br>
@@ -1872,7 +1874,7 @@ function applyState(o){
       if(o.q){st.q=o.q;$('#q').value=o.q;}
       fillSelects();
       [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([sel,k])=>{
-        const v=o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
+        const v=k==='signal'?(SIG_OLD[o[k]]||o[k]):o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
       st.sort=COL[o.sort]?o.sort:HDEF.sort; st.dir=o.dir||HDEF.dir;
       renderTable(); $('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
     } else if(TABS.includes(t)){
