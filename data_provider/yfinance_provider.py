@@ -10,12 +10,12 @@ from .base import MarketDataProvider
 class YFinanceProvider(MarketDataProvider):
     name = "yfinance"
 
-    def history(self, symbols, period=None, start=None, end=None, threads=True):
+    def history(self, symbols, period=None, start=None, end=None, threads=True, interval="1d", adjusted=True):
         symbols = list(symbols)
         if not symbols:
             return {}
         kw = {"start": start, "end": end} if start else {"period": period or "2y"}
-        df = yf.download(symbols, interval="1d", group_by="ticker", auto_adjust=True,
+        df = yf.download(symbols, interval=interval, group_by="ticker", auto_adjust=adjusted,
                          threads=threads, progress=False, **kw)
         out = {}
         for s in symbols:

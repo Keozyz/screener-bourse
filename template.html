@@ -712,6 +712,8 @@ const G = {
   peg:{n:"PEG",d:"PER rapporté à la croissance attendue du bénéfice par action.",f:"PER / (croissance du BPA attendue × 100)",r:"< 1 : croissance pas chère ; 1-2 : correct ; > 2 : on paie cher la croissance.",dir:-1,i:v=>lvl(v,[1,2,3],["La croissance n'est pas payée cher","Croissance payée correctement","Croissance payée cher","Croissance payée très cher"])},
   ps:{n:"Prix / Ventes",d:"Valorisation par rapport au chiffre d'affaires ; utile quand les bénéfices sont faibles.",f:"Capitalisation / CA 12 mois",r:"À lire avec la marge : un P/S de 10 est normal avec 40 % de marge nette, cher avec 5 %.",dir:-1},
   pb:{n:"Prix / Actif net",d:"Valorisation rapportée aux fonds propres comptables.",f:"Capitalisation / capitaux propres",r:"Pertinent pour banques et assurances (~1× = valeur comptable). Peu parlant pour les sociétés d'actifs immatériels.",dir:-1},
+  pe_vs_avg:{n:"PER par rapport à sa moyenne historique",d:"Écart entre le PER actuel et la moyenne des PER de la société à la clôture de ses derniers exercices (3 à 4 exercices publiés).",f:"PER actuel / moyenne des PER des exercices − 1",r:"Négatif = décote par rapport à son propre passé ; positif = prime. À lire avec la croissance : une décote peut refléter une dégradation des perspectives. Non évalué s'il y a moins de 3 exercices bénéficiaires exploitables."},
+  eve_vs_avg:{n:"VE / EBITDA par rapport à sa moyenne historique",d:"Écart entre le VE / EBITDA actuel et sa moyenne aux clôtures des derniers exercices.",f:"VE/EBITDA actuel / moyenne des exercices − 1",r:"Moins sensible que le PER aux éléments exceptionnels et à l'endettement. Négatif = décote, positif = prime."},
   ev_ebitda:{n:"VE / EBITDA",d:"Multiple de valorisation qui intègre la dette ; permet de comparer des sociétés différemment endettées.",f:"(Capitalisation + dette − trésorerie) / EBITDA",r:"< 8 : bon marché ; 8-15 : moyen ; > 20 : cher (hors forte croissance).",dir:-1,i:v=>lvl(v,[8,15,25],["Bon marché","Moyen","Cher","Très cher"])},
   ev_sales:{n:"VE / CA",d:"Valeur d'entreprise rapportée au chiffre d'affaires.",f:"Valeur d'entreprise / CA",r:"Comme le P/S mais en tenant compte de la dette.",dir:-1},
   ev_fcf:{n:"VE / FCF",d:"Années de free cash-flow nécessaires pour « racheter » l'entreprise, dette comprise.",f:"Valeur d'entreprise / free cash-flow",r:"< 15 : attractif ; > 35 : exigeant.",dir:-1},
@@ -811,8 +813,22 @@ const COL = {
   mcap:{t:"Capi.",v:c=>c.mcap,h:c=>money(c.mcap)},
   revenue:{t:"CA",v:c=>c.revenue,h:c=>money(c.revenue)},
 };
+// écart à la moyenne historique : texte neutre (une décote n'est pas une recommandation)
+const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${(v*100).toFixed(0)} %</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
+function valHistCard(c){
+  const ys=(c.val_hist||[]).filter(y=>!nul(y.pe)||!nul(y.ev_ebitda));
+  const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:y[k].toFixed(1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:avg.toFixed(1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} exercices</div>`:''}</td><td class="num"><b>${nul(now)?D:now.toFixed(1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
+  const fx=v=>v.toFixed(1).replace('.',',')+'×';
+  const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 6px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} exercices, soit une <b>${vs<0?'décote':'prime'} de ${Math.abs(vs*100).toFixed(0)} %</b> par rapport à son historique.</div>`;
+  const syn=sum('PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)+sum('VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg);
+  const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:10.5px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
+      ${line('pe','PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)}${line('ev_ebitda','VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg)}</tbody></table></div>`
+    :`<div class="mut">Historique insuffisant pour cette société (comptes annuels ou cours de clôture indisponibles).</div>`;
+  return `<div class="chartc" style="margin-top:12px"><div class="ct">Valorisation par rapport à son propre historique ${qi('pe_vs_avg',c)}</div>${body}
+    <div class="help mut" style="font-size:12px;margin-top:6px">Multiples recalculés à la date de clôture de chaque exercice publié (Yahoo en fournit 4 au plus) : capitalisation à cette date (cours non ajusté des dividendes × nombre d'actions de l'exercice) rapportée au bénéfice net ou à l'EBITDA de l'exercice. Moyenne publiée seulement à partir de 3 exercices exploitables (bénéfice positif, multiple ≤ 100 pour le PER, ≤ 60 pour la VE/EBITDA). Le multiple actuel porte sur les 12 derniers mois. Une décote peut aussi refléter une dégradation des perspectives : ce n'est pas un signal d'achat.</div></div>`;
+}
 const MET = {
-  pe:["PER",xx],fpe:["PER att.",xx],peg:["PEG",v=>n(v,2)],ps:["P/S",xx],pb:["P/B",xx],ev_ebitda:["VE/EBITDA",xx],ev_fcf:["VE/FCF",xx],
+  pe:["PER",xx],pe_vs_avg:["PER vs moy.",vsAvg],eve_vs_avg:["VE/EBITDA vs moy.",vsAvg],fpe:["PER att.",xx],peg:["PEG",v=>n(v,2)],ps:["P/S",xx],pb:["P/B",xx],ev_ebitda:["VE/EBITDA",xx],ev_fcf:["VE/FCF",xx],
   fcf_yield:["Rdt FCF",pctC],upside:["Potentiel",pctC],rev_growth:["Croiss. CA",pctC],eps_growth:["Croiss. BPA",pctC],eps_fwd_growth:["BPA att.",pctC],
   rev_cagr3:["CAGR CA 3a",pctC],ni_cagr3:["CAGR RN 3a",pctC],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctC],net_margin:["Mg nette",pctC],
   fcf_margin:["Mg FCF",pctC],roic:["ROIC",pctC],roe:["ROE",pctC],roa:["ROA",pctC],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctC],
@@ -834,7 +850,7 @@ PILL.forEach(p=>COL['s_'+p]={t:PSHORT[p],cls:"c",tip:`Note ${PNAME[p]} (percenti
 const VIEWS = {
   essential:["Essentielle",["ticker","sector","last_px","chg_1d","score","pillars","signal","trend","spark","moat","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
   themes:["Thèmes & MOAT",["ticker","sector","score","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
-  valuation:["Valorisation",["ticker","sector","score","s_valuation","pe","fpe","peg","ps","ev_ebitda","ev_fcf","fcf_yield","upside"]],
+  valuation:["Valorisation",["ticker","sector","score","s_valuation","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","upside"]],
   quality:["Qualité & rentabilité",["ticker","sector","score","s_profitability","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
   growth:["Croissance",["ticker","sector","score","s_growth","rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40","revenue"]],
   health:["Solidité du bilan",["ticker","sector","score","s_health","net_debt_ebitda","debt_eq","interest_cov","current_ratio","piotroski","altman_z"]],
@@ -888,6 +904,7 @@ const PRESETS = [
   {k:"squeeze",t:"Compression Bollinger",f:c=>c.bb_squeeze<0.7},
   {k:"pio",t:"Piotroski ≥ 8",f:c=>c.piotroski>=8},
   {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
+  {k:"histlow",t:"Sous leur moyenne historique",f:c=>!nul(c.pe_vs_avg)&&c.pe_vs_avg<=-0.15&&(nul(c.eve_vs_avg)||c.eve_vs_avg<0)},
   {k:"improve",t:"Note en hausse"+(DATA.previous?" (vs "+String(DATA.previous).slice(0,10)+")":""),f:c=>!nul(c.score_prev)&&baseScore(c)-c.score_prev>=5},
   {k:"newq",t:"Nouveaux résultats publiés",f:c=>c.sk_new},
 ];
@@ -1601,7 +1618,8 @@ const DT={
   valo:c=>`<div class="gtitle">${gradeBadge(c.s_valuation,20)} Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· note ${n(c.s_valuation,0)}/100, comparée aux sociétés du même secteur</span></div>
     <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
     <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct">Multiples : ${esc(c.ticker)} et médiane du secteur</div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}<div class="help">Plus la barre est courte, moins l'action est chère par rapport à ses bénéfices, ventes ou actifs.</div></div>
-      <div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div></div>`,
+      <div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div></div>
+    ${valHistCard(c)}`,
   growth:c=>{const s=c.series||{},y=s.years||[];return `<div class="gtitle">${gradeBadge(c.s_growth,20)} Croissance <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· note ${n(c.s_growth,0)}/100</span></div>
     <div class="ktiles">${ktile(c,'rev_growth','Croissance du CA (1 an)',pctC)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctC)}${ktile(c,'eps_growth','Croissance du BPA',pctC)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctC)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctC)}${ktile(c,'rule40','Règle des 40',pctC)}</div>
     <div class="gtitle">Historique annuel <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· exercices publiés, en ${st.ccy}</span></div>
@@ -1718,6 +1736,7 @@ function renderMethod(){
       <b>Note fondamentale et timing technique sont séparés.</b> La note (lettre A à E) ne repose que sur les 5 piliers fondamentaux. Le <b>timing technique</b> (signal et note sur 100) résume 10 contrôles de tendance et de momentum : il indique le moment du marché, pas la qualité de l'entreprise. Une société peut donc être bien notée avec un timing négatif.<br><br>
       <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…), qui ne peut jamais être classé « bon marché ». Avant classement, chaque indicateur est écrêté au 2e-98e centile de l'indice.<br><br>
       <b>Cycliques</b> (énergie, matières premières, chimie de base, mémoire et stockage, automobile, transport maritime, aérien, construction…) : le PER est calculé sur un bénéfice normalisé (marge nette moyenne des derniers exercices × CA actuel), PER prévisionnel et PEG sont ignorés ; les marges nette et opérationnelle du pilier rentabilité sont des moyennes pluriannuelles ; le pilier croissance ne retient que les croissances sur 3 ans. Le drapeau « Cyclique — bénéfices possiblement au pic » signale une marge actuelle supérieure à 1,5 fois sa moyenne.<br><br>
+      <b>Valorisation vs historique</b> : PER et VE/EBITDA actuels comparés à leur moyenne aux clôtures des derniers exercices publiés (4 au plus chez Yahoo, 3 au minimum) ; information affichée à part, elle n'entre pas dans la note.<br><br>
       <b>MOAT</b> : quatre états, large, étroit, pas de MOAT (société évaluée) et non évalué. La base d'analyse ne couvre qu'une partie des sociétés.<br><br>
       Pondérations de la note fondamentale (par défaut) : ${FPILL.map(p=>`${PNAME[p]} <b>${Math.round(w[p]*100)} %</b>`).join(' · ')}. Le timing technique n'y entre pas (0 %).${wCustom()?`<br><b>Pondérations personnalisées actives dans ce navigateur</b> : ${weightsLine()} (réglables dans Paramètres).`:' Elles sont réglables dans Paramètres : note et rang sont alors recalculés dans le navigateur, avec la même méthode.'}</div></div>
     <div class="card"><h4>Sources, devises &amp; limites</h4><div class="summary" style="margin:0">

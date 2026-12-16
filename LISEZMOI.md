@@ -57,6 +57,8 @@ Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
   listes, `data/charts/<symbole>.json` chargé à l'ouverture d'une fiche). Il s'ouvre via un serveur web :
   `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
   l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
+- `valhist.py`      : PER et VE/EBITDA de chaque exercice publié et écart du multiple actuel à leur moyenne
+                      (« décote / prime vs sa moyenne ») ; cours mensuels non ajustés sur 5 ans
 - `site_build.py`   : découpage des données et page du mode site
 - Adresse partageable : l'adresse de la page (partie après #) suit la vue affichée (page, indice,
   sélection, thème, filtres, vue, tri, fiche ouverte, sociétés comparées) ; « Copier le lien » dans

@@ -15,7 +15,7 @@ SUB_UNITS = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
 FILL_FIELDS = [
     ("last_px", "Cours"), ("chg_1d", "Variation du jour"), ("mcap", "Capitalisation"),
     ("sector", "Secteur"), ("industry", "Industrie"),
-    ("pe", "PER"), ("fpe", "PER prévisionnel"), ("ev_ebitda", "VE/EBITDA"), ("pb", "Cours / actif net"),
+    ("pe", "PER"), ("pe_vs_avg", "PER vs sa moyenne historique"), ("fpe", "PER prévisionnel"), ("ev_ebitda", "VE/EBITDA"), ("pb", "Cours / actif net"),
     ("fcf_yield", "Rendement FCF"), ("roe", "ROE"), ("roic", "ROIC"), ("op_margin", "Marge opérationnelle"),
     ("net_margin", "Marge nette"), ("rev_growth", "Croissance du CA"), ("rev_cagr3", "Croissance du CA 3 ans"),
     ("eps_growth", "Croissance du BPA"), ("debt_eq", "Dette / fonds propres"), ("piotroski", "Piotroski"),

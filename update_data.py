@@ -45,6 +45,7 @@ import ratios as RT
 import sector_kpi as SK
 import site_build as SB
 import snapshots as SN
+import valhist as VH
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
@@ -298,7 +299,7 @@ def fundamentals(info, fx, fin, today=None):
             out["series"] = s
         elif k == "buyback_net":
             out["buyback_yield"] = safe_div(v * fxf if v is not None else None, mcap)
-        elif k not in ("equity", "_altman_parts"):
+        elif k not in ("equity", "_altman_parts", "vhist"):
             out[k] = v
     by = out.get("buyback_yield")
     out["shareholder_yield"] = out["div_yield"] + (by or 0)
@@ -328,7 +329,8 @@ def _series(df, names, n=4):
 def statements(sym):
     path = os.path.join(FIN_DIR, sym.replace("/", "_") + ".json")
     c = load_json(path, None)
-    if c and (time.time() - c.get("_ts", 0)) < FIN_TTL_DAYS * 86400:
+    # "vhist" (multiples historiques) absent des caches antérieurs : on retélécharge une fois
+    if c and (time.time() - c.get("_ts", 0)) < FIN_TTL_DAYS * 86400 and "vhist" in c.get("d", {}):
         return c["d"]
     d = None
     for k in range(3):
@@ -430,6 +432,7 @@ def compute_fin(inc, bs, cf):
         d["shares_cagr3"] = (shs[-1] / shs[-1 - n]) ** (1 / n) - 1
     years = [str(c.year) for c in inc.columns[:4]][::-1]
     d["series"] = {"years": years, "revenue": revs, "net_income": nis, "fcf": fcfs, "ocf": ocfs, "op_margin": opm}
+    d["vhist"] = VH.from_statements(inc, bs)
     return d
 
 
@@ -627,6 +630,24 @@ def download_history(symbols):
             except Exception:
                 continue
     return out
+
+
+def download_monthly(symbols):
+    """Cours mensuels non ajustés des dividendes sur 5 ans -> {symbole: {"AAAA-MM": cours}}
+    (valorisation par rapport à l'historique de la société)."""
+    log(f"Cours mensuels 5 ans de {len(symbols)} titres…")
+    out = {}
+    for i in range(0, len(symbols), 100):
+        chunk = symbols[i:i + 100]
+        for k in range(3):
+            try:
+                got = P.history(chunk, period="5y", interval="1mo", adjusted=False)
+                out.update({s: VH.monthly_closes(df) for s, df in got.items()})
+                break
+            except Exception as e:
+                log("  nouvel essai", e)
+                time.sleep(5 * (k + 1))
+    return {s: v for s, v in out.items() if v}
 
 
 STALE = []  # titres encore sans la séance attendue après le nouvel essai (rapport qualité)
@@ -851,6 +872,7 @@ def main():
     syms = [u["id"] for u in universe]
 
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    monthly = download_monthly(syms)
 
     log("Profils & KPI…")
     infos = {}
@@ -927,6 +949,14 @@ def main():
             failed.append(s)
         else:
             failed.append(s)
+        if info and fin.get("vhist") and row.get("mcap"):
+            cl = monthly.get(s) or {}
+            ys = VH.years(fin["vhist"], cl, row["mcap"], VH.last_close(cl),
+                          fx.get(major(info.get("financialCurrency") or info.get("currency") or "USD")))
+            if any(y["pe"] or y["ev_ebitda"] for y in ys):
+                row["val_hist"] = ys
+        elif s in prev and prev[s].get("val_hist"):
+            row["val_hist"] = prev[s]["val_hist"]
         if u["index"] == "STOXX600":
             row["sector"] = YAHOO_FR.get(row.get("yahoo_sector"), row.get("yahoo_sector") or "Autre")
             row["industry"] = row.get("yahoo_industry") or ""
@@ -955,6 +985,8 @@ def main():
         rows.append(row)
 
     fixed = finalize_rows(rows, today.isoformat())
+    for r in rows:  # après les contrôles : PER / VE-EBITDA actuels déjà nettoyés
+        r.update(VH.summary(r.get("val_hist") or [], r.get("pe"), r.get("ev_ebitda")))
     companies = to_companies(score(pd.DataFrame(rows)))
     themes = KB.apply_themes(companies)
 
