@@ -43,6 +43,8 @@ NOT_KPI = re.compile(
     r"costs?\b|fees\b|(?<!interest )margin|"
     r"property|lease|borrowings|notes|investments? in|purchases? of|proceeds|repayments?|change in|increase|decrease", re.I)
 PERIOD = re.compile(r"months|ended|quarter|weeks|\b20\d\d\b|\bQ[1-4]\b|fiscal|year", re.I)
+BAD = re.compile(r"^(add|less|plus|minus)\b|dilutive|subscription( and support| revenue)?$|subscription revenue|"
+                 r"^subscription\b(?!.*(subscribers|members))|revenue$", re.I)
 COUNT = re.compile(r"users?|DAU|MAU|WAU|DAP|MAP|uniques?|members|subscri|customers|accounts|households|deliveries|passengers|"
                    r"trips|nights|vehicles|units|headcount|employees|cardholders|policies|orders", re.I)
 YEARS = re.compile(r"\b(20\d\d)\b|'(\d\d)\b|\bQ[1-4][ ']?(\d\d)\b|\bF?Y?(\d\d)\b(?=\s*$)")
@@ -248,6 +250,8 @@ def company(cik):
     for f, acc, prim, per in rel:
         rows = release(cik, acc, prim) or []
         for lab, cur, prev, unit, money, is_pct in rows:
+            if BAD.search(lab) or NOT_KPI.search(lab.split(" · ")[-1]) and not re.search(r"\bper\b|ARPU|ARPA", lab, re.I):
+                continue
             m = {"M": 1e6, "Md": 1e9, "k": 1e3}.get(unit, 1)  # montants absolus : les échelles varient d'un communiqué à l'autre
             cur, prev, unit = cur * m, (prev * m if prev is not None else None), ""
             k = lab.lower()
