@@ -667,6 +667,14 @@ th .q{opacity:.7}
 .hhead{margin:0 0 10px}
 @media (max-width:1100px){.hdash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hcol:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}}
 @media (max-width:700px){.hdash,.hcol:nth-child(3){grid-template-columns:minmax(0,1fr);display:flex}.hdash{display:flex;flex-direction:column}}
+/* fiche ouverte (ordinateur) : plein écran, menu masqué ; il réapparaît quand le curseur touche le bord gauche */
+#sideHot{display:none}
+@media (min-width:901px){
+  body.dopen #drawer{width:100vw;box-shadow:none}
+  body.dopen #sideHot{display:block;position:fixed;left:0;top:0;bottom:0;width:12px;z-index:45}
+  body.dopen #side{position:fixed;left:0;top:0;bottom:0;z-index:46;margin-left:0 !important;transform:translateX(-100%);transition:transform .18s ease}
+  body.dopen.sidepeek #side{transform:none;box-shadow:10px 0 30px rgba(0,0,0,.35)}
+}
 @media (min-width:701px){.bar select{max-width:170px}.bar input[type=search]{width:240px}}
 #tbl .nm{display:inline-block;vertical-align:baseline;margin-left:7px;max-width:180px;font-size:12px;color:var(--text-3)}
 .wlb:not(.on),.cmpb:not(.on){opacity:0}
@@ -761,7 +769,7 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 </div>
 </div>
 </div>
-<div id="ov"></div>
+<div id="ov"></div><div id="sideHot" aria-hidden="true"></div>
 <aside id="drawer"></aside>
 <div id="cmpTray" role="region" aria-label="Comparateur"></div>
 <div id="tip"></div>
@@ -1472,7 +1480,7 @@ function openZoom(el){ // agrandit un graphique de la fiche ; les réglages et i
   z.classList.add('open');z.querySelector('.zclose').focus();
 }
 function closeZoom(){const z=$('#zoom');z.classList.remove('open');z.innerHTML='';hideTip();}
-function closeDetail(){closeZoom();$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();}
+function closeDetail(){closeZoom();document.body.classList.remove('dopen','sidepeek');$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();}
 
 /* ============ actualités : outils ============ */
 const NEWS=((DATA.news||{}).items||[]).filter(it=>/^https?:\/\//.test(it.u||''));
@@ -2210,7 +2218,7 @@ function openDetail(id,tab){
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div class="dbody" id="dbody"></div>`;
-  $('#drawer').classList.add('open');$('#ov').classList.add('open');writeHash();
+  $('#drawer').classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
   renderDTab(c);
 }
 function renderDTab(c){
@@ -3128,6 +3136,12 @@ function init(){
   document.addEventListener('mousemove',e=>{const tr=e.target.closest('[data-tr]');if(tr){const f=TTR[+tr.dataset.tr];if(f){showTip(e,f(+tr.dataset.i,+tr.dataset.j));return;}}
     const el=e.target.closest('[data-g]');if(!el){if(!TIPPIN&&!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
+  /*SIDEPEEK>*/
+  $('#sideHot').addEventListener('mouseenter',()=>{if(document.body.classList.contains('dopen'))document.body.classList.add('sidepeek');});
+  $('#side').addEventListener('mouseleave',()=>document.body.classList.remove('sidepeek'));
+  document.addEventListener('mousemove',e=>{if(document.body.classList.contains('sidepeek')&&e.clientX>$('#side').offsetWidth+24)document.body.classList.remove('sidepeek');},{passive:true});
+  $('#side').addEventListener('click',e=>{if(document.body.classList.contains('dopen')&&e.target.closest('a'))closeDetail();},true);
+  /*<SIDEPEEK*/
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
   $('#shareBtn').onclick=copyLink;
