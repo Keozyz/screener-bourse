@@ -153,6 +153,40 @@ GROUPS = {
 }
 
 
+# Bornes de vraisemblance : hors bornes, la valeur est douteuse et devient None (« n.d. »).
+# (WSE : marge brute 104 % ; SRG : marge EBITDA 110 % ; INDU-C : CA -190 % ; SDF : capex / amortissements -2)
+BOUNDS = {
+    "gm_t": (-1.0, 1.0), "ebitdam": (-5.0, 1.0), "opm_t": (-5.0, 1.0), "ffo_m": (-5.0, 1.0),
+    "rev_g": (-1.0, None), "capex_da": (0.0, None), "capex_s": (0.0, None), "sbc": (0.0, None),
+    "fcfm_t": (-5.0, 1.0), "rd": (0.0, None), "sga": (0.0, None),
+}
+
+
+def sane(k, v):
+    b = BOUNDS.get(k)
+    if b is None or not isinstance(v, (int, float)):
+        return v
+    lo, hi = b
+    if (lo is not None and v < lo) or (hi is not None and v > hi):
+        return None
+    return v
+
+
+def sane_row(row):
+    """Applique les bornes aux KPI sectoriels d'une ligne déjà calculée (y compris la règle de 40 qui en dépend).
+    Renvoie la liste des champs annulés."""
+    fixed = []
+    for k in BOUNDS:
+        for suf in ("", "_p"):
+            f = "k_" + k + suf
+            if row.get(f) is not None and sane(k, row[f]) is None:
+                row[f] = None
+                fixed.append(f)
+                if k in ("fcfm_t", "rev_g"):
+                    row["k_r40" + suf] = None
+    return fixed
+
+
 def group_of(sector, industry):
     ind = (industry or "").lower()
     if sector == "Finance":
@@ -348,7 +382,7 @@ def compute(raw, sector, industry, mcap_fc):
             return div(fcf, rev)
         if k == "ebitdam": return div(F("ebitda", i), rev)
         if k == "r40":
-            g, m = kpi("rev_g", i), kpi("fcfm_t", i)
+            g, m = sane("rev_g", kpi("rev_g", i)), sane("fcfm_t", kpi("fcfm_t", i))
             return g + m if g is not None and m is not None else None
         if k == "rd": return div(F("rd", i), rev)
         if k == "sbc": return div(F("sbc", i), rev)
@@ -408,6 +442,7 @@ def compute(raw, sector, industry, mcap_fc):
                     v = kpi(k, i)
                 except Exception:
                     v = None
+                v = sane(k, v)
                 out["k_" + k + suf] = round(v, 4) if isinstance(v, float) else v
     # séries trimestrielles pour la fiche (ancien → récent)
     n = min(nq, 8)

@@ -735,6 +735,8 @@ def finalize_rows(rows, today_iso, hist=None):
         HR.row_rules(r, hist.get(r["id"]))
         for k in RT.sanitize_row(r):
             fixed.setdefault(k, []).append(r["id"])
+        for k in SK.sane_row(r):
+            fixed.setdefault(k, []).append(r["id"])
         if r.get("next_earnings") and not RT.future_or_none(r["next_earnings"], today_iso):
             fixed.setdefault("next_earnings", []).append(r["id"])
             r["next_earnings"] = None
