@@ -38,6 +38,8 @@
 !hist_rules.py
 !price_clean.py
 !logos.py
+!icons/
+!icons/*.png
 !recette.py
 !supabase/
 !supabase/*.sql

@@ -53,6 +53,37 @@ BOOT = r"""<script>
 """
 
 
+# Appli installable (écran d'accueil du téléphone) : manifeste et icônes servis en clair, sans aucune donnée
+# (seulement le nom et le logo, déjà visibles sur la page de mot de passe). Le contenu reste chiffré.
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PLAIN = ("manifest.webmanifest", "icons/")  # fichiers du site jamais chiffrés
+ICONS = ("icon-192.png", "icon-512.png", "apple-touch-icon.png")
+MANIFEST = {
+    "name": "ScreenX — S&P 500 · STOXX 600", "short_name": "ScreenX", "lang": "fr", "dir": "ltr",
+    "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
+    "background_color": "#0b0e13", "theme_color": "#10151c",
+    "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+              {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+              {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+}
+PWA_HEAD = ('<link rel="manifest" href="manifest.webmanifest">'
+            '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
+            '<meta name="theme-color" content="#10151c">'
+            '<meta name="mobile-web-app-capable" content="yes">'
+            '<meta name="apple-mobile-web-app-capable" content="yes">'
+            '<meta name="apple-mobile-web-app-title" content="ScreenX">'
+            '<meta name="apple-mobile-web-app-status-bar-style" content="black">')
+
+
+def write_pwa(out_dir):
+    """Manifeste et icônes de l'appli installable dans out_dir."""
+    os.makedirs(os.path.join(out_dir, "icons"), exist_ok=True)
+    for n in ICONS:
+        shutil.copyfile(os.path.join(ROOT, "icons", n), os.path.join(out_dir, "icons", n))
+    with open(os.path.join(out_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
+        json.dump(MANIFEST, f, ensure_ascii=False, indent=1)
+
+
 def file_id(cid):
     """Nom de fichier sûr pour un symbole (même règle côté navigateur : fileId())."""
     return re.sub(r"[^A-Za-z0-9._-]", "_", cid)
@@ -74,6 +105,7 @@ def app_shell(template):
     """Interface du mode site : le script principal attend DATA (chargé par BOOT)."""
     assert template.count(APP_OPEN) == 1, "script principal introuvable dans template.html"
     html = template.replace("/*__DATA__*/null", "window.__DATA__")
+    html = html.replace("\n<title>", "\n" + PWA_HEAD + "\n<title>", 1)  # mode site seulement (le fichier unique n'a pas d'icônes à côté)
     html = html.replace(APP_OPEN, '<script type="text/x-screener-app" id="app">\nconst DATA = ', 1)
     i = html.rindex("</body>")
     return html[:i] + BOOT + html[i:]
@@ -98,6 +130,7 @@ def write_site(payload, template, out_dir):
         sizes[rel] = os.path.getsize(p)
 
     put("index.html", app_shell(template))
+    write_pwa(tmp)
     put("data/main.json", dumps(main))
     names = set()
     for cid, d in details.items():

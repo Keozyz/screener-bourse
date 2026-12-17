@@ -20,6 +20,7 @@ import os
 import shutil
 import sys
 
+import site_build as SB
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
@@ -28,7 +29,7 @@ ITER = 600_000
 
 PAGE = r"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><script>/*FRAME>*/(function(){var f;try{f=window.top!==window.self;}catch(e){f=true;}if(f){window.__FRAMED=true;document.documentElement.className="framed";}})();/*<FRAME*/</script><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<meta name="robots" content="noindex, nofollow">__PWA__<meta name="referrer" content="no-referrer"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#5b636e;--border:#dfe3e8;--accent:#2f5590;--err:#b5473f}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16181c;--text:#eceff3;--muted:#a3abb6;--border:#2a2e35;--accent:#4a6fa5;--err:#e08a80}}
@@ -146,7 +147,7 @@ def password_page(salt, iv=b"", ct=b"", site=False):
         a = page.index("async function open_(raw){")
         b = page.index("}\n", page.index("document.close();", a)) + 2
         page = page[:a] + page[b:]
-    page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "")
+    page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "").replace("__PWA__", SB.PWA_HEAD if site else "")
     return (page.replace("__SALT__", e(salt)).replace("__IV__", e(iv)).replace("__ITER__", str(ITER))
             .replace("__DATE__", date or "chaque samedi").replace("__SALTV__", salt_version()).replace("__CT__", e(ct)))
 
@@ -217,6 +218,8 @@ def encrypt_site(src_dir, dst_dir, pw):
         for name in files:
             src = os.path.join(root, name)
             rel = os.path.relpath(src, src_dir)
+            if rel.replace(os.sep, "/").startswith(SB.PLAIN):
+                continue  # manifeste et icônes : publiés en clair ci-dessous
             data = open(src, "rb").read()
             if rel == "index.html":
                 rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true").replace(SUPA_MARK, supa_config(), 1)
@@ -228,6 +231,7 @@ def encrypt_site(src_dir, dst_dir, pw):
             blob = encrypt_blob(key, data)
             open(dst, "wb").write(blob)
             n, total = n + 1, total + len(blob)
+    SB.write_pwa(dst_dir)  # appli installable : nom et logo seulement
     page = password_page(salt, site=True)
     open(os.path.join(dst_dir, "index.html"), "w").write(page)
     print(f"Site chiffré : {dst_dir} ({n} fichiers, {total / 1e6:.1f} Mo)")

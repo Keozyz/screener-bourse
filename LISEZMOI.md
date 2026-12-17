@@ -26,6 +26,12 @@ publient pas de comptes trimestriels (publication semestrielle, ex. LVMH), ils s
 comptes annuels et marqués « annuel ».
 Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 
+## Sur téléphone : appli sur l'écran d'accueil
+Ouvrir le site, puis **iPhone** (Safari) : Partager → « Sur l'écran d'accueil » ; **Android** (Chrome) : menu ⋮ →
+« Installer l'application » (ou « Ajouter à l'écran d'accueil »). ScreenX s'ouvre alors en plein écran avec son icône ;
+le mot de passe reste demandé (cocher « Se souvenir » une fois dans l'appli). Seuls le manifeste (`manifest.webmanifest` :
+nom et couleurs) et les icônes (`icons/`) sont publiés en clair ; tout le reste du site reste chiffré.
+
 ## Installation (une seule fois, pour la mise à jour des données)
     python3 -m venv .venv
     .venv/bin/pip install -r requirements.txt

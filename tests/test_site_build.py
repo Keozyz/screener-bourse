@@ -50,7 +50,9 @@ def test_encrypted_site_roundtrip(tmp_path, monkeypatch):
     EP.encrypt_site(str(web), str(site), "mot-de-passe-de-test")
     files = {str(p.relative_to(site)) for p in site.rglob("*") if p.is_file()}
     assert files == {"index.html", "app.bin", "data/main.json.bin", "data/charts/MC.PA.json.bin",
-                     "data/charts/BRK-B.json.bin", "data/charts/OCTV-SDB.ST.json.bin"}
+                     "data/charts/BRK-B.json.bin", "data/charts/OCTV-SDB.ST.json.bin",
+                     # appli installable : seuls le manifeste et les icônes sont en clair
+                     "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"}
     key = EP.derive("mot-de-passe-de-test", EP.site_salt())
     main = json.loads(EP.decrypt_blob(key, (site / "data" / "main.json.bin").read_bytes()))
     assert main["companies"][1]["id"] == "BRK-B"
