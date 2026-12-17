@@ -206,6 +206,22 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 #tip .f{font-family:ui-monospace,Menlo,monospace;font-size:11.2px;color:var(--text-2);background:var(--surface-2);border-radius:4px;padding:3px 6px;margin:5px 0}
 #tip .r{color:var(--text-2)}
 #tip .i{margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+#tip .tl{margin-bottom:6px}
+#tip .tt{display:grid;gap:2px;border-top:1px solid var(--border);padding-top:5px}
+#tip .tr{display:grid;grid-template-columns:10px 1fr auto 52px;gap:7px;align-items:center;color:var(--text-2);font-size:12px}
+#tip .tr i{width:10px;height:10px;border-radius:3px}
+#tip .tr b{font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}#tip .tr em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+#tip .tr.on,#tip .tr.on b{color:var(--text);font-weight:700}
+#tip .tr.tot{border-top:1px solid var(--border);padding-top:3px;margin-top:2px}
+#dbody .chartc:not(.nozoom),.zoomable{cursor:zoom-in}
+#dbody .chartc:not(.nozoom):hover,.zoomable:hover{border-color:var(--accent)}
+#zoom{position:fixed;inset:0;z-index:55;background:rgba(5,10,20,.6);display:none;align-items:center;justify-content:center;padding:24px}
+#zoom.open{display:flex}
+#zoom .zbox{background:var(--bg);border-radius:14px;width:min(1100px,100%);max-height:100%;overflow:auto;padding:14px;position:relative}
+#zoom .zbox>.chartc,#zoom .zbox>.zoomable{cursor:default;border-color:var(--border)}
+#zoom .zbox .ct{font-size:15px;padding-right:40px}
+#zoom .zclose{position:absolute;top:10px;right:12px;z-index:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer}
+@media (max-width:700px){#zoom{padding:8px}#zoom .zbox{padding:8px}}
 .legendbar{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:8px 2px;align-items:center}
 .glo{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px}
 .glo .card p{margin:4px 0;font-size:12.6px;color:var(--text-2)}
@@ -618,6 +634,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 <aside id="drawer"></aside>
 <div id="cmpTray" role="region" aria-label="Comparateur"></div>
 <div id="tip"></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Graphique agrandi"></div>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -1060,6 +1077,19 @@ function divColor(v,m){const cs=getComputedStyle(document.documentElement);const
 function renderMap(){drawMap($('#treemap'),U(),$('#mapMetric').value,$('#mapLegend'));}
 function showTip(e,h){const t=$('#tip');t.innerHTML=h;t.style.display='block';const r=t.getBoundingClientRect();t.style.left=Math.max(6,Math.min(e.clientX+14,innerWidth-r.width-10))+'px';t.style.top=(e.clientY+14+r.height>innerHeight?Math.max(6,e.clientY-r.height-10):e.clientY+14)+'px'}
 function hideTip(){$('#tip').style.display='none'}
+/*STIP>*/
+// Infobulles des graphiques : chaque marque porte data-tr="n" data-i data-j ; TTR[n](i,j) fabrique le contenu au survol
+const TTR=[];
+const ttReg=f=>TTR.push(f)-1;
+const ttAttr=(id,i,j)=>` data-tr="${id}" data-i="${i}" data-j="${j??0}"`;
+// Une couleur d'une barre empilée : montant, part du total, et le détail de la colonne
+function segTip(head,items,k,total,totName,fmt){
+  const pc=v=>total>0&&v>0?fr(v/total*100,1)+' %':'';
+  const it=items[k]||{},rows=items.map((x,j)=>x.v>0?`<div class="tr${j===k?' on':''}"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${plain(fmt(x.v))}</b><em>${pc(x.v)}</em></div>`:'').join('');
+  return `<div class="h">${esc(it.n||'')} · ${esc(String(head))}</div><div class="tl"><b>${plain(fmt(it.v))}</b>${pc(it.v)?` · <b>${pc(it.v)}</b> ${esc(totName)}`:''}</div>`+
+    `<div class="tt">${rows}<div class="tr tot"><i></i><span>${esc(totName==='du chiffre d\'affaires'?'Chiffre d\'affaires':'Total')}</span><b>${total>0?plain(fmt(total)):'—'}</b><em>${total>0&&totName!=='du chiffre d\'affaires'?'100 %':''}</em></div></div>`;
+}
+/*<STIP*/
 
 /* ============ secteurs ============ */
 function median(a){a=a.filter(v=>!nul(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
@@ -1256,7 +1286,13 @@ function wireChart(c){
   $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes':'Graphique en temps réel';drawChart(c)};
   drawChart(c);
 }
-function closeDetail(){$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();}
+function openZoom(el){ // agrandit un graphique de la fiche ; les réglages et infobulles restent actifs
+  const z=$('#zoom'),t=el.dataset.ztitle?`<div class="ct" style="margin-bottom:8px">${el.dataset.ztitle}</div>`:'';
+  hideTip();z.innerHTML=`<div class="zbox"><button class="zclose" title="Fermer (Échap)" aria-label="Fermer">✕</button>${el.classList.contains('chartc')?el.outerHTML:`<div class="chartc">${t}${el.innerHTML}</div>`}</div>`;
+  z.classList.add('open');z.querySelector('.zclose').focus();
+}
+function closeZoom(){const z=$('#zoom');z.classList.remove('open');z.innerHTML='';hideTip();}
+function closeDetail(){closeZoom();$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();}
 
 /* ============ actualités : outils ============ */
 const NEWS=((DATA.news||{}).items||[]).filter(it=>/^https?:\/\//.test(it.u||''));
@@ -1602,15 +1638,16 @@ function stackChart(f,lbl){
   const P=Object.keys(f.data).sort(),W=520,H=230,top=26,bot=26,N=P.length,bw=Math.min(92,W/N*.55);
   const tot=P.map(d=>f.data[d].reduce((s,v)=>s+(v>0?v:0),0)),mx=Math.max(...tot)||1,y=v=>(H-top-bot)*v/mx;
   let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
+  const tid=ttReg((i,j)=>segTip(lbl(P[i]),f.names.map((n,k)=>({n,c:bizColor(k,f),v:f.data[P[i]][k]})),j,tot[i],'du total',money));
   P.forEach((d,i)=>{const X=i*(W/N)+(W/N-bw)/2;let yy=H-bot;
     f.data[d].forEach((v,j)=>{if(!(v>0))return;const h=y(v);yy-=h;
-      g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"><title>${esc(f.names[j])} · ${lbl(d)} : ${plain(money(v))} (${fr(v/tot[i]*100,0)} %)</title></rect>`;});
+      g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"${ttAttr(tid,i,j)}></rect>`;});
     g+=`<text x="${X+bw/2}" y="${yy-7}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(money(tot[i]))}</text><text x="${X+bw/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(lbl(d))}</text>`;});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
 function shareBar(f,d){
-  const row=f.data[d],t=row.reduce((s,v)=>s+(v>0?v:0),0);
-  return `<div class="sharebar">${row.map((v,j)=>v>0?`<i style="flex:${v};background:${bizColor(j,f)}" title="${esc(f.names[j])} : ${fr(v/t*100,1)} %"></i>`:'').join('')}</div>`;
+  const row=f.data[d],t=row.reduce((s,v)=>s+(v>0?v:0),0),tid=ttReg((i,j)=>segTip(d.length>4?dLong(d):d,f.names.map((n,k)=>({n,c:bizColor(k,f),v:row[k]})),j,t,'du total',money));
+  return `<div class="sharebar">${row.map((v,j)=>v>0?`<i style="flex:${v};background:${bizColor(j,f)}"${ttAttr(tid,0,j)}></i>`:'').join('')}</div>`;
 }
 function qYoY(Q,key,member){
   const ax=Q&&Q[key]; if(!ax) return null;
@@ -1630,7 +1667,7 @@ function bizCard(c,key,title,help){
       <td><div class="shr"><i style="width:${fr(v/t*100,1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${fr(v/t*100,1)} %</span></td>
       <td class="num">${isA&&dp?pctC(gr):D}</td>${hasQ?`<td class="num">${pctC(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
   return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
-    <div class="bizg"><div>${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${esc(nm)}</span>`).join('')}</div></div>
+    <div class="bizg"><div class="zoomable" data-ztitle="${esc(title)}">${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${esc(nm)}</span>`).join('')}</div></div>
     <div style="min-width:0;overflow-x:auto">${shareBar(f,dl)}<table class="biztab"><thead><tr><th class="l">${key==='geo'?'Zone':key==='segments'?'Division':'Activité'}</th><th>CA ${isA?fyLbl(dl).toLowerCase():'trim.'}</th><th>Part</th><th>${isA?'Croiss. annuelle':''}</th>${hasQ?`<th title="Dernier trimestre comparé au même trimestre de l'an dernier">Dernier trim.</th>`:''}${opRow?'<th title="Résultat opérationnel de la division / son chiffre d\'affaires">Marge op.</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></div>
     <div class="help">${help}</div></div>`;
 }
@@ -1736,11 +1773,12 @@ function hcols(o){
   const W=520,H=190,top=22,bot=24,sl=W/N,bw=Math.min(54,sl*.62);
   const nums=v.filter(x=>!nul(x)),mx=Math.max(...nums,0),mn=Math.min(...nums,0),rng=(mx-mn)||1,y=x=>top+(mx-x)/rng*(H-top-bot);
   const L=hYL(o.labels,N);let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
+  const tid=ttReg(i=>{const x=v[i],p=i?v[i-1]:null,ch=!nul(x)&&!nul(p)&&p>0&&x>0?x/p-1:null;return `<div class="h">${esc(plain(o.title))} · ${esc(String(o.labels[i]))}</div><b>${plain(o.fmt(x))}</b>${nul(ch)?'':`<div class="r">${plain(pct(ch,1,true))} par rapport à ${esc(String(o.labels[i-1]))}</div>`}`;});
   const fi0=v.findIndex(x=>!nul(x)),im=v.indexOf(Math.max(...nums)),show=new Set([fi0,N-1]);
   if(im-fi0>1&&N-1-im>1) show.add(im);
   v.forEach((x,i)=>{const X=i*sl+(sl-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;if(nul(x))return;
     const y0=y(Math.max(x,0)),h=Math.max(1.5,Math.abs(y(x)-y(0)));
-    g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--div-neg)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"><title>${esc(String(o.labels[i]))} : ${plain(o.fmt(x))}</title></rect>`;
+    g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--div-neg)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"${ttAttr(tid,i)}></rect>`;
     if(show.has(i)) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${x>=0?y0-6:y(x)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(x))}</text>`;});
   if(o.from>0&&o.from<N) g+=`<line x1="${o.from*sl}" x2="${o.from*sl}" y1="${top-8}" y2="${H-bot}" stroke="var(--text-3)" stroke-dasharray="3 3"><title>Rupture de périmètre : exercices non comparables de part et d'autre</title></line>`;
   const r=o.nocagr?null:gcagr(v,o.labels,o.from||0),cg=r?r.g:null;
@@ -1752,12 +1790,13 @@ function hlines(o){
   const W=520,H=200,top=14,bot=24,lp=58,rp=10,nums=S.flatMap(s=>s.v.filter(x=>!nul(x)));
   let mx=Math.max(...nums,0),mn=Math.min(...nums,0);if(o.clip){mx=Math.min(mx,o.clip);mn=Math.max(mn,-o.clip);}const rng=(mx-mn)||1;
   const x=i=>lp+(N===1?0:i*(W-lp-rp)/(N-1)),y=v=>top+(mx-Math.max(Math.min(v,mx),mn))/rng*(H-top-bot),L=hYL(o.labels,N);
+  const tid=ttReg((i,j)=>`<div class="h">${esc(plain(o.title))} · ${esc(String(o.labels[i]))}</div><div class="tt">${S.map((s,k)=>nul(s.v[i])?'':`<div class="tr${k===j?' on':''}"><i style="background:${s.c}"></i><span>${esc(s.n)}</span><b>${plain(o.fmt(s.v[i]))}</b><em></em></div>`).join('')}</div>`);
   let g='';[mn,(mn+mx)/2,mx].forEach(t=>{g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" ${t===mn||t===mx?'':'stroke-dasharray="2 3"'}/><text x="${lp-6}" y="${y(t)+4}" font-size="11" text-anchor="end" fill="var(--text-3)">${plain((o.axis||o.fmt)(t,0))}</text>`;});
   if(mn<0&&mx>0) g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
   L.forEach((l,i)=>{g+=`<text x="${x(i)}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(l)}</text>`;});
   S.forEach(s=>{let d='',pen=false;s.v.forEach((v,i)=>{if(nul(v)){pen=false;return;}d+=`${pen?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;pen=true;});
     g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s.v.forEach((v,i)=>{if(nul(v))return;g+=`<circle cx="${x(i)}" cy="${y(v)}" r="${N>24?1.6:3.2}" fill="${s.c}" stroke="var(--surface)" stroke-width="1.5"/><circle cx="${x(i)}" cy="${y(v)}" r="9" fill="transparent"><title>${esc(s.n)} · ${esc(String(o.labels[i]))} : ${plain(o.fmt(v))}</title></circle>`;});});
+    s.v.forEach((v,i)=>{if(nul(v))return;g+=`<circle cx="${x(i)}" cy="${y(v)}" r="${N>24?1.6:3.2}" fill="${s.c}" stroke="var(--surface)" stroke-width="1.5"/><circle cx="${x(i)}" cy="${y(v)}" r="9" fill="transparent"${ttAttr(tid,i,S.indexOf(s))}></circle>`;});});
   const last=S.map(s=>{const i=s.v.map((v,j)=>nul(v)?-1:j).reduce((a,b)=>Math.max(a,b),-1);return i<0?'':`<span><i style="background:${s.c}"></i>${esc(s.n)} <b>${plain(o.fmt(s.v[i]))}</b></span>`;}).join('');
   return `${hOpen(o)}<div class="ct"><span>${o.title}</span></div>${o.ctl||''}<div class="leg" style="margin:2px 0 4px">${last}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${o.help?`<div class="help">${o.help}</div>`:''}</div>`;
 }
@@ -1766,9 +1805,10 @@ function hstack(o){
   if(!P.length) return o.opt&&!o.ctl?'':`${hOpen(o)}<div class="ct">${o.title}</div>${o.ctl||''}<div class="mut">Données indisponibles.</div></div>`;
   const W=520,H=210,top=22,bot=24,sl=W/N,bw=Math.min(54,sl*.62),L=hYL(o.labels,N);
   const tot=o.labels.map((_,i)=>P.reduce((s,p)=>s+(p.v[i]>0?p.v[i]:0),0)),lv=o.line?o.line.v:[],mx=Math.max(...tot,...lv.filter(x=>!nul(x)),0)||1,y=v=>(H-top-bot)*v/mx;
+  const tid=ttReg((i,j)=>segTip(o.labels[i],P.map(p=>({n:p.n,c:p.c,v:p.v[i]})),j,o.pctOf?o.pctOf[i]:tot[i],o.pctOf?'du chiffre d\'affaires':'du total',o.fmt));
   let g=`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="var(--border-2)"/>`;
   o.labels.forEach((lb,i)=>{const X=i*sl+(sl-bw)/2;let yy=H-bot;
-    P.forEach(p=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"><title>${esc(p.n)} · ${esc(String(lb))} : ${plain(o.fmt(v))}${o.pctOf&&o.pctOf[i]>0?` (${fr(v/o.pctOf[i]*100,1)} % du CA)`:''}</title></rect>`;});
+    P.forEach((p,j)=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"${ttAttr(tid,i,j)}></rect>`;});
     g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;
     if((i===N-1||i===0)&&tot[i]>0) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${yy-6}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(tot[i]))}</text>`;});
   if(o.line){let d='',pen=false;lv.forEach((v,i)=>{if(nul(v)){pen=false;return;}const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));d+=`${pen?'L':'M'}${X},${Y}`;pen=true;});
@@ -1987,7 +2027,7 @@ function openDetail(id,tab){
 }
 function renderDTab(c){
   const dr=$('#drawer'),same=dr._rk===c.id+'|'+st.dtab,top=dr.scrollTop; // même fiche, même onglet : on garde la position
-  dr._rk=c.id+'|'+st.dtab;
+  dr._rk=c.id+'|'+st.dtab;TTR.length=0;
   $('#dbody').innerHTML=DT[st.dtab](c);
   dr.querySelectorAll('#dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.dtab===st.dtab));
   dr.style.setProperty('--dh',$('.dhead').offsetHeight+'px');
@@ -2443,15 +2483,22 @@ function init(){
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
     const rg=e.target.closest('[data-cmprange]'); if(rg){st.cmpRange=+rg.dataset.cmprange;const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(CMP.map(id=>BYID[id]));return;}
     const o=e.target.closest('[data-open]'); if(o){e.preventDefault();openDetail(o.dataset.open);if(o.closest('#gres')){$('#gq').value='';$('#gres').style.display='none';}return;}
-    const hb=e.target.closest('.hseg button'),hk=hb&&hb.closest('[data-hk]'); if(hb&&hk&&!hb.disabled&&window._dc){const k=hk.dataset.hk,cur=hvGet(st.hv,k);st.hv[k]=hb.dataset.hper?{...cur,p:hb.dataset.hper}:{...cur,s:+hb.dataset.hspan};store.set('hv',JSON.stringify(st.hv));hk.outerHTML=histPart(k,window._dc);return;}
+    const hb=e.target.closest('.hseg button'),hk=hb&&hb.closest('[data-hk]'); if(hb&&hk&&!hb.disabled&&window._dc){const k=hk.dataset.hk,cur=hvGet(st.hv,k);st.hv[k]=hb.dataset.hper?{...cur,p:hb.dataset.hper}:{...cur,s:+hb.dataset.hspan};store.set('hv',JSON.stringify(st.hv));
+      const h=histPart(k,window._dc);document.querySelectorAll(`#dbody [data-hk="${k}"],#zoom [data-hk="${k}"]`).forEach(x=>x.outerHTML=h);return;}
+    if(e.target.closest('.zclose')||e.target.id==='zoom'){closeZoom();return;}
+    // toucher une couleur dans le graphique agrandi : infobulle (au doigt, il n'y a pas de survol)
+    const tt=e.target.closest('#zoom [data-tr]'); if(tt){const f=TTR[+tt.dataset.tr];if(f)showTip(e,f(+tt.dataset.i,+tt.dataset.j));return;}
+    if(e.target.closest('#zoom')) hideTip();
+    const zc=e.target.closest('#dbody .chartc:not(.nozoom),#dbody .zoomable'); if(zc&&!e.target.closest('button,a,select,input,.hseg')){openZoom(zc);return;}
     const d=e.target.closest('[data-dtab]'); if(d&&window._dc){e.preventDefault();st.dtab=d.dataset.dtab;renderDTab(window._dc);writeHash();return;}
     if(!e.target.closest('.gsearch')) $('#gres').style.display='none';
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#zoom').classList.contains('open'))closeZoom();else closeDetail();}});
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
   const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
-  document.addEventListener('mousemove',e=>{const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
+  document.addEventListener('mousemove',e=>{const tr=e.target.closest('[data-tr]');if(tr){const f=TTR[+tr.dataset.tr];if(f){showTip(e,f(+tr.dataset.i,+tr.dataset.j));return;}}
+    const el=e.target.closest('[data-g]');if(!el){if(!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
