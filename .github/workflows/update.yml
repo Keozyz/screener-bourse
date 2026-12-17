@@ -113,6 +113,8 @@ jobs:
           # Comptes (facultatif) : sans ces deux secrets, le bouton « Se connecter » indique que les comptes ne sont pas encore activés.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.SUPBASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Vérification anti-robot (facultative) : clé de site Cloudflare Turnstile (publique), en variable ou en secret.
+          SUPABASE_CAPTCHA_SITEKEY: ${{ vars.SUPABASE_CAPTCHA_SITEKEY || secrets.SUPABASE_CAPTCHA_SITEKEY }}
         run: |
           PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py --site web site
           rm -rf web

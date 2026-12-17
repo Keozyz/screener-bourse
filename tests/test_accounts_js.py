@@ -19,7 +19,8 @@ def test_email_link_hash_is_read():
 
 def test_error_messages_in_french():
     assert run(JS, "sbErr({error_code:'invalid_credentials',msg:'Invalid login credentials'},400)") == "E-mail ou mot de passe incorrect."
-    assert run(JS, "sbErr({msg:'User already registered'},422)") == "Un compte existe déjà avec cette adresse."
+    # pas de confirmation qu'une adresse a un compte (énumération des comptes)
+    assert "existe déjà" not in run(JS, "sbErr({msg:'User already registered'},422)")
     assert "injoignable" in run(JS, "sbErr(null,0)")
     assert run(JS, "sbErr({},500)").endswith("(500).")
 

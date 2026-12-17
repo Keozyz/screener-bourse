@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com https://s.tradingview.com https://www.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ScreenX — S&P 500 · STOXX 600</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
@@ -293,6 +295,11 @@ body.sidecol #side{margin-left:-252px}
 .aerr{background:#e5484d1f;color:var(--neg,#d33);border-radius:4px;padding:8px 10px;font-size:13px;margin:8px 0}
 .aok{background:#16a3941f;color:var(--text);border-radius:4px;padding:8px 10px;font-size:13px;margin:8px 0}
 .apriv{font-size:11.5px;color:var(--text-3);margin:12px 0 0;line-height:1.45}
+.pwm{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-3);margin:-4px 0 2px;min-height:14px}
+.pwm i{flex:0 0 90px;height:4px;border-radius:2px;background:var(--surface-3);position:relative;overflow:hidden}
+.pwm i::after{content:"";position:absolute;inset:0 auto 0 0;width:0;background:var(--critical)}
+.pwm[data-s="0"] i::after{width:20%}.pwm[data-s="1"] i::after{width:50%;background:#d97706}.pwm[data-s="2"] i::after{width:80%;background:var(--good)}.pwm[data-s="3"] i::after{width:100%;background:var(--good)}
+.acap{min-height:65px;margin:2px 0}
 .adel{margin-top:10px;font-size:13px}.adel summary{cursor:pointer;color:var(--text-2)}
 .wnhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}.wnhead h2{margin:0 0 4px;font-size:20px}.wnd{font-size:12.5px}
 .wnev{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
@@ -850,6 +857,7 @@ const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : 
 /* ============ formats ============ */
 const nul = v => v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v)); // NaN et ±Infinity = n.d.
 const D = '<span class="mut" title="non disponible">n.d.</span>';
+const isND = h => h==null || String(h).replace(/<[^>]*>/g,'').trim().replace(/\s+/g,' ').match(/^(n\.d\.|—|-)?$/)!==null;
 const plur = (n,w) => Math.abs(n)<2?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans
 /*SEARCH>*/
 // U1 : recherche tolérante — espaces ignorés, accents et casse indifférents, ’ ‘ ` ´ = ', « l'oreal » = « loreal »
@@ -1324,6 +1332,7 @@ function renderSectors(){
 function kv(c,rows){
   const md=SECMED[c.index+'|'+c.sector]||{};
   return `<div class="kv">${rows.map(([k,l,f])=>{const v=c[k],m=md[k],d=(G[k]||{}).dir;let dot='';
+    if(isND(f(v)))return '';  // valeur indisponible : la ligne n'est pas affichée
     if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
     return `<span class="k">${l} ${qi(k,c)}</span><span class="v">${dot}${f(v)}</span><span class="m">${nul(m)||typeof m!=='number'?'':'secteur '+plain(f(m))}</span>`}).join('')}</div>`;
 }
@@ -1345,6 +1354,7 @@ function gauge(v,lo,hi,stops,labels){
 function indRow(c,k,label,valHtml,extra){
   const g=G[k], key=k==='macd'?'macd_hist_pct':k, v=c[key];
   const vis=(extra||'').startsWith('<div')?extra:'';  // jauge éventuelle, pas de texte d'interprétation
+  if(isND(valHtml))return '';  // valeur indisponible : la ligne n'est pas affichée
   return `<div class="ind"><span class="k">${label} ${qi(k,c)}</span><span class="v">${valHtml}</span>${vis?`<span class="x">${vis}</span>`:''}</div>`;
 }
 
@@ -1730,6 +1740,7 @@ function pctile(c,k,dir){
 }
 function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[c.index+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
+  if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
   return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
     ${p===null?'':`<div class="pb" title="Position dans le secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
     <div class="ks"><span>${p===null?(o.sub||''):`mieux que ${Math.round(p*100)} % du secteur`}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
@@ -1765,7 +1776,7 @@ function analystBox(c){
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
   const lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
   return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">Potentiel vers l'objectif moyen</div><div style="font-size:28px;font-weight:750;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}">${plain(pct(c.upside,0,true))}</div></div>
-    <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes · note ${n(c.reco_mean,1)}/5 (1 = achat fort)</div></div></div>
+    <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
     <div style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
       <div title="Objectif moyen" style="position:absolute;left:${X(c.upside)};top:9px;width:14px;height:14px;border-radius:50%;background:var(--accent-2);border:2px solid var(--surface);transform:translateX(-50%)"></div>
@@ -2222,10 +2233,23 @@ function openDetail(id,tab){
   $('#drawer').classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
   renderDTab(c);
 }
+/* Valeurs indisponibles : la ligne (ou tuile) disparaît plutôt que d'afficher « n.d. ».
+   Dans un tableau à plusieurs colonnes, une ligne entièrement vide est retirée ; une case isolée reste vide. */
+function dropND(root){
+  const ND='.mut[title="non disponible"]';
+  root.querySelectorAll('.kt').forEach(t=>{const v=t.querySelector('.kv2');if(v&&isND(v.innerHTML))t.remove();});
+  root.querySelectorAll('tbody tr').forEach(tr=>{const td=[...tr.children].slice(1);
+    if(td.length&&td.every(x=>isND(x.innerHTML)))tr.remove();
+    else tr.querySelectorAll(ND).forEach(e=>e.remove());});
+  root.querySelectorAll(ND).forEach(e=>{const p=e.parentElement;if(p&&p.children.length<=2&&/:\s*$/.test((p.textContent||'').replace(/n\.d\./,'').trim()))p.remove();});
+  root.querySelectorAll('table').forEach(t=>{if(t.tBodies.length&&!t.querySelector('tbody tr'))t.remove();});
+  root.querySelectorAll('.ks span').forEach(e=>{if(!e.children.length&&/n\.d\./.test(e.textContent))e.textContent=e.textContent.split(' · ').filter(x=>!/n\.d\./.test(x)).join(' · ');});
+}
 function renderDTab(c){
   const dr=$('#drawer'),same=dr._rk===c.id+'|'+st.dtab,top=dr.scrollTop; // même fiche, même onglet : on garde la position
   dr._rk=c.id+'|'+st.dtab;TTR.length=0;
   $('#dbody').innerHTML=DT[st.dtab](c);
+  dropND($('#dbody'));
   dr.querySelectorAll('#dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.dtab===st.dtab));
   dr.style.setProperty('--dh',$('.dhead').offsetHeight+'px');
   dr.scrollTop=same?top:0;
@@ -2361,7 +2385,8 @@ function authHash(h){
 function sbErr(j,status){
   const m=String((j&&(j.msg||j.error_description||j.message||j.error_code||j.error))||'');
   const T=[[/invalid login credentials|invalid_credentials/i,'E-mail ou mot de passe incorrect.'],[/email not confirmed/i,'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.'],
-    [/already (been )?registered|user_already_exists/i,'Un compte existe déjà avec cette adresse.'],[/password should be at least|weak_password|weak/i,'Mot de passe trop faible : 8 caractères minimum.'],
+    [/already (been )?registered|user_already_exists|email_exists/i,'Impossible de créer un compte avec cette adresse. Si vous en avez déjà un, connectez-vous ou utilisez « Mot de passe oublié ».'],[/password should be at least|weak_password|weak|pwned|leaked/i,'Mot de passe refusé : trop faible ou déjà apparu dans une fuite de données. Choisissez-en un autre.'],
+    [/captcha/i,'La vérification anti-robot a échoué : recommencez-la.'],[/reauthenticat|current password|current_password/i,'Mot de passe actuel incorrect.'],
     [/rate limit|too many|over_email_send_rate_limit/i,'Trop de tentatives : réessayez dans quelques minutes.'],[/invalid.*email|unable to validate email|email_address_invalid/i,'Adresse e-mail invalide.'],
     [/signups? not allowed|signup_disabled/i,'Les inscriptions sont fermées pour le moment.'],[/same_password|different from the old/i,'Le nouveau mot de passe doit être différent de l\'ancien.'],[/jwt expired|invalid jwt|session_not_found/i,'Session expirée : reconnectez-vous.']];
   for(const [re,fr] of T) if(re.test(m)) return fr;
@@ -2396,9 +2421,57 @@ function wnEvents(c,b,today){
   return {since,ev};
 }
 /*<ACCT*/
+/* ---- sécurité des comptes ----
+   Les mots de passe ne passent que par Supabase (stockés hachés côté serveur, jamais lisibles par le site).
+   Ici : refus des mots de passe faibles, freinage des essais répétés sur cet appareil, vérification anti-robot
+   (Cloudflare Turnstile) quand elle est configurée. Le freinage côté serveur reste celui de Supabase. */
+const PW_COMMON=/^(password|passw0rd|motdepasse|azerty|qwerty|azertyuiop|qwertyuiop|abc123|admin|welcome|bienvenue|soleil|doudou|chouchou|loulou|marseille|parisien|screenx|bourse|trading|iloveyou|jetaime|football|dragon|monkey|letmein|sunshine|princess|starwars|superman|batman|liverpool|chelsea|arsenal|barcelona|juventus)/i;
+function pwCheck(pw,email){
+  pw=String(pw||'');const low=pw.toLowerCase(),user=String(email||'').split('@')[0].toLowerCase();
+  const cls=[/[a-z]/,/[A-Z]/,/[0-9]/,/[^A-Za-z0-9]/].filter(r=>r.test(pw)).length;
+  if(pw.length<10) return 'Mot de passe trop court : 10 caractères minimum.';
+  if(pw.length>128) return 'Mot de passe trop long : 128 caractères maximum.';
+  if(/^(.)\1+$/.test(pw)||/^(0123|1234|2345|3456|4567|5678|6789|abcd|qwer|azer)/i.test(low)&&new Set(low).size<7) return 'Mot de passe trop prévisible (suite ou caractère répété).';
+  const base=low.replace(/[^a-z]/g,'');
+  if(PW_COMMON.test(base)&&base.replace(PW_COMMON,'').length<4) return 'Mot de passe trop courant (un mot connu suivi de chiffres ou de symboles) : choisissez-en un autre.';
+  if(user.length>=4&&low.includes(user)) return 'Le mot de passe ne doit pas contenir votre adresse e-mail.';
+  if(pw.length<16&&cls<3) return 'Mélangez au moins trois types de caractères (minuscules, majuscules, chiffres, symboles) ou choisissez une phrase de 16 caractères ou plus.';
+  return '';
+}
+function pwScore(pw){ // 0 faible · 1 correct · 2 solide · 3 très solide
+  pw=String(pw||'');if(!pw||pwCheck(pw,''))return 0;
+  const cls=[/[a-z]/,/[A-Z]/,/[0-9]/,/[^A-Za-z0-9]/].filter(r=>r.test(pw)).length,u=new Set(pw).size;
+  return pw.length>=20&&u>=10?3:pw.length>=14&&cls>=3&&u>=8?2:1;
+}
+const LOCK_K='screenx_lock';
+function lockGet(){try{const o=JSON.parse(store.get(LOCK_K)||'null');return o&&typeof o==='object'?o:{n:0,until:0};}catch(e){return {n:0,until:0};}}
+function lockWait(){const w=Math.ceil((lockGet().until-Date.now())/1000);return w>0?w:0;}
+function lockFail(){ // 5 essais libres, puis 30 s, 1 min, 2 min… jusqu'à 15 min d'attente
+  const o=lockGet();o.n=(o.n||0)+1;if(o.n>=5)o.until=Date.now()+Math.min(900,30*2**(o.n-5))*1000;store.set(LOCK_K,JSON.stringify(o));
+}
+function lockReset(){store.remove(LOCK_K);}
+const fmtWait=s=>s>=60?Math.ceil(s/60)+' min':s+' s';
+const CAP={tok:'',id:null,loading:null};
+const capOn=()=>!!(SUPA&&SUPA.captcha);
+function capMount(){ // vérification anti-robot (Cloudflare Turnstile) dans le formulaire affiché
+  const el=$('#aCap');if(!el||!capOn())return;CAP.tok='';
+  if(!CAP.loading)CAP.loading=new Promise((ok,ko)=>{const sc=document.createElement('script');
+    sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=ok;sc.onerror=()=>{CAP.loading=null;ko(new Error('vérification anti-robot injoignable'));};document.head.appendChild(sc);});
+  CAP.loading.then(()=>{if(!document.body.contains(el))return;
+    CAP.id=window.turnstile.render(el,{sitekey:SUPA.captcha,language:'fr',theme:document.documentElement.dataset.theme==='dark'?'dark':'light',
+      callback:t=>{CAP.tok=t;},'expired-callback':()=>{CAP.tok='';},'error-callback':()=>{CAP.tok='';}});}).catch(e=>{ACCT.err='Vérification anti-robot indisponible : '+e.message;});
+}
+function capBody(o){ // jeton anti-robot joint aux demandes d'inscription, de connexion et de lien
+  if(!capOn())return o;
+  if(!CAP.tok) throw new Error('Cochez la vérification anti-robot avant de continuer.');
+  const t=CAP.tok;CAP.tok='';try{window.turnstile&&CAP.id!=null&&window.turnstile.reset(CAP.id);}catch(e){}
+  return {...o,gotrue_meta_security:{captcha_token:t}};
+}
 const ACCT={s:null,mode:'in',msg:'',err:'',busy:false,recovery:false,sync:'',pushT:0};
 const SBK='screenx_session',WNK='screenx_visits';
-const acctOn=()=>!!(SUPA&&SUPA.url&&SUPA.key);
+// Page affichée dans un cadre d'un autre site : les comptes sont coupés (pas de saisie de mot de passe piégeable)
+const FRAMED=(()=>{try{return window.top!==window.self;}catch(e){return true;}})();
+const acctOn=()=>!FRAMED&&!!(SUPA&&SUPA.url&&SUPA.key);
 function acctLoad(){try{const s=JSON.parse(store.get(SBK)||'null');if(s&&s.access_token&&s.refresh_token)ACCT.s=s;}catch(e){}}
 function acctSave(s){ACCT.s=s;if(s)store.set(SBK,JSON.stringify(s));else store.remove(SBK);}
 function acctSet(j,user){acctSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),
@@ -2476,43 +2549,69 @@ function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err
 function acctRender(){
   const D_=$('#acctDlg'),e=acctEmail(),note=(ACCT.err?`<div class="aerr">${esc(ACCT.err)}</div>`:'')+(ACCT.msg?`<div class="aok">${esc(ACCT.msg)}</div>`:'');
   const priv=`<p class="apriv">Seuls votre adresse e-mail, la liste des actions que vous suivez et la date de vos dernières visites sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
-  const pw=(id,ac,ph)=>`<input type="password" id="${id}" autocomplete="${ac}" minlength="8" required placeholder="${ph}">`;
+  const pw=(id,ac,ph,mt)=>`<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac==='new-password'?10:1}" maxlength="128" required placeholder="${ph}"${mt?' data-meter="1"':''}>${mt?'<div class="pwm" aria-live="polite"><i></i><span></span></div>':''}`;
+  const cap=capOn()?'<div id="aCap" class="acap"></div>':'';
+  const wait=lockWait(),lockMsg=wait?`<div class="aerr">Trop d'essais sur cet appareil : réessayez dans ${fmtWait(wait)}.</div>`:'';
   let body;
   if(!acctOn()) body=`<h3>Comptes ScreenX</h3><p>Les comptes ne sont pas encore activés sur ce site. En attendant, votre liste est enregistrée sur cet appareil et la page « Quoi de neuf » fonctionne déjà.</p>
     <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
-  else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${pw('aPw','new-password','Nouveau mot de passe (8 caractères minimum)')}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
+  else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${ACCT.recovery?'':pw('aPwOld','current-password','Mot de passe actuel')}${pw('aPw','new-password','Nouveau mot de passe (10 caractères minimum)',1)}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
   else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b>${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
     <div class="arow"><button class="abtn" data-acct="pf">Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
-    <a class="alink" data-amode="chpw">Changer mon mot de passe</a>
+    <a class="alink" data-amode="chpw">Changer mon mot de passe</a> · <a class="alink" data-acct="outall">Se déconnecter de tous les appareils</a>
     <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
-  else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail"><button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
+  else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${cap}<button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
   else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
-    <form data-aform="${ACCT.mode}"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail">${pw('aPw',ACCT.mode==='up'?'new-password':'current-password',ACCT.mode==='up'?'Mot de passe (8 caractères minimum)':'Mot de passe')}
-    <button class="abtn"${ACCT.busy?' disabled':''}>${ACCT.mode==='up'?'Créer mon compte':'Se connecter'}</button></form>
+    ${ACCT.mode==='in'?lockMsg:''}<form data-aform="${ACCT.mode}"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${pw('aPw',ACCT.mode==='up'?'new-password':'current-password',ACCT.mode==='up'?'Mot de passe (10 caractères minimum)':'Mot de passe',ACCT.mode==='up')}
+    ${ACCT.mode==='up'?'<p class="mut" style="font-size:11.5px;margin:0">Astuce : une phrase de plusieurs mots est plus sûre et plus facile à retenir qu\'un mot compliqué.</p>':''}${cap}
+    <button class="abtn"${ACCT.busy||(ACCT.mode==='in'&&wait)?' disabled':''}>${ACCT.mode==='up'?'Créer mon compte':'Se connecter'}</button></form>
     ${ACCT.mode==='in'?'<a class="alink" data-amode="forgot">Mot de passe oublié ?</a>':''}
     <p class="mut" style="font-size:12px;margin:10px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p>${priv}`;
   D_.innerHTML=`<div class="abox"><button class="zclose" data-acct="close" aria-label="Fermer">✕</button>${body}</div>`;
+  capMount();
+  D_.querySelectorAll('[data-meter]').forEach(i=>i.oninput=()=>{const sc=pwScore(i.value),m=i.nextElementSibling;if(!m)return;
+    m.dataset.s=i.value?sc:'';m.querySelector('span').textContent=!i.value?'':sc===0?(pwCheck(i.value,($('#aEm')||{}).value||acctEmail())||'Trop faible'):['','Correct','Solide','Très solide'][sc];});
+  if(lockWait()){clearTimeout(ACCT.lockT);ACCT.lockT=setTimeout(()=>{if($('#acctDlg').classList.contains('open'))acctRender();},Math.min(lockWait(),60)*1000);}
 }
 async function acctSubmit(kind,f){
-  const em=(f.querySelector('#aEm')||{}).value,pw=(f.querySelector('#aPw')||{}).value;
+  const em=String((f.querySelector('#aEm')||{}).value||'').trim(),pw=(f.querySelector('#aPw')||{}).value;
+  if(ACCT.busy) return;
   ACCT.busy=true;ACCT.err='';ACCT.msg='';
   try{
-    if(kind==='in'){acctSet(await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})},false));ACCT.msg='Vous êtes connecté.';acctRender();await acctPull();}
-    else if(kind==='up'){const j=await sbFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify({email:em,password:pw})},false);
+    if(kind==='in'){
+      const w=lockWait();if(w) throw new Error(`Trop d'essais sur cet appareil : réessayez dans ${fmtWait(w)}.`);
+      let j;try{j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(capBody({email:em,password:pw}))},false);}
+      catch(x){if(/incorrect/.test(x.message)){lockFail();await new Promise(r=>setTimeout(r,800));}throw x;}
+      lockReset();acctSet(j);ACCT.msg='Vous êtes connecté.';acctRender();await acctPull();}
+    else if(kind==='up'){const bad=pwCheck(pw,em);if(bad) throw new Error(bad);
+      const j=await sbFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify(capBody({email:em,password:pw}))},false);
       if(j&&j.access_token){acctSet(j);ACCT.msg='Compte créé : vous êtes connecté.';await acctPull();}
       else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${em} pour confirmer votre adresse, puis connectez-vous.`;}}
-    else if(kind==='forgot'){await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify({email:em})},false);
+    else if(kind==='forgot'){const last=+store.get('screenx_recover')||0;
+      if(Date.now()-last<60000) throw new Error('Un lien vient déjà d\'être demandé : patientez une minute avant d\'en redemander un.');
+      await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify(capBody({email:em}))},false);store.set('screenx_recover',Date.now());
       ACCT.mode='in';ACCT.msg=`Si un compte existe pour ${em}, un lien pour choisir un nouveau mot de passe vient d'être envoyé.`;}
     else if(kind==='newpw'){const pw2=(f.querySelector('#aPw2')||{}).value;
       if(pw2!==undefined&&pw!==pw2) throw new Error('Les deux mots de passe ne sont pas identiques.');
-      await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});ACCT.recovery=false;ACCT.mode='in';ACCT.msg='Mot de passe modifié.';}
+      const bad=pwCheck(pw,acctEmail());if(bad) throw new Error(bad);
+      const old=f.querySelector('#aPwOld');
+      if(old){ // changement depuis « Mon compte » : le mot de passe actuel est vérifié d'abord (une session volée ne suffit pas)
+        const w=lockWait();if(w) throw new Error(`Trop d'essais sur cet appareil : réessayez dans ${fmtWait(w)}.`);
+        if(old.value===pw) throw new Error('Le nouveau mot de passe doit être différent de l\'ancien.');
+        let j;try{j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:acctEmail(),password:old.value})},false);}
+        catch(x){if(/incorrect/.test(x.message)){lockFail();throw new Error('Mot de passe actuel incorrect.');}throw x;}
+        lockReset();acctSet(j);}
+      await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});
+      try{await sbFetch('/auth/v1/logout?scope=others',{method:'POST'});}catch(e){} // les autres appareils devront se reconnecter
+      ACCT.recovery=false;ACCT.mode='in';ACCT.msg='Mot de passe modifié. Les autres appareils ont été déconnectés.';}
   }catch(x){ACCT.err=x.message;}
   ACCT.busy=false;acctUI();acctRender();
 }
-async function acctAction(a){
+async function acctAction(a){ // a : action demandée
   if(a==='close') return acctClose();
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
   if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
+  if(a==='outall'){if(!confirm('Se déconnecter sur tous les appareils, y compris celui-ci ?'))return;try{await sbFetch('/auth/v1/logout?scope=global',{method:'POST'});}catch(e){}a='out';}
   if(a==='out'){try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
     try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}

@@ -28,7 +28,7 @@ ITER = 600_000
 
 PAGE = r"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#5b636e;--border:#dfe3e8;--accent:#2f5590;--err:#b5473f}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16181c;--text:#eceff3;--muted:#a3abb6;--border:#2a2e35;--accent:#4a6fa5;--err:#e08a80}}
@@ -74,7 +74,11 @@ document.getElementById("f").onsubmit=async e=>{
   try{const raw=await derive(document.getElementById("p").value);
     if(remember)LS.set(KEY,btoa(String.fromCharCode(...raw)));
     await open_(raw);
-  }catch(x){er.textContent="Mot de passe incorrect.";b.disabled=false;b.textContent="Ouvrir";}
+  }catch(x){ // attente croissante après chaque essai raté (1 s, 2 s, 4 s… jusqu'à 30 s)
+    const n=(+LS.get("screener_fail")||0)+1;LS.set("screener_fail",n);
+    const w=Math.min(30,2**Math.min(n-1,5));er.textContent="Mot de passe incorrect. Nouvel essai possible dans "+w+" s.";
+    setTimeout(()=>{b.disabled=false;b.textContent="Ouvrir";er.textContent="Mot de passe incorrect.";},w*1000);return;}
+  LS.rm("screener_fail");
 };
 </script></body></html>"""
 
@@ -148,7 +152,25 @@ def supa_config(env=None):
     if not re.fullmatch(r"[A-Za-z0-9._-]{30,}", key) or key.startswith("sb_secret_"):
         print("::warning::SUPABASE_ANON_KEY invalide (clé « anon » ou « publishable » attendue, jamais la clé secrète) : comptes désactivés")
         return b"null"
-    return json.dumps({"url": url, "key": key}).encode()
+    out = {"url": url, "key": key}
+    # Vérification anti-robot (facultative) : clé de site Cloudflare Turnstile, publique par conception.
+    # La clé secrète correspondante se colle dans Supabase (Authentication → Attack Protection), jamais ici.
+    cap = (env.get("SUPABASE_CAPTCHA_SITEKEY") or "").strip()
+    if cap:
+        if re.fullmatch(r"[0-3]x[0-9A-Za-z_-]{10,60}", cap):
+            out["captcha"] = cap
+        else:
+            print("::warning::SUPABASE_CAPTCHA_SITEKEY invalide (clé de site Turnstile attendue, commençant par 0x) : vérification anti-robot désactivée")
+    return json.dumps(out).encode()
+
+
+def password_warning(pw):
+    """Avertissement (sans jamais afficher le mot de passe) si le mot de passe de la page est trop court :
+    la page chiffrée peut être attaquée hors ligne, seule sa longueur la protège."""
+    if len(pw) < 14:
+        return ("::warning::Le mot de passe de la page fait moins de 14 caractères : une page chiffrée peut être attaquée "
+                "hors ligne sans limite d'essais. Choisissez une phrase de 4 mots ou plus (secret PAGE_PASSWORD).")
+    return None
 
 
 def encrypt_site(src_dir, dst_dir, pw):
@@ -178,6 +200,8 @@ def encrypt_site(src_dir, dst_dir, pw):
 
 def main():
     pw = os.environ.get("PAGE_PASSWORD")
+    if pw and password_warning(pw):
+        print(password_warning(pw))
     if not pw:
         sys.exit("PAGE_PASSWORD manquant")
     if sys.argv[1] == "--site":
