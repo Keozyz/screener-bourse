@@ -64,5 +64,5 @@ def test_logo_initials_fit():
     m = re.search(r"function logoHTML\(c,sz\)\{.*?\n\}", TPL, re.S).group(0)
     js = "const esc=x=>x;const LOGO_OK=/^data:image\\/png;base64,/;" + m
     small = run(js, "logoHTML({ticker:'MRK.DE',name:'x'},22)")
-    assert ">MR<" in small and "font-size:8px" in small
+    assert ">MR<" in small and "font-size:11px" in small  # audit U4 : jamais sous 11 px
     assert run(js, "logoHTML({ticker:'X',name:'x',logo:'javascript:alert(1)'},40)").count("<img") == 0

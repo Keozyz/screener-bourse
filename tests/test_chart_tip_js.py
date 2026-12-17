@@ -3,7 +3,7 @@ import re
 
 from jsengine import TPL, block, run
 
-HELP = "".join(re.search(p, TPL).group(0) for p in (r"const fr = .*?\n", r"const plain = .*?\n", r"const esc = .*?\n"))
+HELP = block("NF") + "".join(re.search(p, TPL).group(0) for p in ( r"const plain = .*?\n", r"const esc = .*?\n"))
 JS = HELP + "const fmt=v=>(v/1e9).toFixed(1)+' Md$';" + block("STIP")
 ITEMS = "[{n:'Dividendes',c:'#111',v:6e9},{n:'Rachats',c:'#222',v:14e9},{n:'Vide',c:'#333',v:null}]"
 

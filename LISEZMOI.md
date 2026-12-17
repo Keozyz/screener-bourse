@@ -101,6 +101,8 @@ Pondérations des piliers : variable `WEIGHTS` dans `scoring.py` (valeurs par d�
 ## Tests
     .venv/bin/pip install -r requirements-dev.txt
     .venv/bin/python -m pytest -q tests
+    # tests d'interface dans Chrome headless (vitesse, mobile, clavier, accessibilité) : site local requis
+    .venv/bin/python update_data.py --html-only && .venv/bin/python -m pytest -q tests/test_ui_audit.py tests/test_security_s.py
     SCREENER_JSON=data/screener.json .venv/bin/python -m pytest -q tests/test_data_coherence.py   # contrôles sur les données générées
     # collecte de test sur quelques symboles, dans un dossier séparé :
     SCREENER_DATA=/tmp/test SCREENER_HTML=/tmp/test/screener.html .venv/bin/python update_data.py --tickers EOG,MU,AZN.L,NESN.SW
