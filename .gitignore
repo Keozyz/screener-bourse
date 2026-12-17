@@ -4,6 +4,7 @@
 !.github/
 !.github/workflows/
 !.github/workflows/*.yml
+!.github/dependabot.yml
 !update_data.py
 !sector_kpi.py
 !knowledge.py

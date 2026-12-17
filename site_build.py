@@ -23,11 +23,12 @@ BOOT = r"""<script>
 /* Chargement du mode site : data/main.json puis lancement de l'interface ; détail des fiches à la demande.
    Version chiffrée (GitHub) : fichiers .bin (AES-GCM, clé dérivée du mot de passe, gardée pour la session). */
 (function(){
+  if(window.__FRAMED) return; // S3 : page intégrée dans un cadre : aucune donnée chargée
   const ENC=""" + ENC_MARK + r""";
   const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   let keyP=null;
   const key=()=>keyP||(keyP=(()=>{const rd=f=>{try{return f();}catch(e){return null;}};
-    const raw=window.__screener_k||rd(()=>sessionStorage.getItem('screener_k'))||rd(()=>localStorage.getItem('screener_key'));
+    const raw=window.__screener_k||rd(()=>sessionStorage.getItem('screener_k')); // posée par la page de mot de passe (S2 : la clé mémorisée y est vérifiée et datée)
     if(!raw) return Promise.reject(new Error('clé de déchiffrement absente : rouvrez la page'));
     return crypto.subtle.importKey('raw',b64(raw),'AES-GCM',false,['decrypt']);})());
   window.__fetchJSON=async(path,v)=>{

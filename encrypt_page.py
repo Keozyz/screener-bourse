@@ -27,7 +27,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 ITER = 600_000
 
 PAGE = r"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><script>/*FRAME>*/(function(){var f;try{f=window.top!==window.self;}catch(e){f=true;}if(f){window.__FRAMED=true;document.documentElement.className="framed";}})();/*<FRAME*/</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>ScreenX — accès protégé</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#5b636e;--border:#dfe3e8;--accent:#2f5590;--err:#b5473f}
@@ -39,18 +39,24 @@ p{margin:0;color:var(--muted);font-size:13.5px}
 input[type=password]{font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:inherit}
 label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
 button{font:inherit;font-weight:600;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+.framed body>*{display:none!important}.framed body>#framed{display:block!important}
 button:disabled{opacity:.6;cursor:wait}#e{color:var(--err);font-size:13px;min-height:1em}
 </style></head><body>
 <form id="f" autocomplete="on">
   <h1><svg class="xlogo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#284a7e"/><path d="M9 9l14 14" stroke="#ffffff" stroke-opacity=".45" stroke-width="3.4" stroke-linecap="round"/><path d="M8.5 23.5L23 9" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/><path d="M17.5 8.5H23.5V14.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ScreenX</h1>
   <p>Accès réservé. Saisissez le mot de passe qui vous a été communiqué.</p>
   <input type="password" id="p" placeholder="Mot de passe" autocomplete="current-password" required autofocus>
-  <label><input type="checkbox" id="r"> Se souvenir sur cet appareil</label>
+  <label><input type="checkbox" id="r"> Se souvenir sur cet appareil (30 jours)</label>
   <button id="b">Ouvrir</button><div id="e"></div>
   <p style="font-size:12px">Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).</p>
 </form>
 <script>
-const SALT="__SALT__",IV="__IV__",IT=__ITER__,CT="__CT__",KEY="screener_key";
+if(window.__FRAMED){ // S3 : page intégrée dans un cadre (clickjacking) : ni formulaire, ni déchiffrement
+  const d=document.createElement("p");d.id="framed";d.style.cssText="padding:24px;font:15px/1.5 sans-serif";
+  const a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ouvrir ScreenX dans un nouvel onglet";
+  d.append("Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",a);document.body.append(d);
+}else{
+const SALT="__SALT__",IV="__IV__",IT=__ITER__,CT="__CT__",KEY="screener_key___SALTV__",TTL=30*864e5; // S2 : clé mémorisée 30 jours, nom lié à la version du sel
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function open_(raw){
   const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
@@ -64,7 +70,11 @@ async function derive(pw){
 }
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},
   rm(k){try{localStorage.removeItem(k);}catch(e){}}}; // stockage bloqué : la page reste utilisable (mot de passe à chaque visite)
-const saved=LS.get(KEY);
+LS.rm("screener_key"); // ancien format (clé brute, sans date de fin) : supprimé
+for(let i=0;;i++){let k;try{k=localStorage.key(i);}catch(e){break;}if(k==null)break;if(/^screener_key_/.test(k)&&k!==KEY){LS.rm(k);i--;}} // autre version du sel : clé périmée
+const saved=(()=>{const v=LS.get(KEY);if(!v)return null;
+  try{const o=JSON.parse(v);if(o&&typeof o.k==="string"&&typeof o.exp==="number"&&o.exp>Date.now()&&o.exp<=Date.now()+TTL)return o.k;}catch(e){}
+  LS.rm(KEY);return null;})(); // expirée ou illisible : supprimée
 __SITE_OPEN__
 if(saved){open_(b64(saved)).catch(()=>LS.rm(KEY));}
 document.getElementById("f").onsubmit=async e=>{
@@ -72,7 +82,7 @@ document.getElementById("f").onsubmit=async e=>{
   b.disabled=true;b.textContent="Déchiffrement…";er.textContent="";
   const remember=document.getElementById("r").checked;
   try{const raw=await derive(document.getElementById("p").value);
-    if(remember)LS.set(KEY,btoa(String.fromCharCode(...raw)));
+    if(remember)LS.set(KEY,JSON.stringify({k:btoa(String.fromCharCode(...raw)),exp:Date.now()+TTL}));
     await open_(raw);
   }catch(x){ // attente croissante après chaque essai raté (1 s, 2 s, 4 s… jusqu'à 30 s)
     const n=(+LS.get("screener_fail")||0)+1;LS.set("screener_fail",n);
@@ -80,6 +90,7 @@ document.getElementById("f").onsubmit=async e=>{
     setTimeout(()=>{b.disabled=false;b.textContent="Ouvrir";er.textContent="Mot de passe incorrect.";},w*1000);return;}
   LS.rm("screener_fail");
 };
+}
 </script></body></html>"""
 
 
@@ -96,6 +107,15 @@ SITE_OPEN = r"""async function open_(raw){
   document.open();document.write(html);document.close();
 }"""
 ENC_MARK = "/*__ENC__*/false"
+
+
+def salt_version(env=None):
+    """Version du sel (PAGE_SALT, « v1 » par défaut), réduite à des caractères sûrs : elle entre dans le nom de la clé
+    mémorisée par « Se souvenir sur cet appareil ». Changer PAGE_SALT invalide donc toutes les clés mémorisées."""
+    v = (os.environ if env is None else env).get("PAGE_SALT", "v1")
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,32}", v):
+        return v
+    return "h" + hashlib.sha256(v.encode()).hexdigest()[:12]
 
 
 def site_salt():
@@ -128,7 +148,7 @@ def password_page(salt, iv=b"", ct=b"", site=False):
         page = page[:a] + page[b:]
     page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "")
     return (page.replace("__SALT__", e(salt)).replace("__IV__", e(iv)).replace("__ITER__", str(ITER))
-            .replace("__DATE__", date or "chaque samedi").replace("__CT__", e(ct)))
+            .replace("__DATE__", date or "chaque samedi").replace("__SALTV__", salt_version()).replace("__CT__", e(ct)))
 
 
 SUPA_MARK = b"/*__SUPA__*/null"
@@ -164,13 +184,28 @@ def supa_config(env=None):
     return json.dumps(out).encode()
 
 
+MIN_PW = 14
+
+
 def password_warning(pw):
-    """Avertissement (sans jamais afficher le mot de passe) si le mot de passe de la page est trop court :
-    la page chiffrée peut être attaquée hors ligne, seule sa longueur la protège."""
-    if len(pw) < 14:
-        return ("::warning::Le mot de passe de la page fait moins de 14 caractères : une page chiffrée peut être attaquée "
+    """Message (sans jamais afficher le mot de passe ni sa longueur) si le mot de passe de la page est trop court :
+    la page chiffrée et son sel sont publics, donc attaquables hors ligne sans limite d'essais."""
+    if len(pw) < MIN_PW:
+        return (f"Le mot de passe de la page fait moins de {MIN_PW} caractères : une page chiffrée peut être attaquée "
                 "hors ligne sans limite d'essais. Choisissez une phrase de 4 mots ou plus (secret PAGE_PASSWORD).")
     return None
+
+
+def check_password(pw, env=None):
+    """S1 : arrête le build si le mot de passe est trop court. ALLOW_WEAK_PASSWORD=1 : tests locaux seulement."""
+    env = os.environ if env is None else env
+    msg = password_warning(pw)
+    if not msg:
+        return
+    if env.get("ALLOW_WEAK_PASSWORD") == "1" and not env.get("GITHUB_ACTIONS"):
+        print("::warning::" + msg + " (accepté : ALLOW_WEAK_PASSWORD=1, test local)")
+        return
+    sys.exit("::error::" + msg)
 
 
 def encrypt_site(src_dir, dst_dir, pw):
@@ -200,10 +235,9 @@ def encrypt_site(src_dir, dst_dir, pw):
 
 def main():
     pw = os.environ.get("PAGE_PASSWORD")
-    if pw and password_warning(pw):
-        print(password_warning(pw))
     if not pw:
         sys.exit("PAGE_PASSWORD manquant")
+    check_password(pw)
     if sys.argv[1] == "--site":
         return encrypt_site(sys.argv[2], sys.argv[3], pw)
     src, dst = sys.argv[1], sys.argv[2]

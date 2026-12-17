@@ -121,8 +121,40 @@ Mise en service, une seule fois :
 1. Créer un projet gratuit sur supabase.com (région Europe, par exemple Paris ou Francfort).
 2. **SQL Editor** → coller le contenu de `supabase/schema.sql` → **Run**.
 3. **Authentication → URL Configuration** : *Site URL* et *Redirect URLs* = `https://keozyz.github.io/screener-bourse/`.
-4. **Authentication → Sign In / Providers → Email** : longueur minimale du mot de passe 8. Le service d'e-mail fourni par Supabase n'envoie qu'aux membres de l'équipe du projet : pour que tout le monde puisse confirmer son adresse et utiliser « Mot de passe oublié », brancher un service SMTP gratuit (Authentication → Emails → SMTP Settings), ou désactiver la confirmation d'e-mail.
+4. **Authentication → Sign In / Providers → Email** : longueur minimale du mot de passe 10. Le service d'e-mail fourni par Supabase n'envoie qu'aux membres de l'équipe du projet : pour que tout le monde puisse confirmer son adresse et utiliser « Mot de passe oublié », brancher un service SMTP gratuit (Authentication → Emails → SMTP Settings), ou désactiver la confirmation d'e-mail.
 5. **Project Settings → API** : copier l'URL du projet et la clé **anon** (ou *publishable*), jamais la clé secrète (*service_role* / *secret*).
 6. GitHub → dépôt → Settings → Secrets and variables → Actions : créer `SUPABASE_URL` et `SUPABASE_ANON_KEY`, puis relancer la mise à jour du site.
 
 Le workflow lit la base à chaque exécution pour éviter la mise en pause des projets gratuits inactifs.
+
+## Sécurité
+
+### Mot de passe du site
+- Le build échoue si `PAGE_PASSWORD` fait moins de 14 caractères : la page chiffrée et son sel sont publics, donc
+  n'importe qui peut essayer des mots de passe hors ligne, sans limite. Choisir une phrase d'au moins 4 mots.
+  `ALLOW_WEAK_PASSWORD=1` permet un mot de passe court pour un **test local** seulement (ignoré sur GitHub).
+- « Se souvenir sur cet appareil » garde la clé d'accès 30 jours au plus ; ensuite le mot de passe est redemandé.
+  Le bouton **Oublier cet appareil** (Paramètres) l'efface tout de suite.
+- **Retirer l'accès à tout le monde** (appareils mémorisés compris) : changer le mot de passe (secret `PAGE_PASSWORD`)
+  ou seulement la version du sel (variable ou secret `PAGE_SALT`, par exemple `v1` → `v2`), puis relancer la mise à jour.
+  Toutes les clés mémorisées deviennent invalides et sont effacées à la visite suivante.
+- Le site refuse de s'afficher à l'intérieur d'un autre site (cadre) : un lien propose de l'ouvrir dans un nouvel onglet.
+
+### Workflow GitHub
+- Les actions sont figées sur leur SHA de commit (version en commentaire) ; Dependabot (`.github/dependabot.yml`)
+  propose chaque semaine leurs mises à jour.
+- Le dépôt est public, ses journaux aussi : aucune étape n'affiche le corps d'une réponse d'un service externe.
+
+### Supabase : liste de contrôle (tableau de bord, à vérifier à la main)
+- [ ] **Authentication → Sign In / Providers → Email** : « Confirm email » activé.
+- [ ] **Authentication → Attack Protection** : captcha activé, fournisseur « Turnstile by Cloudflare », clé secrète renseignée
+      (la clé de site publique est la variable GitHub `SUPABASE_CAPTCHA_SITEKEY`).
+- [ ] **Authentication → Attack Protection** : « Prevent use of leaked passwords » (offre payante de Supabase ; sinon le site
+      refuse déjà les mots de passe courants et trop simples).
+- [ ] **Authentication → Sign In / Providers → Email** : longueur minimale du mot de passe 10, « Secure password change » activé.
+- [ ] **Authentication → Rate Limits** : limites par défaut conservées ou abaissées (connexions, inscriptions, e-mails).
+- [ ] **Authentication → URL Configuration** : *Site URL* et *Redirect URLs* limitées à `https://keozyz.github.io/screener-bourse/`.
+
+Contrôle automatique (sans clé secrète) : à chaque exécution, le workflow envoie une inscription vide sans jeton captcha ;
+elle doit être refusée par le captcha (aucun compte créé, aucun e-mail envoyé). Sinon un avertissement apparaît dans
+le journal. Les autres points ne se lisent pas sans la clé d'administration : ils restent à cocher à la main.

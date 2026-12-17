@@ -2,12 +2,18 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>/*FRAME>*/(function(){var f;try{f=window.top!==window.self;}catch(e){f=true;} // S3 : intégrée dans un cadre (clickjacking) -> rien n'est affiché
+  if(!f)return;window.__FRAMED=true;document.documentElement.classList.add('framed');
+  document.addEventListener('DOMContentLoaded',function(){var d=document.createElement('p'),a=document.createElement('a');d.id='framed';d.style.cssText='padding:24px;font:15px/1.5 sans-serif';
+    a.href=location.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir ScreenX dans un nouvel onglet';
+    d.append("Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",a);document.body.append(d);});})();/*<FRAME*/</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com https://s.tradingview.com https://www.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ScreenX — S&P 500 · STOXX 600</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>
+.framed body>*{display:none!important}.framed body>#framed{display:block!important}
 :root{
   color-scheme: light;
   --bg:#f4f5f7; --surface:#ffffff; --surface-2:#f3f4f6; --surface-3:#e7e9ed; --border:#e1e4e8; --border-2:#cbd0d7;
@@ -715,6 +721,9 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
       <div class="sg"><div class="sl">Partager cette vue</div>
         <button class="sdl" id="shareBtn"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> <span>Copier le lien<small>page, indice, filtres, tri, fiche ouverte</small></span></button>
         <div class="sh">L'adresse de la page suit ce que vous affichez : la copier suffit pour retrouver ou partager exactement cette vue (le mot de passe du site reste demandé).</div></div>
+      <div class="sg"><div class="sl">Accès au site</div>
+        <button class="sdl" id="forgetBtn" type="button"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> <span>Oublier cet appareil<small>le mot de passe du site sera redemandé</small></span></button>
+        <div class="sh">« Se souvenir sur cet appareil » garde l'accès 30 jours au plus. Ce bouton l'efface tout de suite.</div></div>
       <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
         <button class="sdl" data-csv="list"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>La liste affichée<small id="csvListN"></small></span></button>
         <button class="sdl" data-csv="watch"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Ma liste<small id="csvWatchN"></small></span></button>
@@ -784,6 +793,7 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 
 <script>
 const DATA = /*__DATA__*/null;
+if(window.__FRAMED) throw new Error('ScreenX : affichage dans un cadre refusé'); // S3 : rien n'est affiché
 const DATA_VERSION = /*__DATA_VERSION__*/4; // doit égaler build_check.DATA_VERSION (contrôle bloquant du build)
 /*STORE>*/
 // Stockage local sûr : navigation privée, cookies bloqués ou quota plein ne doivent jamais casser la page (repli en mémoire).
@@ -793,6 +803,15 @@ const store=(()=>{const mem=Object.create(null);let ok=false;
     set(k,v){v=String(v);mem[k]=v;if(ok){try{window.localStorage.setItem(k,v);return true;}catch(e){}}return false;},
     remove(k){delete mem[k];if(ok){try{window.localStorage.removeItem(k);}catch(e){}}}};})();
 const pick=(v,allowed,def)=>allowed.includes(v)?v:def; // valeur lue validée
+/*FORGET>*/
+// S2 : « Oublier cet appareil » : efface la clé d'accès mémorisée (toutes versions du sel) et celle de la session, puis recharge
+function forgetDevice(){
+  try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&/^screener_key/.test(k))localStorage.removeItem(k);}}catch(e){}
+  try{sessionStorage.removeItem('screener_k');}catch(e){}
+  try{delete window.__screener_k;}catch(e){window.__screener_k=undefined;}
+  location.reload();
+}
+/*<FORGET*/
 /*<STORE*/
 const ALL = DATA.companies;
 const BYID = Object.assign(Object.create(null), Object.fromEntries(ALL.map(c=>[c.id,c]))); // sans prototype : « __proto__ », « constructor »… venus d'une URL ne trouvent rien
@@ -3248,6 +3267,7 @@ function init(){
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
   $('#shareBtn').onclick=copyLink;
+  $('#forgetBtn').onclick=forgetDevice;
   acctBoot(); // lit d'abord un éventuel retour de lien e-mail (#access_token=…) et le retire de l'adresse
   const h0=decodeState(location.hash); HASH_LOCK=false;
   if(Object.keys(h0).length) applyState(h0);

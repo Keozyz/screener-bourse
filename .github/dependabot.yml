@@ -1,0 +1,7 @@
+# Mises à jour des actions GitHub (figées sur leur SHA dans les workflows) : une proposition par semaine.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
