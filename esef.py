@@ -122,9 +122,46 @@ def grids(block_html):
     return out
 
 
+# en-têtes de colonnes repris comme libellés (TE.PA : « December 31, 2024 », « Change », « % change »)
+MONTHS = (r"(january|february|march|april|may|june|july|august|september|october|november|december|"
+          r"janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)")
+DATE_PREFIX = re.compile(r"^(" + MONTHS + r"\s+\d{1,2},?\s+(19|20)\d{2}|\d{1,2}\s+" + MONTHS + r"\s+(19|20)\d{2}|"
+                         r"(fy|ex\.?|exercice)?\s*(19|20)\d{2})\b[\s:,-]*", re.I)
+HEADER_LABEL = re.compile(r"^(%|var\.?|variation|change|chg|évolution|evolution|delta|δ|growth|croissance|"
+                          r"organic|organique|reported|publié|as reported|l-f-l|like-for-like)\b|%\s*(change|var)", re.I)
+
+
 def clean_label(t):
     t = re.sub(r"\(\d\)|\*+|\(\w\)$", "", t).strip(" :")
+    t = DATE_PREFIX.sub("", t).strip(" :,-")
     return t[:60]
+
+
+def bad_label(t):
+    """Libellé qui n'est pas une activité ou une zone : vide, en-tête de date ou de variation."""
+    t = (t or "").strip()
+    return not t or bool(HEADER_LABEL.search(t)) or bool(re.fullmatch(r"[\d\s.,%()/-]+", t))
+
+
+def sanitize_item(it):
+    """Nettoie une ventilation déjà enregistrée (segments_eu.json) : préfixes de date retirés ;
+    une ventilation dont un libellé est un en-tête (date, « Change »…) est retirée (n.d.)."""
+    if not isinstance(it, dict):
+        return it
+    out = dict(it)
+    for per in ("A", "Q"):  # structure enregistrée : {"A": {"geo":…, "products":…, "segments":…}, …}
+        if isinstance(out.get(per), dict):
+            out[per] = sanitize_item(out[per])
+    for kind in ("geo", "products", "segments"):
+        b = out.get(kind)
+        if not isinstance(b, dict):
+            continue
+        names = [[clean_label(a), clean_label(z)] for a, z in (b.get("names") or [])]
+        if not names or any(bad_label(a) for a, _ in names) or len({a for a, _ in names}) != len(names):
+            out.pop(kind)
+        else:
+            out[kind] = dict(b, names=names)
+    return out
 
 
 SUB = re.compile(r"^(dont|of which|davon|incl|including|y compris|hvoraf|varav|hiervan|di cui|de los cuales)\b", re.I)
@@ -284,6 +321,8 @@ def analyse(totals, cur, blocks):
         if True:
             for orient, items, yr, scale, pos in find_breakdowns(rows, totals):
                 items = {k: v for k, v in items.items() if not SKIP_ROW.search(k) and not NOISE.search(k)}
+                if any(bad_label(k) for k in items):
+                    continue  # une ligne d'en-tête (date, variation) : ce n'est pas une ventilation
                 pos_items = {k: v for k, v in items.items() if v > 0}
                 if len(pos_items) < 2 or len(pos_items) > 14:
                     continue

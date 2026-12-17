@@ -1215,7 +1215,8 @@ function renderTable(){
   const cols=viewCols(), rows=filtered(), col=COL[st.sort];
   rows.sort((a,b)=>{const va=col.v(a),vb=col.v(b); if(nul(va)&&nul(vb))return 0; if(nul(va))return 1; if(nul(vb))return -1; return (va>vb?1:va<vb?-1:0)*st.dir;});
   $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${c.g&&G[c.g]?'<span class="q">?</span>':''}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
-  $('#tbl tbody').innerHTML=rows.map((c,i)=>`<tr data-id="${esc(c.id)}"><td class="c mut">${i+1}</td>${cols.map(k=>`<td class="${COL[k].cls||''}">${COL[k].h(c)}</td>`).join('')}</tr>`).join('');
+  $('#tbl tbody').innerHTML=rows.map((c,i)=>`<tr data-id="${esc(c.id)}"><td class="c mut">${i+1}</td>${cols.map(k=>`<td class="${COL[k].cls||''}">${COL[k].h(c)}</td>`).join('')}</tr>`).join('')
+    ||`<tr class="empty"><td colspan="${cols.length+1}" style="text-align:left;padding:14px 10px;cursor:default" class="mut">Aucune société ne correspond à ces critères. Élargissez la recherche ou retirez un filtre.</td></tr>`;
   $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`;
   $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
   window._rows=rows;
@@ -1351,7 +1352,7 @@ function indRow(c,k,label,valHtml,extra){
 const CH={range:252,s50:true,s200:true,bb:false,live:false};
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
-  const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'kr',DKK:'kr',NOK:'kr',PLN:'zł'}[cc]||cc;return v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u;};
+  const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u;};
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
