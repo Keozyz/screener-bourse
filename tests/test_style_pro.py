@@ -29,3 +29,10 @@ def test_vert_et_rouge_de_bourse_vifs():
     for v in ("--good:#16a34a", "--critical:#dc2626", "--div-pos:#16a34a", "--div-neg:#dc2626",
               "--div-pos:#22c55e", "--div-neg:#ef4444"):
         assert v in CSS
+
+
+def test_pas_de_lecture_dans_les_indicateurs_ni_ca_trimestriel_en_kpi():
+    i = TPL.index("function indRow")
+    assert "Lecture" not in TPL[i:TPL.index("\n}", i)]
+    j = TPL.index("  sk:c=>{")
+    assert "qBars(c)" not in TPL[j:TPL.index("\n  profile:", j)]

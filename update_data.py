@@ -850,7 +850,7 @@ def build_html(payload, collected=False):
 
 COMPACT_DROP = ("long_name", "yahoo_sector", "yahoo_industry", "city", "equity")
 
-MARKET_KEYS = ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_ytd", "perf_1y", "dist_sma200", "from_high",
+MARKET_KEYS = ["trend", "signal", "rsi", "perf_1w", "perf_1m", "perf_3m", "perf_6m", "perf_ytd", "perf_1y", "dist_sma200", "from_high",
                "volatility", "spark", "tech_checks", "tech_raw", "chg_1d", "last_px", "last_date", "chart"]
 
 
