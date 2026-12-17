@@ -48,8 +48,9 @@ def test_events_worth_flagging():
     r = run(JS, "wnEvents({last_px:110,chg_1d:-0.045,perf_1w:0.02,score:58,signal:'Neutre',next_earnings:'2026-12-18'},{px:100,s:61,g:'Positive'},'2026-12-16')")
     assert abs(r["since"] - 0.1) < 1e-9
     kinds = {e["k"]: e for e in r["ev"]}
-    assert kinds["move"]["t"] == "jour" and kinds["grade"] == {"k": "grade", "w": 2, "from": "B", "to": "C", "up": False}
-    assert kinds["signal"]["from"] == "Positive" and kinds["earn"]["in"] == 2
+    assert kinds["move"]["t"] == "jour" and kinds["earn"]["in"] == 2
+    # le site n'attribue plus de note ni de verdict technique : aucun évènement de ce type
+    assert set(kinds) == {"move", "earn"}
 
 
 def test_quiet_stock_and_unknown_values():

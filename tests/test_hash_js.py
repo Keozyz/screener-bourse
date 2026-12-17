@@ -15,7 +15,7 @@ def dec(h):
 
 
 def test_defaults_and_empty_values_are_omitted():
-    assert enc({"tab": "", "view": "essential", "sort": "score", "dir": -1, "q": ""}) == ""
+    assert enc({"tab": "", "view": "essential", "sort": "mcap", "dir": -1, "q": ""}) == ""
     assert enc({"tab": "list", "idx": "SP500", "sort": "pe", "dir": 1}) == "#t=list&ix=SP500&s=pe&d=1"
 
 
