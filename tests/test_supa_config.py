@@ -13,6 +13,9 @@ def test_absent_secrets_disable_accounts():
 def test_valid_public_config():
     r = json.loads(E.supa_config({"SUPABASE_URL": "https://abcd1234.supabase.co/", "SUPABASE_ANON_KEY": KEY}))
     assert r == {"url": "https://abcd1234.supabase.co", "key": KEY}
+    # adresse copiée avec le chemin de l'API : ramenée à l'adresse du projet
+    r2 = json.loads(E.supa_config({"SUPABASE_URL": "https://abcd1234.supabase.co/rest/v1/", "SUPABASE_ANON_KEY": KEY}))
+    assert r2["url"] == "https://abcd1234.supabase.co"
     assert json.loads(E.supa_config({"SUPABASE_URL": "https://abcd1234.supabase.co", "SUPABASE_ANON_KEY": "sb_publishable_" + "x" * 30}))["key"].startswith("sb_publishable_")
 
 

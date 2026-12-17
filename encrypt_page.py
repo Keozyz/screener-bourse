@@ -138,6 +138,7 @@ def supa_config(env=None):
     """
     env = os.environ if env is None else env
     url = (env.get("SUPABASE_URL") or "").strip().rstrip("/")
+    url = re.sub(r"/(rest|auth)/v1$", "", url)  # adresse copiée depuis la page API : https://xxxx.supabase.co/rest/v1/
     key = (env.get("SUPABASE_ANON_KEY") or "").strip()
     if not url and not key:
         return b"null"
