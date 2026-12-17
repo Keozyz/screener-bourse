@@ -22,3 +22,10 @@ def test_pas_d_ombre_sur_les_panneaux():
 def test_tendance_en_texte_simple():
     m = re.search(r"const trendTxt = .*", TPL).group(0)
     assert "▲" not in m and "▼" not in m
+
+
+def test_vert_et_rouge_de_bourse_vifs():
+    # hausse / baisse : vert et rouge vifs, en clair comme en sombre
+    for v in ("--good:#16a34a", "--critical:#dc2626", "--div-pos:#16a34a", "--div-neg:#dc2626",
+              "--div-pos:#22c55e", "--div-neg:#ef4444"):
+        assert v in CSS
