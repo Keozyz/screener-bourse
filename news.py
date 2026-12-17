@@ -49,6 +49,9 @@ FEEDS = [
     ("MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories", "mix", "en"),
     ("MarketWatch Market Pulse", "https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "marches", "en"),
     ("Financial Times Markets", "https://www.ft.com/markets?format=rss", "marches", "en"),
+    # Reuters ne publie plus de flux RSS : ses articles passent par la recherche Google Actualités limitée à reuters.com.
+    ("Reuters Marchés", "https://news.google.com/rss/search?q=site:reuters.com+markets+when:2d&hl=en-US&gl=US&ceid=US:en", "marches", "en"),
+    ("Reuters Économie", "https://news.google.com/rss/search?q=site:reuters.com+business+when:2d&hl=en-US&gl=US&ceid=US:en", "mix", "en"),
 ]
 
 MACRO_WORDS = re.compile(
@@ -173,6 +176,17 @@ def classify(default, title, desc, tickers):
     return "eco"   # économie générale, société
 
 
+GNEWS_MAX = 40  # articles gardés par recherche Google Actualités (les plus récents), pour ne pas noyer les autres sources
+
+
+def gnews_item(title, source_url, site):
+    """Article d'une recherche Google Actualités : titre sans « - Reuters », None si l'article vient d'un autre site."""
+    host = re.sub(r"^https?://(www\.)?", "", (source_url or "").strip()).split("/")[0].lower()
+    if host != site:
+        return None
+    return re.sub(r"\s+[-–—]\s+Reuters\s*$", "", title).strip() or None
+
+
 def fetch_feed(feed):
     src, url, cat, lang = feed
     try:
@@ -195,8 +209,16 @@ def fetch_feed(feed):
         ts = parse_date(g("pubDate") or g("updated") or g("published") or it.findtext("dc:date", namespaces=ns) or "")
         if not title or not link.startswith("http"):
             continue
-        items.append({"t": title, "u": link, "s": src, "ts": ts, "d": clean_text(g("description") or g("summary")),
-                      "c": cat, "l": lang})
+        desc = clean_text(g("description") or g("summary"))
+        if "news.google.com" in url:  # la description ne fait que répéter le titre
+            se = it.find("source")
+            title = gnews_item(title, se.get("url") if se is not None else "", "reuters.com")
+            if not title:
+                continue
+            desc = ""
+        items.append({"t": title, "u": link, "s": src, "ts": ts, "d": desc, "c": cat, "l": lang})
+    if "news.google.com" in url:
+        items = sorted(items, key=lambda x: -(x["ts"] or 0))[:GNEWS_MAX]
     return items
 
 
