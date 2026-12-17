@@ -2362,7 +2362,7 @@ function sbErr(j,status){
   const T=[[/invalid login credentials|invalid_credentials/i,'E-mail ou mot de passe incorrect.'],[/email not confirmed/i,'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.'],
     [/already (been )?registered|user_already_exists/i,'Un compte existe déjà avec cette adresse.'],[/password should be at least|weak_password|weak/i,'Mot de passe trop faible : 8 caractères minimum.'],
     [/rate limit|too many|over_email_send_rate_limit/i,'Trop de tentatives : réessayez dans quelques minutes.'],[/invalid.*email|unable to validate email|email_address_invalid/i,'Adresse e-mail invalide.'],
-    [/signups? not allowed|signup_disabled/i,'Les inscriptions sont fermées pour le moment.'],[/jwt expired|invalid jwt|session_not_found/i,'Session expirée : reconnectez-vous.']];
+    [/signups? not allowed|signup_disabled/i,'Les inscriptions sont fermées pour le moment.'],[/same_password|different from the old/i,'Le nouveau mot de passe doit être différent de l\'ancien.'],[/jwt expired|invalid jwt|session_not_found/i,'Session expirée : reconnectez-vous.']];
   for(const [re,fr] of T) if(re.test(m)) return fr;
   return status===0?'Service de comptes injoignable : vérifiez votre connexion.':'Erreur du service de comptes'+(m?' : '+m:' ('+status+')')+'.';
 }
@@ -2471,7 +2471,7 @@ function acctUI(){
   if($('#acctDlg').classList.contains('open')) acctRender();
 }
 function acctOpen(){$('#acctDlg').classList.add('open');acctRender();const i=$('#acctDlg input');if(i)i.focus();}
-function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err='';}
+function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err='';if(ACCT.mode==='chpw')ACCT.mode='in';}
 function acctRender(){
   const D_=$('#acctDlg'),e=acctEmail(),note=(ACCT.err?`<div class="aerr">${esc(ACCT.err)}</div>`:'')+(ACCT.msg?`<div class="aok">${esc(ACCT.msg)}</div>`:'');
   const priv=`<p class="apriv">Seuls votre adresse e-mail, la liste des actions que vous suivez et la date de vos dernières visites sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
@@ -2479,9 +2479,10 @@ function acctRender(){
   let body;
   if(!acctOn()) body=`<h3>Comptes ScreenX</h3><p>Les comptes ne sont pas encore activés sur ce site. En attendant, votre liste est enregistrée sur cet appareil et la page « Quoi de neuf » fonctionne déjà.</p>
     <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
-  else if(ACCT.recovery&&e) body=`<h3>Nouveau mot de passe</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${pw('aPw','new-password','Nouveau mot de passe (8 caractères minimum)')}<button class="abtn">Enregistrer</button></form>`;
+  else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${pw('aPw','new-password','Nouveau mot de passe (8 caractères minimum)')}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
   else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b>${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
     <div class="arow"><button class="abtn" data-acct="pf">Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
+    <a class="alink" data-amode="chpw">Changer mon mot de passe</a>
     <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
   else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail"><button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
   else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
@@ -2501,7 +2502,9 @@ async function acctSubmit(kind,f){
       else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${em} pour confirmer votre adresse, puis connectez-vous.`;}}
     else if(kind==='forgot'){await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify({email:em})},false);
       ACCT.mode='in';ACCT.msg=`Si un compte existe pour ${em}, un lien pour choisir un nouveau mot de passe vient d'être envoyé.`;}
-    else if(kind==='newpw'){await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});ACCT.recovery=false;ACCT.msg='Mot de passe modifié.';}
+    else if(kind==='newpw'){const pw2=(f.querySelector('#aPw2')||{}).value;
+      if(pw2!==undefined&&pw!==pw2) throw new Error('Les deux mots de passe ne sont pas identiques.');
+      await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});ACCT.recovery=false;ACCT.mode='in';ACCT.msg='Mot de passe modifié.';}
   }catch(x){ACCT.err=x.message;}
   ACCT.busy=false;acctUI();acctRender();
 }
