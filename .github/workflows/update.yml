@@ -124,7 +124,15 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
-            curl -s -o /dev/null -w "Supabase : %{http_code}\n" --max-time 20 -H "apikey: $SUPABASE_ANON_KEY" "${SUPABASE_URL%/}/rest/v1/profiles?select=user_id&limit=1" || echo "::warning::service de comptes injoignable"
+            U="${SUPABASE_URL%/}"; U="${U%/rest/v1}"; U="${U%/auth/v1}"
+            # Visiteur anonyme : la table existe si l'accès est refusé (42501, réservé aux comptes connectés) ; 404 = table absente (SQL pas lancé).
+            R=$(curl -s -w "\n%{http_code}" --max-time 20 -H "apikey: $SUPABASE_ANON_KEY" "$U/rest/v1/profiles?select=user_id&limit=1") || { echo "::warning::service de comptes injoignable"; exit 0; }
+            C=$(echo "$R" | tail -n1); B=$(echo "$R" | sed '$d' | head -c 300)
+            case "$C:$B" in
+              200:*|401:*42501*|403:*42501*) echo "Supabase : base des comptes en place ($C)";;
+              404:*) echo "::warning::Supabase : table des comptes absente, lancer supabase/schema.sql ($B)";;
+              *) echo "::warning::Supabase : réponse $C $B";;
+            esac
           fi
 
       - uses: actions/upload-pages-artifact@v3
