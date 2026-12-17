@@ -111,7 +111,7 @@ jobs:
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
           # Comptes (facultatif) : sans ces deux secrets, le bouton « Se connecter » indique que les comptes ne sont pas encore activés.
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.SUPBASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py --site web site
@@ -120,7 +120,7 @@ jobs:
       # Un projet Supabase gratuit est mis en pause après une semaine sans activité : une petite lecture à chaque exécution l'évite.
       - name: Garder le service de comptes actif
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.SUPBASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
