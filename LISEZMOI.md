@@ -111,3 +111,18 @@ Outil d'aide à l'analyse, pas un conseil en investissement.
 Le workflow `.github/workflows/update.yml` tourne toutes les 30 minutes (bouton « Run workflow »
 pour forcer un type de mise à jour). GitHub suspend les tâches planifiées d'un dépôt public sans
 aucun commit pendant 60 jours : il suffit alors de cliquer « Enable workflow » dans l'onglet Actions.
+
+## Comptes (Supabase) et « Quoi de neuf »
+
+Le bouton **Se connecter** (en haut à droite) et la page **Quoi de neuf** sont prêts. Tant que les deux secrets ci-dessous n'existent pas, le site fonctionne sans compte : la liste reste sur l'appareil.
+
+Mise en service, une seule fois :
+
+1. Créer un projet gratuit sur supabase.com (région Europe, par exemple Paris ou Francfort).
+2. **SQL Editor** → coller le contenu de `supabase/schema.sql` → **Run**.
+3. **Authentication → URL Configuration** : *Site URL* et *Redirect URLs* = `https://keozyz.github.io/screener-bourse/`.
+4. **Authentication → Sign In / Providers → Email** : longueur minimale du mot de passe 8. Le service d'e-mail fourni par Supabase n'envoie qu'aux membres de l'équipe du projet : pour que tout le monde puisse confirmer son adresse et utiliser « Mot de passe oublié », brancher un service SMTP gratuit (Authentication → Emails → SMTP Settings), ou désactiver la confirmation d'e-mail.
+5. **Project Settings → API** : copier l'URL du projet et la clé **anon** (ou *publishable*), jamais la clé secrète (*service_role* / *secret*).
+6. GitHub → dépôt → Settings → Secrets and variables → Actions : créer `SUPABASE_URL` et `SUPABASE_ANON_KEY`, puis relancer la mise à jour du site.
+
+Le workflow lit la base à chaque exécution pour éviter la mise en pause des projets gratuits inactifs.

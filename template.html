@@ -220,7 +220,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 #zoom .zbox{background:var(--bg);border-radius:14px;width:min(1100px,100%);max-height:100%;overflow:auto;padding:14px;position:relative}
 #zoom .zbox>.chartc,#zoom .zbox>.zoomable{cursor:default;border-color:var(--border)}
 #zoom .zbox .ct{font-size:15px;padding-right:40px}
-#zoom .zclose{position:absolute;top:10px;right:12px;z-index:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer}
+#zoom .zclose,#acctDlg .zclose{position:absolute;top:10px;right:12px;z-index:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer}
 @media (max-width:700px){#zoom{padding:8px}#zoom .zbox{padding:8px}}
 .legendbar{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:8px 2px;align-items:center}
 .glo{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px}
@@ -257,6 +257,7 @@ body.sidecol #side{margin-left:-252px}
 #burger:hover{background:#ffffff1a}
 .ptitle{font-weight:700;font-size:15px;letter-spacing:.01em}
 .gsearch{position:relative;flex:0 1 340px}
+@media (min-width:701px){.topbar .in{flex-wrap:nowrap}.gsearch{min-width:150px}.ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:.15}.setbtn{white-space:nowrap}}
 .gsearch input{width:100%;background:#ffffff14;border:1px solid #ffffff1f;color:var(--hdr-text);border-radius:8px;padding:7px 11px;font-size:13px}
 .gsearch input::placeholder{color:var(--hdr-mut)}
 .gsearch input:focus{outline:2px solid var(--accent-2);background:#ffffff1f}
@@ -269,11 +270,36 @@ body.sidecol #side{margin-left:-252px}
 .seg button.on{background:var(--accent-2);color:#fff}
 .wrap{max-width:1560px;width:100%;margin:0 auto;padding:18px 24px 60px}
 #sideOv{display:none}
-.setw{position:relative;margin-left:auto}
+.setw{position:relative;margin-left:auto;display:flex;gap:8px;align-items:center}
 .setbtn{display:flex;align-items:center;gap:7px;background:#ffffff14;border:1px solid #ffffff1f;color:var(--hdr-text);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
 .setbtn span{font-size:15px;line-height:1}
 .setbtn b{font-weight:600}
 .setbtn:hover,.setbtn[aria-expanded=true]{background:#ffffff26}
+.acctbtn .av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700}
+#acctDlg{position:fixed;inset:0;z-index:58;background:rgba(5,10,20,.6);display:none;align-items:flex-start;justify-content:center;padding:70px 16px 16px;overflow:auto}
+#acctDlg.open{display:flex}
+#acctDlg .abox{position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:14px;width:min(420px,100%);padding:20px 20px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#acctDlg h3{margin:0 0 10px;font-size:17px}
+#acctDlg form{display:grid;gap:9px;margin:10px 0 4px}
+#acctDlg input{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--border-2);border-radius:8px;background:var(--bg);color:var(--text)}
+#acctDlg label{font-size:12.5px;color:var(--text-2)}
+.abtn{font:inherit;font-size:13.5px;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+.abtn.sec{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}.abtn.danger{background:var(--critical,#c0392b)}.abtn:disabled{opacity:.6;cursor:wait}
+.arow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.atabs{display:flex;gap:4px;background:var(--surface-2);border-radius:9px;padding:3px;margin-right:40px}
+.atabs button{flex:1;font:inherit;font-size:13px;font-weight:600;border:0;background:none;color:var(--text-2);padding:7px;border-radius:7px;cursor:pointer}.atabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.alink{color:var(--accent);cursor:pointer;font-size:13px;text-decoration:underline}
+.aerr{background:#e5484d1f;color:var(--neg,#d33);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.aok{background:#16a3941f;color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.apriv{font-size:11.5px;color:var(--text-3);margin:12px 0 0;line-height:1.45}
+.adel{margin-top:10px;font-size:13px}.adel summary{cursor:pointer;color:var(--text-2)}
+.wnhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}.wnhead h2{margin:0 0 4px;font-size:20px}.wnd{font-size:12.5px}
+.wnev{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.wnevi{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5}
+.wnic{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--surface-2);font-size:13px}.wnic.up{color:var(--good,#16a34a)}.wnic.dn{color:var(--critical,#d33)}
+.wntk{font-weight:700;cursor:pointer;color:var(--text)}.wntk:hover{color:var(--accent)}
+.wntab{overflow-x:auto;padding:4px 10px}.wntab td,.wntab th{white-space:nowrap}.wntab td.l{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.wnempty p{margin:0 0 8px}
 /* watchlist */
 .wlb{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:3px;border:0;background:none;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;vertical-align:middle;opacity:.35;padding:0}
 tr:hover .wlb,.wlb:focus-visible{opacity:1}.wlb.on{opacity:1;color:#e0a100}
@@ -465,6 +491,8 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
   .setw{margin-left:0}
   .setbtn b{display:none}
   .setbtn{padding:6px 10px}
+  .acctbtn b{display:none}
+  #acctDlg{padding:56px 8px 8px}
   #setp{position:fixed;left:10px;right:10px;top:56px;width:auto}
   .topbar .sp{display:none}
   .gsearch{order:9;flex:1 1 100%}
@@ -572,11 +600,14 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
         <button class="sdl" data-csv="STOXX600">⇩ <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
         <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
         <div class="sh">Excel français : séparateur « ; », décimales à virgule. International : séparateur « , », décimales à point. Pourcentages exprimés en %, montants en millions de la devise choisie.</div></div>
-    </div></div>
+    </div>
+    <button class="setbtn acctbtn" id="acctBtn" title="Se connecter ou créer un compte"><span>👤</span><b>Se connecter</b></button></div>
 </div></div>
+<div id="acctDlg" role="dialog" aria-modal="true" aria-label="Compte"></div>
 <div class="wrap">
   <section id="tab-home"></section>
   <section id="tab-news" hidden></section>
+  <section id="tab-wn" hidden></section>
   <section id="tab-list" hidden>
     <div id="wlBanner"></div>
     <div id="wBanner"></div>
@@ -1456,7 +1487,7 @@ function renderNews(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:'⌂',news:'✦',map:'▦',sectors:'◫',themes:'◆',method:'?',all:'≡'};
-const GLOBAL_NAV=['home','news','method','compare','watch'];
+const GLOBAL_NAV=['home','news','method','compare','watch','wn'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 function markSide(){
   const k=navKey();
@@ -1479,7 +1510,7 @@ function buildSide(){
       +`<details ${inPreset?'open':''}><summary><span class="ic">★</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
       +`<details ${inTheme?'open':''}><summary><span class="ic">◆</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
-  h+=`<span class="sec">Outils</span>`+a('watch','Ma liste','★',wlShown().length||undefined)+a('compare','Comparateur','⇄',CMP.length||undefined);
+  h+=`<span class="sec">Outils</span>`+a('wn','Quoi de neuf','✺',wnCount()||undefined)+a('watch','Ma liste','★',wlShown().length||undefined)+a('compare','Comparateur','⇄',CMP.length||undefined);
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire','?')+`<a data-settings="1"><span class="ic">⚙</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
@@ -2155,8 +2186,8 @@ function exportCSV(list,label,more){
 }
 
 /* ============ navigation ============ */
-const TABS=['home','news','list','themes','map','sectors','method','compare'];
-const TTITLE={compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const TABS=['home','news','list','themes','map','sectors','method','compare','wn'];
+const TTITLE={wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
@@ -2165,7 +2196,7 @@ function switchTab(t,keepNav){
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
-  if(t==='home') renderHome(); if(t==='news') renderNews();
+  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
   cmpTray(); writeHash();
 }
@@ -2178,6 +2209,216 @@ function fillSelects(){
   $('#fTheme').value=st.theme;
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
+/* ============ comptes (Supabase) et « Quoi de neuf » ============ */
+// {url,key} injecté au chiffrement du site si les secrets GitHub SUPABASE_URL et SUPABASE_ANON_KEY existent ; sinon null (comptes inactifs)
+const SUPA=/*__SUPA__*/null;
+/*ACCT>*/
+// Retour des liens envoyés par e-mail (confirmation, mot de passe oublié) : #access_token=…&refresh_token=…&type=…
+function authHash(h){
+  const p={};String(h||'').replace(/^#/,'').split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0){try{p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '));}catch(e){}}});
+  if(p.error||p.error_code) return {error:p.error_code==='otp_expired'?'Ce lien a expiré ou a déjà servi : demandez-en un nouveau.':'Lien invalide : '+(p.error_description||p.error)};
+  if(p.access_token&&p.refresh_token) return {access_token:p.access_token,refresh_token:p.refresh_token,expires_at:+p.expires_at||Math.floor(Date.now()/1000)+(+p.expires_in||3600),type:p.type||''};
+  return null;
+}
+// Messages d'erreur du service de comptes, en français
+function sbErr(j,status){
+  const m=String((j&&(j.msg||j.error_description||j.message||j.error_code||j.error))||'');
+  const T=[[/invalid login credentials|invalid_credentials/i,'E-mail ou mot de passe incorrect.'],[/email not confirmed/i,'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.'],
+    [/already (been )?registered|user_already_exists/i,'Un compte existe déjà avec cette adresse.'],[/password should be at least|weak_password|weak/i,'Mot de passe trop faible : 8 caractères minimum.'],
+    [/rate limit|too many|over_email_send_rate_limit/i,'Trop de tentatives : réessayez dans quelques minutes.'],[/invalid.*email|unable to validate email|email_address_invalid/i,'Adresse e-mail invalide.'],
+    [/signups? not allowed|signup_disabled/i,'Les inscriptions sont fermées pour le moment.'],[/jwt expired|invalid jwt|session_not_found/i,'Session expirée : reconnectez-vous.']];
+  for(const [re,fr] of T) if(re.test(m)) return fr;
+  return status===0?'Service de comptes injoignable : vérifiez votre connexion.':'Erreur du service de comptes'+(m?' : '+m:' ('+status+')')+'.';
+}
+// Fusion de la liste de cet appareil et de celle du compte : union, date d'ajout la plus ancienne (et son cours) gardée
+function wlMerge(a,b){
+  const m=new Map();
+  [...(a||[]),...(b||[])].forEach(e=>{if(!e||typeof e.id!=='string')return;const o=m.get(e.id);
+    if(!o) m.set(e.id,{id:e.id,d:e.d||null,px:e.px||null}); else if(e.d&&(!o.d||e.d<o.d)) m.set(e.id,{id:e.id,d:e.d,px:e.px||o.px||null});});
+  return [...m.values()].slice(0,500);
+}
+// Photo des actions suivies : cours, note arrondie, tendance
+function wnSnap(list){const o={};list.forEach(c=>{o[c.id]={px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null,s:typeof c.score==='number'?Math.round(c.score):null,g:c.signal||null};});return o;}
+// Mémoire des visites : « cur » = photo des données vues en dernier, « base » = photo des données précédentes (point de comparaison)
+function wnRoll(mem,gen,list){
+  mem=mem&&typeof mem==='object'?mem:{};
+  const cur=mem.cur&&typeof mem.cur==='object'?mem.cur:null;
+  if(cur&&cur.gen===gen){const add=list.filter(c=>!(c.id in (cur.items||{})));return {base:mem.base||null,cur:{gen,items:{...(cur.items||{}),...wnSnap(add)}}};}
+  return {base:cur||mem.base||null,cur:{gen,items:wnSnap(list)}};
+}
+// Mémoire la plus récente entre cet appareil et le compte
+const wnPick=(a,b)=>{const g=m=>m&&m.cur&&m.cur.gen||'';return g(b)>g(a)?b:a;};
+// Ce qui mérite d'être signalé pour une action suivie (b : photo de la visite précédente)
+function wnEvents(c,b,today){
+  const ev=[],p=typeof c.last_px==='number'&&c.last_px>0?c.last_px:null;
+  const since=b&&b.px>0&&p?p/b.px-1:null;
+  if(!nul(c.chg_1d)&&Math.abs(c.chg_1d)>=.03) ev.push({k:'move',w:Math.abs(c.chg_1d)*10,v:c.chg_1d,t:'jour'});
+  else if(!nul(c.perf_1w)&&Math.abs(c.perf_1w)>=.07) ev.push({k:'move',w:Math.abs(c.perf_1w)*5,v:c.perf_1w,t:'semaine'});
+  const s0=b&&b.s!=null?b.s:(nul(c.score_prev)?null:Math.round(c.score_prev)),s1=nul(c.score)?null:Math.round(c.score);
+  if(s0!=null&&s1!=null&&gradeOf(s0)!==gradeOf(s1)) ev.push({k:'grade',w:2,from:gradeOf(s0),to:gradeOf(s1),up:s1>s0});
+  const g0=b&&b.g?b.g:(c.signal_prev||null);
+  if(g0&&c.signal&&g0!==c.signal) ev.push({k:'signal',w:1.5,from:g0,to:c.signal});
+  if(c.next_earnings&&today){const dd=Math.round((Date.parse(c.next_earnings+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5);
+    if(dd>=0&&dd<=14) ev.push({k:'earn',w:dd<=3?2.5:1,d:c.next_earnings,in:dd});}
+  return {since,ev};
+}
+/*<ACCT*/
+const ACCT={s:null,mode:'in',msg:'',err:'',busy:false,recovery:false,sync:'',pushT:0};
+const SBK='screenx_session',WNK='screenx_visits';
+const acctOn=()=>!!(SUPA&&SUPA.url&&SUPA.key);
+function acctLoad(){try{const s=JSON.parse(store.get(SBK)||'null');if(s&&s.access_token&&s.refresh_token)ACCT.s=s;}catch(e){}}
+function acctSave(s){ACCT.s=s;if(s)store.set(SBK,JSON.stringify(s));else store.remove(SBK);}
+function acctSet(j,user){acctSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),
+  user:j.user?{id:j.user.id,email:j.user.email}:(user||(ACCT.s&&ACCT.s.user)||null)});}
+const acctRedirect=()=>location.origin+location.pathname;
+async function sbFetch(path,opt={},auth=true){
+  if(!acctOn()) throw new Error('Les comptes ne sont pas encore activés.');
+  const h={apikey:SUPA.key,'Content-Type':'application/json',...(opt.headers||{})};
+  if(auth){await sbFresh();if(!ACCT.s) throw new Error('Session expirée : reconnectez-vous.');h.Authorization='Bearer '+ACCT.s.access_token;}
+  let r;try{r=await fetch(SUPA.url+path,{...opt,headers:h});}catch(e){throw new Error(sbErr(null,0));}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+  if(!r.ok){if(auth&&r.status===401)acctSave(null);throw new Error(sbErr(j,r.status));}
+  return j;
+}
+let _sbRf=null;
+async function sbFresh(){ // renouvelle le jeton une minute avant son expiration
+  const s=ACCT.s;if(!s||s.expires_at-60>Date.now()/1000) return;
+  if(!_sbRf) _sbRf=(async()=>{try{acctSet(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false));}
+    catch(e){acctSave(null);acctUI();}finally{_sbRf=null;}})();
+  await _sbRf;
+}
+function wnMem(){try{const m=JSON.parse(store.get(WNK)||'null');return m&&typeof m==='object'?m:{};}catch(e){return {};}}
+function wnMemSet(m){try{store.set(WNK,JSON.stringify(m));}catch(e){}}
+async function acctPull(){ // liste et visites du compte, fusionnées avec celles de cet appareil
+  if(!ACCT.s||!ACCT.s.user) return;
+  ACCT.sync='…';acctUI();
+  const rows=await sbFetch(`/rest/v1/profiles?select=watchlist,visits&user_id=eq.${encodeURIComponent(ACCT.s.user.id)}`);
+  const r=(rows&&rows[0])||{};
+  const merged=wlMerge([...WL.values()],Array.isArray(r.watchlist)?wlParse(JSON.stringify(r.watchlist)):[]);
+  WL.clear();merged.forEach(e=>WL.set(e.id,e));saveWL(true);
+  wnMemSet(wnPick(wnMem(),r.visits));
+  await acctPush();syncWL();if(st.tab==='wn')renderWN();
+}
+async function acctPush(){
+  if(!ACCT.s||!ACCT.s.user) return;
+  await sbFetch('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),updated_at:new Date().toISOString()})});
+  ACCT.sync=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});acctUI();
+}
+function acctQueue(){ // enregistrement différé dans le compte après une modification
+  if(!ACCT.s||!acctOn()) return;
+  clearTimeout(ACCT.pushT);ACCT.pushT=setTimeout(()=>acctPush().catch(e=>{ACCT.sync='';ACCT.err=e.message;acctUI();}),900);
+}
+async function acctBoot(){
+  acctLoad();
+  const h=authHash(location.hash);
+  if(h) history.replaceState(null,'',location.pathname+location.search); // avant la lecture de l'état de la vue dans l'adresse
+  if(!acctOn()){acctUI();return;}
+  try{
+    if(h&&h.error){ACCT.err=h.error;acctOpen();}
+    else if(h){
+      acctSave({...h,user:null});
+      const u=await sbFetch('/auth/v1/user');ACCT.s.user={id:u.id,email:u.email};acctSave(ACCT.s);
+      if(h.type==='recovery'){ACCT.recovery=true;acctOpen();}
+      else{ACCT.msg=h.type==='signup'?'Adresse confirmée : vous êtes connecté.':'Vous êtes connecté.';acctOpen();}
+      await acctPull();
+    } else if(ACCT.s) await acctPull();
+  }catch(e){ACCT.err=e.message;ACCT.sync='';}
+  acctUI();
+}
+const acctEmail=()=>ACCT.s&&ACCT.s.user&&ACCT.s.user.email||'';
+function acctUI(){
+  const b=$('#acctBtn');if(b){const e=acctEmail();
+    b.innerHTML=e?`<span class="av">${esc(e[0].toUpperCase())}</span><b>Mon compte</b>`:`<span>👤</span><b>Se connecter</b>`;
+    b.title=e?'Connecté : '+e:'Se connecter ou créer un compte';}
+  if($('#acctDlg').classList.contains('open')) acctRender();
+}
+function acctOpen(){$('#acctDlg').classList.add('open');acctRender();const i=$('#acctDlg input');if(i)i.focus();}
+function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err='';}
+function acctRender(){
+  const D_=$('#acctDlg'),e=acctEmail(),note=(ACCT.err?`<div class="aerr">${esc(ACCT.err)}</div>`:'')+(ACCT.msg?`<div class="aok">${esc(ACCT.msg)}</div>`:'');
+  const priv=`<p class="apriv">Seuls votre adresse e-mail, la liste des actions que vous suivez et la date de vos dernières visites sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
+  const pw=(id,ac,ph)=>`<input type="password" id="${id}" autocomplete="${ac}" minlength="8" required placeholder="${ph}">`;
+  let body;
+  if(!acctOn()) body=`<h3>Comptes ScreenX</h3><p>Les comptes ne sont pas encore activés sur ce site. En attendant, votre liste est enregistrée sur cet appareil et la page « Quoi de neuf » fonctionne déjà.</p>
+    <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
+  else if(ACCT.recovery&&e) body=`<h3>Nouveau mot de passe</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${pw('aPw','new-password','Nouveau mot de passe (8 caractères minimum)')}<button class="abtn">Enregistrer</button></form>`;
+  else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b>${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
+    <div class="arow"><button class="abtn" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
+    <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
+  else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail"><button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
+  else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
+    <form data-aform="${ACCT.mode}"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail">${pw('aPw',ACCT.mode==='up'?'new-password':'current-password',ACCT.mode==='up'?'Mot de passe (8 caractères minimum)':'Mot de passe')}
+    <button class="abtn"${ACCT.busy?' disabled':''}>${ACCT.mode==='up'?'Créer mon compte':'Se connecter'}</button></form>
+    ${ACCT.mode==='in'?'<a class="alink" data-amode="forgot">Mot de passe oublié ?</a>':''}
+    <p class="mut" style="font-size:12px;margin:10px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p>${priv}`;
+  D_.innerHTML=`<div class="abox"><button class="zclose" data-acct="close" aria-label="Fermer">✕</button>${body}</div>`;
+}
+async function acctSubmit(kind,f){
+  const em=(f.querySelector('#aEm')||{}).value,pw=(f.querySelector('#aPw')||{}).value;
+  ACCT.busy=true;ACCT.err='';ACCT.msg='';
+  try{
+    if(kind==='in'){acctSet(await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})},false));ACCT.msg='Vous êtes connecté.';acctRender();await acctPull();}
+    else if(kind==='up'){const j=await sbFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify({email:em,password:pw})},false);
+      if(j&&j.access_token){acctSet(j);ACCT.msg='Compte créé : vous êtes connecté.';await acctPull();}
+      else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${em} pour confirmer votre adresse, puis connectez-vous.`;}}
+    else if(kind==='forgot'){await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify({email:em})},false);
+      ACCT.mode='in';ACCT.msg=`Si un compte existe pour ${em}, un lien pour choisir un nouveau mot de passe vient d'être envoyé.`;}
+    else if(kind==='newpw'){await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});ACCT.recovery=false;ACCT.msg='Mot de passe modifié.';}
+  }catch(x){ACCT.err=x.message;}
+  ACCT.busy=false;acctUI();acctRender();
+}
+async function acctAction(a){
+  if(a==='close') return acctClose();
+  if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
+  if(a==='out'){try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}acctSave(null);ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
+  if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
+    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});acctSave(null);ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
+}
+/* ---- page « Quoi de neuf » ---- */
+function wnCount(){
+  const list=wlShown();if(!list.length) return 0;
+  const m=wnMem(),base=(m.cur&&m.cur.gen!==DATA.generated?m.cur:m.base)||{},today=(DATA.generated||'').slice(0,10);
+  return list.reduce((n,c)=>n+wnEvents(c,(base.items||{})[c.id],today).ev.length,0);
+}
+function wnEvHTML(e){
+  const c=e.c,tk=`<a data-open="${esc(c.id)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span>`;
+  if(e.k==='move') return `<span class="wnic ${e.v>=0?'up':'dn'}">${e.v>=0?'▲':'▼'}</span><div>${tk}<br><b class="${e.v>=0?'pos':'neg'}">${plain(pct(e.v,1,true))}</b> sur la ${e.t==='jour'?'dernière séance':'semaine'}</div>`;
+  if(e.k==='grade') return `<span class="wnic ${e.up?'up':'dn'}">★</span><div>${tk}<br>Note ${gradeBadge(e.from==='A'?80:e.from==='B'?65:e.from==='C'?50:e.from==='D'?35:20,16)} → ${gradeBadge(e.to==='A'?80:e.to==='B'?65:e.to==='C'?50:e.to==='D'?35:20,16)} ${e.up?'en hausse':'en baisse'}</div>`;
+  if(e.k==='signal') return `<span class="wnic">↗</span><div>${tk}<br>Tendance technique : ${sigPill(e.from)} → ${sigPill(e.to)}</div>`;
+  return `<span class="wnic">📅</span><div>${tk}<br>Résultats ${e.in===0?"aujourd'hui":e.in===1?'demain':`dans ${e.in} jours`} (${dfr(e.d)})</div>`;
+}
+function renderWN(){
+  const T=$('#tab-wn'),list=wlShown(),today=(DATA.generated||'').slice(0,10),e=acctEmail();
+  const mem=wnRoll(wnMem(),DATA.generated,list);wnMemSet(mem);acctQueue();
+  const base=(mem.base&&mem.base.items)||{},bgen=mem.base&&mem.base.gen;
+  const who=e?`Connecté avec <b>${esc(e)}</b> : votre liste et vos visites sont synchronisées sur vos appareils.`
+    :acctOn()?`Votre liste est enregistrée sur cet appareil. <a class="alink" data-acct-open="1">Se connecter</a> pour la retrouver partout.`
+    :'Votre liste est enregistrée sur cet appareil.';
+  const head=`<div class="wnhead"><div><h2>Quoi de neuf pour vous</h2><div class="mut">${who}</div></div><div class="mut wnd">Données du ${esc(dateFR(DATA.generated))}${bgen?` · comparées à votre visite précédente (données du ${esc(dateFR(bgen))})`:''}</div></div>`;
+  if(!list.length){T.innerHTML=head+`<div class="card wnempty"><p><b>Vous ne suivez encore aucune action.</b></p><p>Ajoutez-en avec l'étoile ☆ dans les listes ou sur une fiche : vous verrez ici leurs variations de cours, les changements de note et de tendance, les prochains résultats et les articles qui les concernent.</p><button class="abtn" data-nav-go="${esc(st.idx)}/list:all">Parcourir les actions</button></div>`;return;}
+  const rows=list.map(c=>({c,...wnEvents(c,base[c.id],today)}));
+  const evs=rows.flatMap(r=>r.ev.map(x=>({...x,c:r.c}))).sort((a,b)=>b.w-a.w);
+  const mv=r=>Math.abs(nul(r.since)?(nul(r.c.chg_1d)?0:r.c.chg_1d):r.since);
+  rows.sort((a,b)=>mv(b)-mv(a));
+  const tb=`<div class="card wntab"><table class="biztab"><thead><tr><th class="l">Action</th><th>Cours</th><th>Séance</th><th>Semaine</th><th title="Depuis les données vues lors de votre visite précédente">Depuis votre visite</th><th>Note</th><th>Tendance</th><th>Résultats</th></tr></thead><tbody>${
+    rows.map(({c,since})=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span></td><td class="num">${pxFmt(c.last_px,c)}</td><td class="num">${pctC(c.chg_1d)}</td><td class="num">${pctC(c.perf_1w)}</td><td class="num">${bgen?pctC(since):'<span class="mut">première visite</span>'}</td><td>${gradeBadge(c.score,18)}</td><td>${sigPill(c.signal)||D}</td><td class="num">${c.next_earnings?dfr(c.next_earnings):D}</td></tr>`).join('')}</tbody></table></div>`;
+  const al=evs.length?`<div class="wnev">${evs.slice(0,12).map(x=>`<div class="wnevi">${wnEvHTML(x)}</div>`).join('')}</div>`:`<p class="mut">Rien de marquant : pas de forte variation, pas de changement de note ou de tendance, pas de résultats dans les 14 prochains jours.</p>`;
+  T.innerHTML=head+`<div class="gtitle">À signaler</div>${al}<div class="gtitle">Vos actions</div>${tb}<div class="gtitle">Articles pour vous</div><div id="wnArts" class="nfeed"></div>`;
+  wnArts(list);
+  if(DATA.split){const need=list.filter(c=>!c._full).slice(0,40);if(need.length)Promise.all(need.map(c=>ensureDetail(c).catch(()=>null))).then(()=>{if(st.tab==='wn')wnArts(list);});}
+}
+function wnArts(list){
+  const el=$('#wnArts');if(!el) return;
+  const seen=new Set(),arts=[],key=it=>it.u||it.t;
+  list.forEach(c=>companyNews(c).forEach(it=>{if(seen.has(key(it)))return;seen.add(key(it));arts.push(it);}));
+  arts.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const ids=new Set(list.map(c=>c.id)),secs=new Set(list.map(c=>c.sector));
+  const near=NEWS.filter(it=>!seen.has(key(it))&&(it.k||[]).some(id=>BYID[id]&&!ids.has(id)&&secs.has(BYID[id].sector))).slice(0,8);
+  el.innerHTML=(arts.length?arts.slice(0,30).map(it=>newsItem(it,{desc:true})).join(''):`<p class="mut">Pas d'article récent sur vos actions.</p>`)
+    +(near.length?`<div class="gtitle" style="margin-top:14px">Dans les mêmes secteurs</div>${near.map(it=>newsItem(it,{desc:true})).join('')}`:'');
+}
+
 /* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
 /*HASH>*/
 // clé courte dans l'adresse -> champ de l'état ; seules les valeurs non vides et différentes du défaut sont écrites
@@ -2272,7 +2513,7 @@ const WL = new Map(); // id -> {id,d,px}, ordre d'ajout ; sociétés sorties des
 (()=>{let raw=null;try{raw=store.get('watchlist');}catch(e){} wlParse(raw).forEach(e=>WL.set(e.id,e));})();
 st.watch=false;
 const wlShown = () => ALL.filter(c=>WL.has(c.id));
-function saveWL(){try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}}
+function saveWL(noPush){try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}if(!noPush)acctQueue();}
 const wlBtn = (c,big) => { const on=WL.has(c.id);
   return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
              : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${esc(c.ticker)}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
@@ -2480,6 +2721,11 @@ function init(){
     if(e.target.closest('[data-wl-clear]')){if(confirm('Retirer les '+WL.size+' sociétés de votre liste ? (cette action ne peut pas être annulée)')){WL.clear();saveWL();syncWL();}return;}
     const cb=e.target.closest('[data-cmp]'); if(cb){e.preventDefault();const inAdd=cb.closest('#cmpRes');toggleCmp(cb.dataset.cmp);if(inAdd&&$('#cmpQ'))$('#cmpQ').focus();return;}
     if(e.target.closest('[data-nav-cmp]')){st.nav='compare';switchTab('compare');return;}
+    if(e.target.closest('#acctBtn,[data-acct-open]')){e.preventDefault();acctOpen();return;}
+    const ac=e.target.closest('[data-acct]'); if(ac){e.preventDefault();acctAction(ac.dataset.acct);return;}
+    const am=e.target.closest('[data-amode]'); if(am){e.preventDefault();ACCT.mode=am.dataset.amode;ACCT.err='';ACCT.msg='';acctRender();const i=$('#acctDlg input');if(i)i.focus();return;}
+    if(e.target.id==='acctDlg'){acctClose();return;}
+    const ng=e.target.closest('[data-nav-go]'); if(ng){e.preventDefault();navTo(ng.dataset.navGo);return;}
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
     const rg=e.target.closest('[data-cmprange]'); if(rg){st.cmpRange=+rg.dataset.cmprange;const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(CMP.map(id=>BYID[id]));return;}
     const o=e.target.closest('[data-open]'); if(o){e.preventDefault();openDetail(o.dataset.open);if(o.closest('#gres')){$('#gq').value='';$('#gres').style.display='none';}return;}
@@ -2494,7 +2740,8 @@ function init(){
     if(!e.target.closest('.gsearch')) $('#gres').style.display='none';
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#zoom').classList.contains('open'))closeZoom();else closeDetail();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#acctDlg').classList.contains('open'))acctClose();else if($('#zoom').classList.contains('open'))closeZoom();else closeDetail();}});
+  document.addEventListener('submit',e=>{const f=e.target.closest('[data-aform]');if(f){e.preventDefault();acctSubmit(f.dataset.aform,f);}});
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
   const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
   document.addEventListener('mousemove',e=>{const tr=e.target.closest('[data-tr]');if(tr){const f=TTR[+tr.dataset.tr];if(f){showTip(e,f(+tr.dataset.i,+tr.dataset.j));return;}}
@@ -2503,6 +2750,7 @@ function init(){
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
   $('#shareBtn').onclick=copyLink;
+  acctBoot(); // lit d'abord un éventuel retour de lien e-mail (#access_token=…) et le retire de l'adresse
   const h0=decodeState(location.hash); HASH_LOCK=false;
   if(Object.keys(h0).length) applyState(h0);
   addEventListener('hashchange',()=>applyState(decodeState(location.hash)));

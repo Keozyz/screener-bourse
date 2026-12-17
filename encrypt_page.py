@@ -13,6 +13,8 @@ de passe par PBKDF2-SHA256, 600 000 itérations). Elle se déchiffre dans le nav
 """
 import base64
 import hashlib
+import json
+import re
 import gzip
 import os
 import shutil
@@ -125,6 +127,29 @@ def password_page(salt, iv=b"", ct=b"", site=False):
             .replace("__DATE__", date or "chaque samedi").replace("__CT__", e(ct)))
 
 
+SUPA_MARK = b"/*__SUPA__*/null"
+
+
+def supa_config(env=None):
+    """Configuration publique des comptes (Supabase) lue dans les secrets SUPABASE_URL et SUPABASE_ANON_KEY.
+
+    Renvoie le JSON à placer dans la page, ou b"null" (comptes inactifs) si un secret manque ou paraît invalide.
+    La clé « anon » / « publishable » est publique par conception : la sécurité repose sur les règles RLS de la base.
+    """
+    env = os.environ if env is None else env
+    url = (env.get("SUPABASE_URL") or "").strip().rstrip("/")
+    key = (env.get("SUPABASE_ANON_KEY") or "").strip()
+    if not url and not key:
+        return b"null"
+    if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url):
+        print("::warning::SUPABASE_URL invalide (attendu : https://xxxx.supabase.co) : comptes désactivés")
+        return b"null"
+    if not re.fullmatch(r"[A-Za-z0-9._-]{30,}", key) or key.startswith("sb_secret_"):
+        print("::warning::SUPABASE_ANON_KEY invalide (clé « anon » ou « publishable » attendue, jamais la clé secrète) : comptes désactivés")
+        return b"null"
+    return json.dumps({"url": url, "key": key}).encode()
+
+
 def encrypt_site(src_dir, dst_dir, pw):
     salt = site_salt()
     key = derive(pw, salt)
@@ -136,7 +161,7 @@ def encrypt_site(src_dir, dst_dir, pw):
             rel = os.path.relpath(src, src_dir)
             data = open(src, "rb").read()
             if rel == "index.html":
-                rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true")
+                rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true").replace(SUPA_MARK, supa_config(), 1)
                 assert b"const ENC=true" in data, "marqueur de chiffrement absent de index.html"
             else:
                 rel += ".bin"

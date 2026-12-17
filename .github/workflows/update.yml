@@ -110,9 +110,22 @@ jobs:
       - name: Chiffrement du site
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+          # Comptes (facultatif) : sans ces deux secrets, le bouton « Se connecter » indique que les comptes ne sont pas encore activés.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           PAGE_DATE="$(TZ=Europe/Paris date +'%d/%m/%Y %H:%M')" python encrypt_page.py --site web site
           rm -rf web
+
+      # Un projet Supabase gratuit est mis en pause après une semaine sans activité : une petite lecture à chaque exécution l'évite.
+      - name: Garder le service de comptes actif
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            curl -s -o /dev/null -w "Supabase : %{http_code}\n" --max-time 20 -H "apikey: $SUPABASE_ANON_KEY" "${SUPABASE_URL%/}/rest/v1/profiles?select=user_id&limit=1" || echo "::warning::service de comptes injoignable"
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         with:
