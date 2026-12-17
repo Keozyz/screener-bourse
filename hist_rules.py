@@ -182,7 +182,44 @@ def row_rules(row, hist=None):
                     done[k] = "rupture"
             if brk[-1] == ys[-1]:
                 drop("rev_growth", "rupture")
+    fcf_rules(row, hist, done)
     return done
+
+
+FCF_DERIVED = ("fcf_yield", "fcf_margin", "ev_fcf", "fcf_conv", "rule40")
+FCF_YIELD_MAX = 0.5  # au-delà de 50 % du cours par an : donnée douteuse (assureurs, flux des contrats)
+
+
+def _fcf_derived(row):
+    f, mc, rv, ev, ni = (_num(row.get(k)) for k in ("fcf", "mcap", "revenue", "ev", "net_income"))
+    row["fcf_yield"] = f / mc if (f is not None and mc) else None
+    row["fcf_margin"] = f / rv if (f is not None and rv) else None
+    row["ev_fcf"] = ev / f if (f is not None and f > 0 and ev is not None) else None
+    row["fcf_conv"] = f / ni if (f is not None and ni and ni > 0) else None
+    g = _num(row.get("rev_growth"))
+    row["rule40"] = (g + row["fcf_margin"]) if (g is not None and row["fcf_margin"] is not None) else None
+
+
+def fcf_rules(row, hist, done):
+    """D8 : le flux de trésorerie disponible (FCF) ne peut pas dépasser le flux d'exploitation (FCF = flux
+    d'exploitation - investissements). Le « freeCashflow » de Yahoo le dépasse pour une centaine de sociétés
+    (autre définition, autre période) : il est remplacé par la somme des 4 derniers trimestres publiés quand
+    elle existe dans la même devise, sinon il devient n.d. Un rendement FCF de plus de 50 % devient aussi n.d."""
+    f, o = _num(row.get("fcf")), _num(row.get("ocf"))
+    if f is not None and o is not None and f > o + 0.01 * abs(o):
+        new = None
+        h = hist or {}
+        q = [_num(x) for x in ((h.get("Q") or {}).get("fcf") or [])[-4:]]
+        if row.get("fin_currency") == "USD" and h.get("cur") == "USD" and len(q) == 4 and None not in q:
+            new = float(sum(q))
+        row["fcf"] = new
+        done["fcf"] = "FCF > flux d'exploitation" + (" : 4 derniers trimestres" if new is not None else "")
+        _fcf_derived(row)
+    fy = _num(row.get("fcf_yield"))
+    if fy is not None and abs(fy) > FCF_YIELD_MAX:
+        row["fcf"] = None
+        done["fcf"] = "rendement FCF aberrant"
+        _fcf_derived(row)
 
 
 def q_eps_after_splits(ends, eps, splits):

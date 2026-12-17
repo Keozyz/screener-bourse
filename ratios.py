@@ -70,6 +70,13 @@ def sanitize_row(row):
     mc = _f(row.get("mcap"))
     if mc is not None and mc <= 0:
         drop("mcap")
+    # marge brute < marge opérationnelle : impossible (coût des ventes mal défini dans la source, ex. ABF 7 %)
+    gm, om = _f(row.get("gross_margin")), _f(row.get("op_margin"))
+    if gm is not None and om is not None and gm < om - 1e-4:
+        drop("gross_margin")
+    # plus de 100 % du capital détenu par les institutions : double comptage de la source
+    if (_f(row.get("institutions")) or 0) > 1.0:
+        drop("institutions")
     return fixed
 
 

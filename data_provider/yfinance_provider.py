@@ -4,6 +4,8 @@ import time
 
 import yfinance as yf
 
+from price_clean import clean_history
+
 from .base import MarketDataProvider
 
 
@@ -20,7 +22,7 @@ class YFinanceProvider(MarketDataProvider):
         out = {}
         for s in symbols:
             try:
-                out[s] = (df[s] if len(symbols) > 1 else df).dropna(how="all")
+                out[s] = clean_history((df[s] if len(symbols) > 1 else df).dropna(how="all"))
             except Exception:
                 pass
         return out

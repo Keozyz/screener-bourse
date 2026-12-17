@@ -35,6 +35,7 @@
 !kpi_ops.py
 !build_check.py
 !hist_rules.py
+!price_clean.py
 !logos.py
 !recette.py
 !supabase/
