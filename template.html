@@ -646,6 +646,26 @@ table.cmp tr.grp td{font-size:11.5px;letter-spacing:0;font-weight:600;color:var(
 th .q{opacity:.7}
 .legendbar,.help{color:var(--text-3)}
 /* liste : une ligne par société, comme un screener */
+/* accueil compact : 3 colonnes qui s'empilent, pas de bloc étiré à vide */
+.hdash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start;margin-bottom:10px}
+.hcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hcard{padding:10px 12px}
+.hcard>h3{margin-bottom:6px}
+.hsub{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:0;text-transform:none}
+.mv.mv1{grid-template-columns:minmax(0,1fr) !important;gap:2px}
+.mv h4{margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);text-transform:none;letter-spacing:0}
+.mvr{padding:4px 0;font-size:12.5px}
+.ni{padding:6px 0;gap:2px}
+.ni .top{font-size:11px}
+.ni a.tt{font-size:12.8px;font-weight:550;line-height:1.3}
+.ni .tks{gap:4px}
+.tkchip{font-size:10.5px;padding:0 4px}
+.hbars{gap:3px}.hbar{font-size:12px}.hbar .trk{height:9px}
+.hmap{height:400px}
+.icards{gap:10px;margin-bottom:10px}.hgrid{gap:10px;margin-bottom:10px}
+.hhead{margin:0 0 10px}
+@media (max-width:1100px){.hdash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hcol:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}}
+@media (max-width:700px){.hdash,.hcol:nth-child(3){grid-template-columns:minmax(0,1fr);display:flex}.hdash{display:flex;flex-direction:column}}
 @media (min-width:701px){.bar select{max-width:170px}.bar input[type=search]{width:240px}}
 #tbl .nm{display:inline-block;vertical-align:baseline;margin-left:7px;max-width:180px;font-size:12px;color:var(--text-3)}
 .wlb:not(.on),.cmpb:not(.on){opacity:0}
@@ -1153,9 +1173,9 @@ const PRESETS = [
   {k:"div",t:"Dividendes solides",f:c=>c.div_yield>=0.03&&c.payout>0&&c.payout<0.8&&(nul(c.net_debt_ebitda)||c.net_debt_ebitda<3)},
   {k:"mom",t:"Momentum",f:c=>c.trend==="Haussière forte"&&c.rs_6m>0},
   {k:"golden",t:"Golden cross récent",f:c=>c.sma_cross==="golden"},
-  {k:"oversold",t:"Survendues (RSI < 30)",f:c=>c.rsi<30},
+  {k:"oversold",t:"Survendues (RSI < 30)",f:c=>!nul(c.rsi)&&c.rsi<30},
   {k:"overbought",t:"Surachetées (RSI > 70)",f:c=>c.rsi>70},
-  {k:"squeeze",t:"Compression Bollinger",f:c=>c.bb_squeeze<0.7},
+  {k:"squeeze",t:"Compression Bollinger",f:c=>!nul(c.bb_squeeze)&&c.bb_squeeze<0.7},
   {k:"pio",t:"Piotroski ≥ 8",f:c=>c.piotroski>=8},
   {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
   {k:"histlow",t:"Sous leur moyenne historique",f:c=>!nul(c.pe_vs_avg)&&c.pe_vs_avg<=-0.15&&(nul(c.eve_vs_avg)||c.eve_vs_avg<0)},
@@ -1533,7 +1553,7 @@ const hixSeg=()=>`<span class="sbtn hix">${['SP500','STOXX600'].map(k=>`<button 
 function moversHTML(){
   const C=ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)).sort((a,b)=>b.chg_1d-a.chg_1d);
   const row=c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(c.chg_1d)}</div>`;
-  return `<div class="mv"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
+  return `<div class="mv mv1"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
 }
 function sectorsDayHTML(){
   const by={};ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
@@ -1546,14 +1566,14 @@ function agendaHTML(){
   const L=ALL.filter(c=>c.next_earnings&&c.next_earnings>=today&&c.next_earnings<=lim).sort((a,b)=>a.next_earnings.localeCompare(b.next_earnings)||(b.mcap||0)-(a.mcap||0)).slice(0,12);
   const fresh=ALL.filter(c=>c.sk_new).sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,5);
   return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)} <small>· ${c.index==='SP500'?'US':'EU'}</small></span><b style="font-size:12px">${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
-    +(fresh.length?`<h4 style="margin:12px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)">Résultats publiés cette semaine</h4>`+fresh.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><span class="tag aiG">Nouveau</span></div>`).join(''):'');
+    +(fresh.length?`<h4 class="hsub">Résultats publiés cette semaine</h4>`+fresh.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><span class="tag aiG">Nouveau</span></div>`).join(''):'');
 }
 function signalsHTML(){
   const C=ALL.filter(c=>c.index===st.hix);
   const gc=C.filter(c=>c.sma_cross&&c.sma_cross_days<=5).sort((a,b)=>a.sma_cross_days-b.sma_cross_days).slice(0,6);
-  const os=C.filter(c=>c.rsi<30).sort((a,b)=>a.rsi-b.rsi).slice(0,5), ob=C.filter(c=>c.rsi>70).sort((a,b)=>b.rsi-a.rsi).slice(0,5);
+  const os=C.filter(c=>!nul(c.rsi)&&c.rsi<30).sort((a,b)=>a.rsi-b.rsi).slice(0,5), ob=C.filter(c=>c.rsi>70).sort((a,b)=>b.rsi-a.rsi).slice(0,5);
   const row=(c,r)=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${r}</div>`;
-  const h4=t=>`<h4 style="margin:10px 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)">${t}</h4>`;
+  const h4=t=>`<h4 class="hsub">${t}</h4>`;
   return h4('Croisements de moyennes mobiles (5 dernières séances)')+(gc.map(c=>row(c,c.sma_cross==='golden'?'<span class="tag aiG">Golden cross</span>':'<span class="tag aiM">Death cross</span>')).join('')||'<div class="mut">Aucun.</div>')
     +h4('Survendues (RSI &lt; 30)')+(os.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>')
     +h4('Surachetées (RSI &gt; 70)')+(ob.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>');
@@ -1569,15 +1589,19 @@ function renderHome(){
     <div class="hcard"><h3>STOXX 600 · variation du jour<span class="r"><a data-gomap="STOXX600">Carte détaillée ›</a></span></h3><div class="hmap" id="hmST"></div></div>
   </div>
   <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span>Taille = capitalisation · couleur = variation de la dernière séance · cliquez une case pour ouvrir la fiche</span></div>
-  <div class="hgrid3">
-    <div class="hcard"><h3>Macro-économie<span class="r"><a data-gonews="macro">Tout voir ›</a></span></h3><div class="nlist">${mac.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
-    <div class="hcard"><h3>Marchés &amp; sociétés<span class="r"><a data-gonews="marches">Tout voir ›</a></span></h3><div class="nlist">${mar.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
-    <div class="hcard"><h3>Hausses &amp; baisses<span class="r">${hixSeg()}</span></h3>${moversHTML()}</div>
-  </div>
-  <div class="hgrid3">
-    <div class="hcard"><h3>Secteurs du jour<span class="r">${hixSeg()}</span></h3>${sectorsDayHTML()}</div>
-    <div class="hcard agenda"><h3>Agenda des résultats</h3>${agendaHTML()}</div>
-    <div class="hcard"><h3>Signaux techniques<span class="r">${hixSeg()}</span></h3>${signalsHTML()}</div>
+  <div class="hdash">
+    <div class="hcol">
+      <div class="hcard"><h3>Macro-économie<span class="r"><a data-gonews="macro">Tout voir ›</a></span></h3><div class="nlist">${mac.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
+      <div class="hcard"><h3>Secteurs du jour<span class="r">${hixSeg()}</span></h3>${sectorsDayHTML()}</div>
+    </div>
+    <div class="hcol">
+      <div class="hcard"><h3>Marchés &amp; sociétés<span class="r"><a data-gonews="marches">Tout voir ›</a></span></h3><div class="nlist">${mar.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
+      <div class="hcard agenda"><h3>Agenda des résultats</h3>${agendaHTML()}</div>
+    </div>
+    <div class="hcol">
+      <div class="hcard"><h3>Hausses &amp; baisses<span class="r">${hixSeg()}</span></h3>${moversHTML()}</div>
+      <div class="hcard"><h3>Signaux techniques<span class="r">${hixSeg()}</span></h3>${signalsHTML()}</div>
+    </div>
   </div>`;
   requestAnimationFrame(()=>{drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>c.index==='STOXX600'),'chg_1d');});
   const H=$('#tab-home');
