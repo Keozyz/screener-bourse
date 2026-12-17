@@ -5,10 +5,12 @@ create table if not exists public.profiles (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   watchlist  jsonb not null default '[]'::jsonb,   -- [{id, d (date d'ajout), px (cours à l'ajout)}]
   visits     jsonb not null default '{}'::jsonb,   -- photos des dernières visites pour « Quoi de neuf »
+  portfolio  jsonb not null default '{}'::jsonb,   -- portefeuille : {v, u, ops:[{id, t, sid, q, p, f, d}]}
   updated_at timestamptz not null default now(),
   constraint watchlist_is_array check (jsonb_typeof(watchlist) = 'array'),
   constraint watchlist_size     check (jsonb_array_length(watchlist) <= 500),
-  constraint visits_size        check (pg_column_size(visits) < 200000)
+  constraint visits_size        check (pg_column_size(visits) < 200000),
+  constraint portfolio_size     check (pg_column_size(portfolio) < 600000)
 );
 
 alter table public.profiles enable row level security;
@@ -35,3 +37,6 @@ end;
 $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Base créée avant l'ajout du portefeuille : ajoute la colonne si elle manque (sans effet sinon).
+alter table public.profiles add column if not exists portfolio jsonb not null default '{}'::jsonb;

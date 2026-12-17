@@ -300,6 +300,30 @@ body.sidecol #side{margin-left:-252px}
 .wntk{font-weight:700;cursor:pointer;color:var(--text)}.wntk:hover{color:var(--accent)}
 .wntab{overflow-x:auto;padding:4px 10px}.wntab td,.wntab th{white-space:nowrap}.wntab td.l{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
 .wnempty p{margin:0 0 8px}
+.pfhead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:10px}.pfhead h2{margin:0 0 4px;font-size:21px}
+.pfbig{text-align:right}.pfbig .v{font-size:30px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pftabs{position:static;margin:0 0 14px;border-radius:10px}
+.pfhero{max-width:560px;margin:40px auto;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px 26px}.pfhero h2{margin:6px 0 10px}.pfhero .pfic{font-size:42px}
+.pfempty p{margin:0 0 8px}
+.pfdon{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pfdon svg{flex:none;max-width:100%}.pfdon path,.pfdon circle{cursor:default}
+.pflegs{flex:1;min-width:200px;display:grid;gap:3px}
+.pfl{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px;color:var(--text-2);padding:2px 0}
+.pfl i{width:10px;height:10px;border-radius:3px}.pfl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfl b{color:var(--text);font-variant-numeric:tabular-nums}.pfl em{font-style:normal;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+.pfbars{display:grid;gap:6px}
+.pfb{display:grid;grid-template-columns:64px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px}
+.pfb a{font-weight:700;cursor:pointer;color:var(--text);overflow:hidden;text-overflow:ellipsis}.pfb b{font-variant-numeric:tabular-nums;text-align:right}.pfb em{font-style:normal;color:var(--text-3);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.pft{height:12px;background:var(--surface-2);border-radius:4px;overflow:hidden}.pft i{display:block;height:100%;border-radius:4px;background:var(--good,#16a34a)}.pft i.n{background:var(--critical,#d33)}
+.pftab{overflow-x:auto;padding:4px 10px}.pftab td,.pftab th{white-space:nowrap}.pftab td.l{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.pfact button{background:none;border:0;color:var(--text-3);cursor:pointer;font-size:14px;padding:2px 6px}.pfact button:hover{color:var(--text)}
+.pfop{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px}.pfop.B{background:#16a3941f;color:var(--good,#16a34a)}.pfop.S{background:#e5484d1f;color:var(--critical,#d33)}
+.pfform h4{margin:0 0 10px}
+.pfform form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end}
+.pfseg{grid-column:1/-1;display:flex;gap:16px;font-size:13.5px}
+.pff{display:grid;gap:4px;font-size:12px;color:var(--text-2)}.pff.w2{grid-column:span 2}
+.pff input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border-2);border-radius:8px;background:var(--bg);color:var(--text);min-width:0}
+.pfbtns{grid-column:1/-1;display:flex;gap:8px}
+.pfio{display:flex;gap:8px;flex-wrap:wrap}.pfio .abtn{font-size:12.5px;padding:6px 11px;text-transform:none;letter-spacing:0}
+@media (max-width:700px){.pfform form{grid-template-columns:repeat(2,minmax(0,1fr))}.pff.w2{grid-column:1/-1}.pfbig{text-align:left}.pfbig .v{font-size:24px}.pfb{grid-template-columns:54px 1fr auto}.pfb em{display:none}}
 /* watchlist */
 .wlb{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:3px;border:0;background:none;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;vertical-align:middle;opacity:.35;padding:0}
 tr:hover .wlb,.wlb:focus-visible{opacity:1}.wlb.on{opacity:1;color:#e0a100}
@@ -608,6 +632,7 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
   <section id="tab-home"></section>
   <section id="tab-news" hidden></section>
   <section id="tab-wn" hidden></section>
+  <section id="tab-pf" hidden></section>
   <section id="tab-list" hidden>
     <div id="wlBanner"></div>
     <div id="wBanner"></div>
@@ -1487,7 +1512,7 @@ function renderNews(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:'⌂',news:'✦',map:'▦',sectors:'◫',themes:'◆',method:'?',all:'≡'};
-const GLOBAL_NAV=['home','news','method','compare','watch','wn'];
+const GLOBAL_NAV=['home','news','method','compare','watch','wn','pf'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 function markSide(){
   const k=navKey();
@@ -1510,7 +1535,7 @@ function buildSide(){
       +`<details ${inPreset?'open':''}><summary><span class="ic">★</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
       +`<details ${inTheme?'open':''}><summary><span class="ic">◆</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
-  h+=`<span class="sec">Outils</span>`+a('wn','Quoi de neuf','✺',wnCount()||undefined)+a('watch','Ma liste','★',wlShown().length||undefined)+a('compare','Comparateur','⇄',CMP.length||undefined);
+  h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille','💼')+a('wn','Quoi de neuf','✺',wnCount()||undefined)+a('watch','Ma liste','★',wlShown().length||undefined)+a('compare','Comparateur','⇄',CMP.length||undefined);
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire','?')+`<a data-settings="1"><span class="ic">⚙</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
@@ -1819,8 +1844,10 @@ function hlines(o){
   const S=o.series.filter(s=>s.v&&s.v.some(x=>!nul(x))),N=o.labels.length;
   if(!S.length) return o.opt&&!o.ctl?'':`${hOpen(o)}<div class="ct">${o.title}</div>${o.ctl||''}<div class="mut">Données indisponibles.</div></div>`;
   const W=520,H=200,top=14,bot=24,lp=58,rp=10,nums=S.flatMap(s=>s.v.filter(x=>!nul(x)));
-  let mx=Math.max(...nums,0),mn=Math.min(...nums,0);if(o.clip){mx=Math.min(mx,o.clip);mn=Math.max(mn,-o.clip);}const rng=(mx-mn)||1;
-  const x=i=>lp+(N===1?0:i*(W-lp-rp)/(N-1)),y=v=>top+(mx-Math.max(Math.min(v,mx),mn))/rng*(H-top-bot),L=hYL(o.labels,N);
+  let mx=Math.max(...nums,0),mn=Math.min(...nums,0);if(o.clip){mx=Math.min(mx,o.clip);mn=Math.max(mn,-o.clip);}
+  if(o.nozero){const a=Math.min(...nums),b=Math.max(...nums),pad=(b-a)*.08||Math.abs(b)*.05||1;mn=a-pad;mx=b+pad;} // échelle resserrée (valeurs loin de 0)
+  const rng=(mx-mn)||1;
+  const x=i=>lp+(N===1?0:i*(W-lp-rp)/(N-1)),y=v=>top+(mx-Math.max(Math.min(v,mx),mn))/rng*(H-top-bot),L=o.lab||hYL(o.labels,N);
   const tid=ttReg((i,j)=>`<div class="h">${esc(plain(o.title))} · ${esc(String(o.labels[i]))}</div><div class="tt">${S.map((s,k)=>nul(s.v[i])?'':`<div class="tr${k===j?' on':''}"><i style="background:${s.c}"></i><span>${esc(s.n)}</span><b>${plain(o.fmt(s.v[i]))}</b><em></em></div>`).join('')}</div>`);
   let g='';[mn,(mn+mx)/2,mx].forEach(t=>{g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" ${t===mn||t===mx?'':'stroke-dasharray="2 3"'}/><text x="${lp-6}" y="${y(t)+4}" font-size="11" text-anchor="end" fill="var(--text-3)">${plain((o.axis||o.fmt)(t,0))}</text>`;});
   if(mn<0&&mx>0) g+=`<line x1="${lp}" x2="${W-rp}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
@@ -2047,7 +2074,7 @@ function openDetail(id,tab){
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
     <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(c.sector)} · ${esc(c.industry||'')} · ${esc(c.hq||c.country||'')} · Rang <b>${c.rank}</b>/${c.n_index} (secteur : ${c.sector_rank}) · Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${sigPill(c.signal)} ${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
-    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}</div>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">💼 Ajouter au portefeuille</button></div>
     <div class="mut" style="font-size:11.5px;margin-top:4px">La note (lettre) juge les fondamentaux ; la tendance technique décrit le moment du marché, indépendamment de la note. Ni l'une ni l'autre n'est une recommandation d'investissement.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer">✕</button></div>
@@ -2186,8 +2213,8 @@ function exportCSV(list,label,more){
 }
 
 /* ============ navigation ============ */
-const TABS=['home','news','list','themes','map','sectors','method','compare','wn'];
-const TTITLE={wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const TABS=['home','news','list','themes','map','sectors','method','compare','wn','pf'];
+const TTITLE={pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
@@ -2196,7 +2223,7 @@ function switchTab(t,keepNav){
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
-  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN();
+  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
   cmpTray(); writeHash();
 }
@@ -2292,17 +2319,22 @@ function wnMemSet(m){try{store.set(WNK,JSON.stringify(m));}catch(e){}}
 async function acctPull(){ // liste et visites du compte, fusionnées avec celles de cet appareil
   if(!ACCT.s||!ACCT.s.user) return;
   ACCT.sync='…';acctUI();
-  const rows=await sbFetch(`/rest/v1/profiles?select=watchlist,visits&user_id=eq.${encodeURIComponent(ACCT.s.user.id)}`);
+  const q=c=>sbFetch(`/rest/v1/profiles?select=${c}&user_id=eq.${encodeURIComponent(ACCT.s.user.id)}`);
+  let rows;
+  try{rows=await q(ACCT.noPf?'watchlist,visits':'watchlist,visits,portfolio');}
+  catch(e){if(!/portfolio/.test(e.message))throw e;ACCT.noPf=true;rows=await q('watchlist,visits');} // colonne pas encore créée (supabase/portfolio.sql)
   const r=(rows&&rows[0])||{};
+  if(!ACCT.noPf){const rp=pfNorm(r.portfolio||null),lp=pfNorm(store.get(pfKey()));PF.data=rp.u>=lp.u?rp:lp;PF.hist=null;store.set(pfKey(),JSON.stringify(PF.data));ACCT.pfReady=true;}
+  else pfLoadLocal();
   const merged=wlMerge([...WL.values()],Array.isArray(r.watchlist)?wlParse(JSON.stringify(r.watchlist)):[]);
   WL.clear();merged.forEach(e=>WL.set(e.id,e));saveWL(true);
   wnMemSet(wnPick(wnMem(),r.visits));
-  await acctPush();syncWL();if(st.tab==='wn')renderWN();
+  await acctPush();syncWL();if(st.tab==='wn')renderWN();if(st.tab==='pf')renderPF();
 }
 async function acctPush(){
   if(!ACCT.s||!ACCT.s.user) return;
   await sbFetch('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),updated_at:new Date().toISOString()})});
+    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),updated_at:new Date().toISOString()})});
   ACCT.sync=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});acctUI();
 }
 function acctQueue(){ // enregistrement différé dans le compte après une modification
@@ -2310,7 +2342,7 @@ function acctQueue(){ // enregistrement différé dans le compte après une modi
   clearTimeout(ACCT.pushT);ACCT.pushT=setTimeout(()=>acctPush().catch(e=>{ACCT.sync='';ACCT.err=e.message;acctUI();}),900);
 }
 async function acctBoot(){
-  acctLoad();
+  acctLoad();pfLoadLocal();
   const h=authHash(location.hash);
   if(h) history.replaceState(null,'',location.pathname+location.search); // avant la lecture de l'état de la vue dans l'adresse
   if(!acctOn()){acctUI();return;}
@@ -2344,7 +2376,7 @@ function acctRender(){
     <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
   else if(ACCT.recovery&&e) body=`<h3>Nouveau mot de passe</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${pw('aPw','new-password','Nouveau mot de passe (8 caractères minimum)')}<button class="abtn">Enregistrer</button></form>`;
   else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b>${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
-    <div class="arow"><button class="abtn" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
+    <div class="arow"><button class="abtn" data-acct="pf">💼 Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
     <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
   else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required placeholder="Adresse e-mail"><button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
   else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
@@ -2371,9 +2403,10 @@ async function acctSubmit(kind,f){
 async function acctAction(a){
   if(a==='close') return acctClose();
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
-  if(a==='out'){try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}acctSave(null);ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
+  if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
+  if(a==='out'){try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
-    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});acctSave(null);ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
+    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
 }
 /* ---- page « Quoi de neuf » ---- */
 function wnCount(){
@@ -2417,6 +2450,246 @@ function wnArts(list){
   const near=NEWS.filter(it=>!seen.has(key(it))&&(it.k||[]).some(id=>BYID[id]&&!ids.has(id)&&secs.has(BYID[id].sector))).slice(0,8);
   el.innerHTML=(arts.length?arts.slice(0,30).map(it=>newsItem(it,{desc:true})).join(''):`<p class="mut">Pas d'article récent sur vos actions.</p>`)
     +(near.length?`<div class="gtitle" style="margin-top:14px">Dans les mêmes secteurs</div>${near.map(it=>newsItem(it,{desc:true})).join('')}`:'');
+}
+
+/* ============ portefeuille (lié au compte) ============ */
+/*PF>*/
+// Opération : {id, t:'B' (achat) | 'S' (vente), sid (identifiant de la société), q (quantité), p (prix unitaire, devise de cotation), d (AAAA-MM-JJ), f (frais, même devise)}
+const PF_MAX=2000;
+function pfNorm(raw){
+  let o=raw;if(typeof raw==='string'){try{o=JSON.parse(raw);}catch(e){o=null;}}
+  const ops=[],ids=new Set();
+  ((o&&Array.isArray(o.ops))?o.ops:[]).forEach(x=>{
+    if(!x||typeof x!=='object')return;
+    const t=x.t==='S'?'S':x.t==='B'?'B':null,q=+x.q,p=+x.p,f=x.f==null||x.f===''?0:+x.f,d=String(x.d||'');
+    if(!t||typeof x.sid!=='string'||!x.sid||x.sid.length>40)return;
+    if(!(q>0&&q<1e9&&p>0&&p<1e9&&f>=0&&f<1e9)||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
+    let id=typeof x.id==='string'&&x.id.length<=40?x.id:'';while(!id||ids.has(id))id=Math.random().toString(36).slice(2,10);ids.add(id);
+    ops.push({id,t,sid:x.sid,q,p,f,d});});
+  ops.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  return {v:1,u:o&&+o.u>0?+o.u:0,ops:ops.slice(0,PF_MAX)};
+}
+// Positions au coût moyen pondéré : quantité, coût restant (frais d'achat inclus), plus-values réalisées (frais de vente déduits)
+function pfPositions(ops,until){
+  const P={};
+  ops.forEach(o=>{if(until&&o.d>until)return;const x=P[o.sid]||(P[o.sid]={sid:o.sid,q:0,cost:0,real:0,first:o.d,n:0,over:false});x.n++;
+    if(o.t==='B'){x.q+=o.q;x.cost+=o.q*o.p+o.f;}
+    else{const qs=Math.min(o.q,x.q);if(o.q>x.q+1e-9)x.over=true;const avg=x.q>0?x.cost/x.q:0;x.real+=qs*o.p-o.f-qs*avg;x.cost-=qs*avg;x.q-=qs;if(x.q<1e-9){x.q=0;x.cost=0;}}});
+  return P;
+}
+// Conversion en dollars d'un montant dans la devise de cotation (pence britanniques : GBp = GBP / 100)
+function fxUsd(ccy,fx){if(!ccy)return null;if(ccy==='GBp'||ccy==='GBX')return fx&&fx.GBP?fx.GBP/100:null;const r=fx&&fx[ccy];return r>0?r:null;}
+// Lignes du portefeuille en dollars : valeur, coût, plus-value latente, variation du jour, poids
+function pfRows(P,byid,fx){
+  const rows=[];
+  Object.values(P).forEach(x=>{const c=byid[x.sid];const k=c?fxUsd(c.px_ccy||c.currency,fx):null;
+    if(x.q<=0&&!x.real)return;
+    const px=c&&c.last_px>0?c.last_px:null,val=x.q>0&&px&&k?x.q*px*k:x.q>0?null:0,cost=k?x.cost*k:null;
+    const day=val&&c&&c.chg_1d!=null&&c.chg_1d>-1?val*c.chg_1d/(1+c.chg_1d):null;
+    rows.push({sid:x.sid,c:c||null,q:x.q,avg:x.q>0?x.cost/x.q:null,val,cost,pl:val!=null&&cost!=null&&x.q>0?val-cost:null,plp:val!=null&&cost>0&&x.q>0?val/cost-1:null,
+      real:k?x.real*k:null,day,first:x.first,open:x.q>0,over:x.over});});
+  const tot=rows.reduce((s,r)=>s+(r.open&&r.val>0?r.val:0),0);
+  rows.forEach(r=>r.w=r.open&&tot>0&&r.val>0?r.val/tot:null);
+  return rows.sort((a,b)=>(b.val||0)-(a.val||0));
+}
+function pfTotals(rows){
+  const o=rows.filter(r=>r.open),sum=(a,k)=>a.reduce((s,r)=>s+(r[k]||0),0);
+  const val=sum(o,'val'),cost=sum(o,'cost'),day=sum(o,'day'),real=sum(rows,'real');
+  return {val,cost,pl:val-cost,plp:cost>0?val/cost-1:null,real,day,dayp:val-day>0?day/(val-day):null,n:o.length,missing:o.filter(r=>r.val==null).length};
+}
+// Regroupement (secteur, pays…) : montant et part du total, du plus gros au plus petit
+function pfGroup(rows,key){
+  const m=new Map();rows.forEach(r=>{if(!r.open||!(r.val>0))return;const k=key(r)||'Non renseigné';m.set(k,(m.get(k)||0)+r.val);});
+  const t=[...m.values()].reduce((s,v)=>s+v,0);
+  return [...m.entries()].map(([k,v])=>({k,v,w:t>0?v/t:0})).sort((a,b)=>b.v-a.v);
+}
+// Moyenne pondérée par la valeur, et part de la valeur couverte par la donnée (une donnée absente n'est pas comptée comme 0)
+function pfWavg(rows,f){
+  let s=0,w=0,t=0;rows.forEach(r=>{if(!r.open||!(r.val>0))return;t+=r.val;const v=f(r);if(v==null||!isFinite(v))return;s+=v*r.val;w+=r.val;});
+  return {v:w>0?s/w:null,cover:t>0?w/t:0};
+}
+// Concentration : poids des 5 premières lignes, nombre « effectif » de positions (1 / somme des poids au carré)
+function pfConc(rows){const w=rows.filter(r=>r.w>0).map(r=>r.w).sort((a,b)=>b-a);const h=w.reduce((s,x)=>s+x*x,0);return {top5:w.slice(0,5).reduce((s,x)=>s+x,0),eff:h>0?1/h:null,n:w.length};}
+// Valeur du portefeuille dans le temps (cours de clôture de l'historique des fiches, change du jour) et capital investi
+function pfHist(ops,charts,byid,fx){
+  const dates=new Set(),S={};
+  Object.entries(charts).forEach(([sid,ch])=>{if(!ch||!ch.c||!ch.dt||!ch.d0)return;const t0=Date.parse(ch.d0+'T00:00:00Z');
+    const pts=ch.dt.map((o,i)=>[new Date(t0+o*864e5).toISOString().slice(0,10),ch.c[i]]).filter(p=>p[1]>0);S[sid]=pts;pts.forEach(p=>dates.add(p[0]));});
+  const first=ops.length?ops[0].d:null;
+  const D_=[...dates].filter(d=>!first||d>=first).sort();
+  const out=[];
+  D_.forEach(d=>{const P=pfPositions(ops,d);let val=0,inv=0,ok=true;
+    Object.values(P).forEach(x=>{if(x.q<=0)return;const c=byid[x.sid],k=c?fxUsd(c.px_ccy||c.currency,fx):null,pts=S[x.sid];
+      if(!k||!pts){ok=false;return;}let px=null;for(let i=pts.length-1;i>=0;i--)if(pts[i][0]<=d){px=pts[i][1];break;}
+      if(px==null){const b=ops.filter(o=>o.sid===x.sid&&o.d<=d).pop();px=b?b.p:null;}
+      if(px==null){ok=false;return;}val+=x.q*px*k;inv+=x.cost*k;});
+    out.push({d,val:ok?val:null,inv});});
+  return out;
+}
+// Import CSV : date ; type (achat/vente) ; titre (ticker, code ou ISIN) ; quantité ; prix ; frais — séparateur « ; » ou « , », virgule décimale acceptée
+function pfCsvParse(txt,find){
+  const lines=String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  const sep=lines.length&&lines[0].split(';').length>=4?';':lines.length&&lines[0].split('\t').length>=4?'\t':',';
+  const num=s=>{s=String(s||'').trim().replace(/\s| | /g,'');if(sep!==','&&/,/.test(s))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:+s;};
+  const date=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:null;};
+  const ops=[],errs=[];
+  lines.forEach((l,i)=>{const c=l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));
+    if(i===0&&!date(c[0])&&!/^\d/.test(c[0]))return; // en-tête
+    const d=date(c[0]),ty=(c[1]||'').toLowerCase(),t=/^(a|achat|b|buy|acheter)$/.test(ty)?'B':/^(v|vente|s|sell|vendre)$/.test(ty)?'S':null;
+    const co=find(c[2]||''),q=num(c[3]),p=num(c[4]),f=c[5]==null||c[5]===''?0:num(c[5]);
+    const why=!d?'date illisible':!t?'type (achat ou vente) illisible':!co?`titre « ${c[2]||''} » introuvable`:!(q>0)?'quantité invalide':!(p>0)?'prix invalide':!(f>=0)?'frais invalides':'';
+    if(why)errs.push(`Ligne ${i+1} : ${why}`);else ops.push({t,sid:co.id,q,p,f,d});});
+  return {ops,errs};
+}
+/*<PF*/
+const PFT=[['ov','Vue d\'ensemble'],['alloc','Répartition'],['perf','Performance'],['qual','Qualité & risque'],['div','Dividendes'],['ops','Opérations']];
+const PF={data:{v:1,u:0,ops:[]},hist:null,form:null,msg:'',err:''};
+st.pft=pick(store.get('pft'),PFT.map(x=>x[0]),'ov');
+const pfKey=()=>'screenx_pf_'+(ACCT.s&&ACCT.s.user?ACCT.s.user.id:'');
+function pfLoadLocal(){PF.data=ACCT.s&&ACCT.s.user?pfNorm(store.get(pfKey())):{v:1,u:0,ops:[]};PF.hist=null;}
+function pfSave(){PF.data.u=Date.now();PF.hist=null;if(ACCT.s&&ACCT.s.user)store.set(pfKey(),JSON.stringify(PF.data));acctQueue();}
+const pfCcy=c=>c?(c.px_ccy==='GBp'?'GBp (pence)':c.px_ccy||c.currency||''):'';
+function pfFind(s){s=String(s||'').trim();if(!s)return null;const tk=s.split(/\s+[—-]\s+/)[0].trim().toUpperCase();
+  return BYID[s]||ALL.find(c=>c.ticker.toUpperCase()===tk||c.id.toUpperCase()===tk||(c.isin||'').toUpperCase()===tk)||null;}
+function pfDonut(items,o){ // anneau de répartition, infobulle : montant et part du total
+  const it=items.filter(x=>x.v>0);if(!it.length)return `<div class="mut">Aucune position.</div>`;
+  const max=o.max||7,main=it.slice(0,max),rest=it.slice(max),parts=main.map((x,i)=>({n:x.n,v:x.v,c:BIZCOL[i%BIZCOL.length]}));
+  if(rest.length)parts.push({n:`Autres (${rest.length})`,v:rest.reduce((s,x)=>s+x.v,0),c:BIZOTHER});
+  const T=parts.reduce((s,x)=>s+x.v,0),R=70,r=46,cx=90,cy=90;let a=-Math.PI/2,g='';
+  const tid=ttReg((i,j)=>segTip(o.title,parts,j,T,'du portefeuille',money));
+  parts.forEach((p,j)=>{const da=p.v/T*Math.PI*2,a2=a+da,big=da>Math.PI?1:0,P=(rr,aa)=>`${(cx+rr*Math.cos(aa)).toFixed(2)},${(cy+rr*Math.sin(aa)).toFixed(2)}`;
+    g+=parts.length===1?`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r}"${ttAttr(tid,0,j)}/>`
+      :`<path d="M${P(R,a)} A${R},${R} 0 ${big} 1 ${P(R,a2)} L${P(r,a2)} A${r},${r} 0 ${big} 0 ${P(r,a)}Z" fill="${p.c}" stroke="var(--surface)" stroke-width="2"${ttAttr(tid,0,j)}/>`;a=a2;});
+  const leg=parts.map((p,j)=>`<div class="pfl"${ttAttr(tid,0,j)}><i style="background:${p.c}"></i><span>${esc(p.n)}</span><b>${fr(p.v/T*100,1)}${NBSP}%</b><em>${plain(money(p.v))}</em></div>`).join('');
+  return `<div class="pfdon"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="${esc(o.title)}">${g}<text x="90" y="86" text-anchor="middle" font-size="12" fill="var(--text-3)">${esc(o.center||'Total')}</text><text x="90" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">${plain(money(T))}</text></svg><div class="pflegs">${leg}</div></div>`;
+}
+function pfBars(rows,o){ // barres horizontales signées (une par ligne)
+  const r=rows.filter(x=>o.v(x)!=null);if(!r.length)return `<div class="mut">${o.empty||'Données indisponibles.'}</div>`;
+  const mx=Math.max(...r.map(x=>Math.abs(o.v(x))))||1;
+  return `<div class="pfbars">${r.map(x=>{const v=o.v(x);return `<div class="pfb"><a data-open="${esc(x.sid)}">${esc(x.c?x.c.ticker:x.sid)}</a><div class="pft"><i class="${v<0?'n':'p'}" style="width:${(Math.abs(v)/mx*100).toFixed(1)}%;${o.color?`background:${o.color}`:''}"></i></div><b class="${o.signed?(v<0?'neg':v>0?'pos':''):''}">${o.fmt(v)}</b>${o.sub?`<em>${o.sub(x)}</em>`:''}</div>`;}).join('')}</div>`;
+}
+const pfTile=(l,v,sub,cls)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2 ${cls||''}" style="font-size:21px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
+const moneyS2=v=>nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${plain(money(v))}</span>`;
+function renderPF(){
+  const T=$('#tab-pf');
+  if(!ACCT.s||!ACCT.s.user){
+    T.innerHTML=`<div class="pfhero"><div class="pfic">💼</div><h2>Mon portefeuille</h2><p>Créez votre portefeuille avec vos actions : valeur en temps réel, plus-values, répartition par secteur, pays et devise, qualité moyenne, risque et dividendes attendus.</p>
+      <p class="mut">Le portefeuille est lié à votre compte : il vous suit sur tous vos appareils et reste privé.</p><button class="abtn" data-acct-open="1">${acctOn()?'Se connecter ou créer un compte':'Comptes bientôt disponibles'}</button></div>`;return;}
+  const rows=pfRows(pfPositions(PF.data.ops),BYID,DATA.fx||{}),tot=pfTotals(rows),open=rows.filter(r=>r.open);
+  const head=`<div class="pfhead"><div><h2>Mon portefeuille</h2><div class="mut">${open.length} position${open.length>1?'s':''} · ${PF.data.ops.length} opération${PF.data.ops.length>1?'s':''} · cours du ${esc(dateFR(DATA.generated))}</div></div>
+    ${ACCT.noPf?`<div class="dnote" style="flex-basis:100%"><div>Portefeuille enregistré sur cet appareil seulement : la base des comptes n'a pas encore la colonne « portfolio » (fichier supabase/portfolio.sql à lancer une fois).</div></div>`:''}
+    <div class="pfbig"><div class="v">${plain(money(tot.val))}</div><div>${moneyS2(tot.pl)} ${nul(tot.plp)?'':`<span class="${tot.plp>=0?'pos':'neg'}">(${plain(pct(tot.plp,1,true))})</span>`} <span class="mut">latent</span></div></div></div>
+    <div class="dtabs pftabs">${PFT.map(([k,t])=>`<button data-pft="${k}" class="${st.pft===k?'on':''}">${t}</button>`).join('')}</div>`;
+  const empty=!PF.data.ops.length&&st.pft!=='ops';
+  T.innerHTML=head+`<div id="pfbody">${empty?pfEmpty():PFV[st.pft](rows,tot)}</div>`;
+  if(st.pft==='ov'&&PF.data.ops.length) pfHistLoad(rows);
+}
+const pfEmpty=()=>`<div class="card pfempty"><p><b>Votre portefeuille est vide.</b></p><p>Ajoutez vos achats (titre, quantité, prix, date) ou importez un fichier CSV : les analyses se construisent automatiquement.</p><button class="abtn" data-pft="ops">Ajouter une opération</button></div>`;
+function pfHistLoad(rows){
+  const el=$('#pfHist');if(!el)return;
+  const ids=[...new Set(PF.data.ops.map(o=>o.sid))].filter(id=>BYID[id]);
+  if(PF.hist){el.innerHTML=pfHistHTML(PF.hist);return;}
+  Promise.all(ids.map(id=>ensureDetail(BYID[id]).catch(()=>null))).then(()=>{
+    const ch={};ids.forEach(id=>{ch[id]=BYID[id].chart;});PF.hist=pfHist(PF.data.ops,ch,BYID,DATA.fx||{});
+    const e2=$('#pfHist');if(e2&&st.tab==='pf'&&st.pft==='ov')e2.innerHTML=pfHistHTML(PF.hist);});
+}
+function pfHistHTML(h){
+  const pts=h.filter(p=>p.val!=null);if(pts.length<3)return `<div class="mut">Pas assez d'historique de cours pour tracer l'évolution (l'historique couvre la dernière année).</div>`;
+  const mo=pts.map(p=>p.d.slice(0,7)),step=Math.max(1,Math.ceil(new Set(mo).size/6)); // une étiquette par début de mois, 6 au plus
+  let k=0;const lab=pts.map((p,i)=>{if(i&&mo[i]===mo[i-1])return '';return (k++%step)?'':new Date(p.d+'T12:00:00').toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});});
+  return hlines({labels:pts.map(p=>dfr(p.d)),lab,nozero:1,title:'Valeur du portefeuille et capital investi',fmt:v=>money(v),axis:moneyS,series:[{n:'Valeur',v:pts.map(p=>p.val),c:'var(--accent)'},{n:'Capital investi',v:pts.map(p=>p.inv),c:'#9aa3b5'}],
+    help:'Cours de clôture de la dernière année, au taux de change du jour (l\'évolution reflète donc les cours, pas les variations de change). Capital investi : coût des positions détenues à chaque date.'});
+}
+const PFV={
+  ov:(rows,tot)=>{const open=rows.filter(r=>r.open),dy=pfWavg(rows,r=>r.c&&r.c.div_yield),sc=pfWavg(rows,r=>r.c&&r.c.score);
+    return `<div class="ktiles">${pfTile('Valeur',plain(money(tot.val)),tot.missing?`${tot.missing} ligne(s) sans cours`:`${tot.n} position${tot.n>1?'s':''}`)}
+      ${pfTile('Plus-value latente',moneyS2(tot.pl),nul(tot.plp)?'':`${plain(pct(tot.plp,1,true))} sur un coût de ${plain(money(tot.cost))}`)}
+      ${pfTile('Plus-values réalisées',moneyS2(tot.real),'ventes, frais déduits')}
+      ${pfTile('Dernière séance',moneyS2(tot.day),nul(tot.dayp)?'':plain(pct(tot.dayp,2,true)))}
+      ${pfTile('Dividendes attendus / an',nul(dy.v)?D:plain(money(dy.v*tot.val)),nul(dy.v)?'':`rendement ${plain(pct(dy.v,2))}`)}
+      ${pfTile('Note moyenne',nul(sc.v)?D:`${gradeBadge(sc.v,24)} <span style="font-size:15px">${n(sc.v,0)}/100</span>`,'pondérée par la valeur')}</div>
+      <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Répartition par position</div>${pfDonut(open.map(r=>({n:r.c?r.c.ticker+' · '+r.c.name:r.sid,v:r.val})),{title:'Positions',center:'Valeur'})}</div>
+      <div id="pfHist"><div class="chartc"><div class="ct">Valeur du portefeuille</div><div class="mut">Chargement de l'historique des cours…</div></div></div></div>
+      <div class="gtitle">Positions</div><div class="card pftab"><table class="biztab"><thead><tr><th class="l">Titre</th><th>Quantité</th><th>Prix de revient</th><th>Cours</th><th>Valeur</th><th>+/- value</th><th>%</th><th>Poids</th><th>Séance</th><th>Note</th></tr></thead><tbody>${
+        open.map(r=>{const c=r.c;return `<tr><td class="l"><a data-open="${esc(r.sid)}" class="wntk">${esc(c?c.ticker:r.sid)}</a> <span class="mut">${esc(c?c.name:'titre sorti des indices')}</span></td><td class="num">${fr(r.q,r.q%1?3:0)}</td><td class="num">${c?pxFmt(r.avg,c):fr(r.avg,2)}</td><td class="num">${c?pxFmt(c.last_px,c):D}</td><td class="num">${nul(r.val)?D:plain(money(r.val))}</td><td class="num">${moneyS2(r.pl)}</td><td class="num">${pctC(r.plp)}</td><td class="num">${nul(r.w)?D:plain(pct(r.w,1))}</td><td class="num">${c?pctC(c.chg_1d):D}</td><td>${c?gradeBadge(c.score,18):D}</td></tr>`;}).join('')}</tbody></table></div>
+      ${rows.some(r=>r.over)?`<div class="dnote"><div>⚠ Une vente porte sur plus de titres que détenus à sa date : la quantité vendue en trop est ignorée. Vérifiez l'onglet Opérations.</div></div>`:''}`;},
+  alloc:(rows)=>{const cc=pfConc(rows),cap=r=>{const m=r.c&&r.c.mcap;return !m?null:m>=2e11?'Méga (> 200 Md$)':m>=1e10?'Grandes (10-200 Md$)':m>=2e9?'Moyennes (2-10 Md$)':'Petites (< 2 Md$)';};
+    const ch=(t,key)=>`<div class="chartc nozoom"><div class="ct">${t}</div>${pfDonut(pfGroup(rows,key).map(g=>({n:g.k,v:g.v})),{title:t})}</div>`;
+    return `<div class="ktiles">${pfTile('Positions',String(cc.n),'lignes ouvertes')}${pfTile('Nombre effectif de positions',nul(cc.eff)?D:fr(cc.eff,1),'1 / somme des poids au carré : plus il est proche du nombre de lignes, plus le portefeuille est équilibré')}
+      ${pfTile('Poids des 5 premières lignes',plain(pct(cc.top5,1)),cc.top5>.6?'portefeuille concentré':'')}</div>
+      <div class="charts2" style="margin-top:12px">${ch('Secteurs',r=>r.c&&r.c.sector)}${ch('Pays',r=>r.c&&r.c.country)}${ch('Devises de cotation',r=>r.c&&(r.c.px_ccy==='GBp'?'GBP':r.c.px_ccy||r.c.currency))}
+      ${ch('Indice',r=>r.c&&DATA.indices[r.c.index])}${ch('Taille des sociétés',cap)}${ch('Avantage concurrentiel (MOAT)',r=>r.c&&r.c.moat&&r.c.moat.w?'MOAT '+r.c.moat.w.toLowerCase():'Non évalué ou aucun')}</div>
+      <div class="help">Survolez une couleur pour le montant et la part du portefeuille. Les sociétés européennes cotées dans une autre devise que l'euro exposent au change.</div>`;},
+  perf:(rows,tot)=>{const open=rows.filter(r=>r.open),H=[['Séance','chg_1d'],['1 semaine','perf_1w'],['1 mois','perf_1m'],['3 mois','perf_3m'],['Depuis le 1er janvier','perf_ytd'],['1 an','perf_1y']];
+    const wp=H.map(([l,k])=>[l,pfWavg(rows,r=>r.c&&r.c[k])]);
+    return `<div class="ktiles">${wp.map(([l,x])=>pfTile(l,nul(x.v)?D:`<span class="${x.v>=0?'pos':'neg'}">${plain(pct(x.v,1,true))}</span>`,x.cover<.999&&x.v!=null?`${fr(x.cover*100,0)} % de la valeur couverte`:'composition actuelle')).join('')}</div>
+      <div class="help" style="margin-top:4px">Performances à composition actuelle : ce qu'aurait fait le portefeuille d'aujourd'hui sur chaque période (moyenne des performances pondérée par la valeur, devise de cotation, hors dividendes).</div>
+      <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Plus-value latente par position</div>${pfBars(open,{v:r=>r.pl,fmt:v=>plain(money(v)),signed:1,sub:r=>nul(r.plp)?'':plain(pct(r.plp,1,true))})}</div>
+      <div class="chartc nozoom"><div class="ct">Contribution à la plus-value totale</div>${pfBars(open,{v:r=>r.pl!=null&&tot.pl?r.pl/Math.abs(tot.pl):null,fmt:v=>plain(pct(v,1,true)),signed:1,empty:'Pas de plus-value à répartir.'})}</div>
+      <div class="chartc nozoom"><div class="ct">Performance depuis l'achat (prix de revient)</div>${pfBars(open,{v:r=>r.plp,fmt:v=>plain(pct(v,1,true)),signed:1})}</div>
+      <div class="chartc nozoom"><div class="ct">Plus-values réalisées par titre</div>${pfBars(rows.filter(r=>r.real),{v:r=>r.real,fmt:v=>plain(money(v)),signed:1,empty:'Aucune vente pour le moment.'})}</div></div>`;},
+  qual:(rows)=>{const W=(f)=>pfWavg(rows,r=>r.c&&r.c[f]),L=[['Note globale','score',v=>`${gradeBadge(v,22)} ${n(v,0)}/100`],['Croissance','s_growth',v=>`${gradeBadge(v,22)} ${n(v,0)}`],['Rentabilité','s_profitability',v=>`${gradeBadge(v,22)} ${n(v,0)}`],['Solidité financière','s_health',v=>`${gradeBadge(v,22)} ${n(v,0)}`],['Valorisation','s_valuation',v=>`${gradeBadge(v,22)} ${n(v,0)}`],['Dividende','s_dividend',v=>`${gradeBadge(v,22)} ${n(v,0)}`]];
+    const F=[['PER','pe',v=>n(v,1)],['PER prévisionnel','fpe',v=>n(v,1)],['Rendement du free cash-flow','fcf_yield',v=>plain(pct(v,1))],['ROIC','roic',v=>plain(pct(v,1))],['Marge opérationnelle','op_margin',v=>plain(pct(v,1))],['Croissance du CA (1 an)','rev_growth',v=>plain(pct(v,1,true))],['Dette nette / EBITDA','net_debt_ebitda',v=>n(v,1)+'×'],['Bêta','beta',v=>n(v,2)],['Volatilité annualisée','volatility',v=>plain(pct(v,0))],['Baisse maximale sur 1 an','max_dd',v=>plain(pct(v,1))]];
+    const cov=x=>x.cover<.999?`${fr(x.cover*100,0)} % de la valeur couverte`:'pondéré par la valeur';
+    const gd=pfGroup(rows,r=>r.c&&gradeOf(r.c.score)?'Note '+gradeOf(r.c.score):null),sg=pfGroup(rows,r=>r.c&&r.c.signal);
+    return `<div class="gtitle">Notes moyennes</div><div class="ktiles">${L.map(([l,k,f])=>{const x=W(k);return pfTile(l,nul(x.v)?D:f(x.v),cov(x));}).join('')}</div>
+      <div class="gtitle">Indicateurs pondérés</div><div class="ktiles">${F.map(([l,k,f])=>{const x=W(k);return pfTile(l,nul(x.v)?D:f(x.v),cov(x));}).join('')}</div>
+      <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Répartition par note</div>${pfDonut(gd.map(g=>({n:g.k,v:g.v})),{title:'Notes'})}</div>
+      <div class="chartc nozoom"><div class="ct">Tendance technique</div>${pfDonut(sg.map(g=>({n:g.k,v:g.v})),{title:'Tendance'})}</div></div>
+      <div class="help">Moyennes pondérées par la valeur de chaque ligne ; une donnée absente n'est pas comptée (la part de la valeur couverte est indiquée). La note juge les fondamentaux ; ce n'est pas une recommandation d'investissement.</div>`;},
+  div:(rows,tot)=>{const open=rows.filter(r=>r.open),inc=r=>r.val>0&&r.c&&r.c.div_yield!=null?r.val*r.c.div_yield:null,I=open.reduce((s,r)=>s+(inc(r)||0),0);
+    const yoc=tot.cost>0?I/tot.cost:null,payers=open.filter(r=>inc(r)>0).length;
+    return `<div class="ktiles">${pfTile('Dividendes attendus / an',plain(money(I)),'au rendement actuel de chaque titre')}${pfTile('Par mois en moyenne',plain(money(I/12)),'')}
+      ${pfTile('Rendement du portefeuille',tot.val>0?plain(pct(I/tot.val,2)):D,'dividendes / valeur')}${pfTile('Rendement sur coût',nul(yoc)?D:plain(pct(yoc,2)),'dividendes / prix payé')}
+      ${pfTile('Lignes qui versent un dividende',`${payers} / ${open.length}`,'')}</div>
+      <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Dividendes attendus par ligne</div>${pfBars(open.filter(r=>inc(r)>0).sort((a,b)=>inc(b)-inc(a)),{v:inc,fmt:v=>plain(money(v)),color:'#f0a030',sub:r=>plain(pct(r.c.div_yield,2))})}</div>
+      <div class="chartc nozoom"><div class="ct">D'où viennent les dividendes</div>${pfDonut(open.filter(r=>inc(r)>0).map(r=>({n:r.c.ticker+' · '+r.c.name,v:inc(r)})),{title:'Dividendes',center:'Par an'})}</div></div>
+      <div class="help">Estimation : rendement du dividende des 12 derniers mois de chaque titre appliqué à la valeur détenue, avant impôts et retenues à la source. Les dividendes futurs ne sont pas garantis.</div>`;},
+  ops:()=>pfOpsHTML()
+};
+function pfOpsHTML(){
+  const f=PF.form||{t:'B',sid:'',q:'',p:'',f:'',d:TODAY},c=f.sid?BYID[f.sid]:null;
+  const ops=[...PF.data.ops].reverse();
+  return `${PF.err?`<div class="aerr">${esc(PF.err)}</div>`:''}${PF.msg?`<div class="aok">${esc(PF.msg)}</div>`:''}
+  <div class="card pfform"><h4>${f.id?'Modifier l\'opération':'Nouvelle opération'}</h4><form data-pfform="1">
+    <div class="pfseg"><label><input type="radio" name="t" value="B" ${f.t!=='S'?'checked':''}> Achat</label><label><input type="radio" name="t" value="S" ${f.t==='S'?'checked':''}> Vente</label></div>
+    <label class="pff w2">Titre<input list="pfList" name="sid" required placeholder="Ticker, nom ou ISIN" value="${c?esc(c.ticker+' — '+c.name):''}" autocomplete="off"></label>
+    <label class="pff">Quantité<input name="q" inputmode="decimal" required value="${esc(String(f.q))}"></label>
+    <label class="pff">Prix unitaire <span class="mut" id="pfCcy">${c?esc(pfCcy(c)):''}</span><input name="p" inputmode="decimal" required value="${esc(String(f.p))}"></label>
+    <label class="pff">Frais<input name="f" inputmode="decimal" value="${esc(String(f.f||''))}" placeholder="0"></label>
+    <label class="pff">Date<input type="date" name="d" required max="${TODAY}" value="${esc(f.d)}"></label>
+    <div class="pfbtns"><button class="abtn">${f.id?'Enregistrer':'Ajouter'}</button>${f.id?'<button type="button" class="abtn sec" data-pfcancel="1">Annuler</button>':''}</div></form>
+    <datalist id="pfList">${ALL.map(x=>`<option value="${esc(x.ticker+' — '+x.name)}">`).join('')}</datalist>
+    <div class="help">Le prix et les frais sont dans la devise de cotation du titre (les actions de Londres sont cotées en pence : GBp). Le prix est prérempli avec le dernier cours.</div></div>
+  <div class="gtitle hgt"><span>Historique des opérations (${ops.length})</span><span class="pfio"><button class="abtn sec" data-pfexport="1">⇩ Exporter (CSV)</button><label class="abtn sec">⇧ Importer (CSV)<input type="file" accept=".csv,.txt,text/csv" data-pfimport="1" hidden></label></span></div>
+  ${ops.length?`<div class="card pftab"><table class="biztab"><thead><tr><th class="l">Date</th><th class="l">Opération</th><th class="l">Titre</th><th>Quantité</th><th>Prix</th><th>Frais</th><th>Montant</th><th></th></tr></thead><tbody>${ops.map(o=>{const c=BYID[o.sid];
+    return `<tr><td class="l">${esc(dLong(o.d))}</td><td class="l"><span class="pfop ${o.t}">${o.t==='B'?'Achat':'Vente'}</span></td><td class="l">${c?`<a data-open="${esc(o.sid)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span>`:esc(o.sid)}</td><td class="num">${fr(o.q,o.q%1?3:0)}</td><td class="num">${c?pxFmt(o.p,c):fr(o.p,2)}</td><td class="num">${o.f?(c?pxFmt(o.f,c):fr(o.f,2)):D}</td><td class="num">${c?pxFmt(o.q*o.p+(o.t==='B'?o.f:-o.f),c):D}</td><td class="pfact"><button data-pfedit="${esc(o.id)}" title="Modifier">✎</button><button data-pfdel="${esc(o.id)}" title="Supprimer">✕</button></td></tr>`;}).join('')}</tbody></table></div>`:'<p class="mut">Aucune opération pour le moment.</p>'}
+  <div class="help">Format CSV : <code>date;type;titre;quantité;prix;frais</code> — par exemple <code>15/03/2025;achat;MC.PA;10;612,40;4,90</code>. Le titre peut être le ticker, le code de la fiche ou l'ISIN ; le type « achat » ou « vente ».</div>`;
+}
+function pfSubmit(form){
+  const fd=new FormData(form),co=pfFind(fd.get('sid')),num=s=>+String(s||'').replace(/\s/g,'').replace(',','.');
+  const o={t:fd.get('t')==='S'?'S':'B',sid:co?co.id:'',q:num(fd.get('q')),p:num(fd.get('p')),f:fd.get('f')?num(fd.get('f')):0,d:String(fd.get('d')||'')};
+  PF.err=!co?'Titre introuvable : choisissez-le dans la liste.':!(o.q>0)?'Quantité invalide.':!(o.p>0)?'Prix invalide.':!(o.f>=0)?'Frais invalides.':!/^\d{4}-\d{2}-\d{2}$/.test(o.d)?'Date invalide.':o.d>TODAY?'La date ne peut pas être dans le futur.':'';
+  if(!PF.err&&o.t==='S'){const held=(pfPositions(PF.data.ops.filter(x=>!PF.form||x.id!==PF.form.id),o.d)[o.sid]||{}).q||0;if(o.q>held+1e-9)PF.err=`Vente impossible : ${fr(held,held%1?3:0)} titre(s) ${co.ticker} détenu(s) le ${dLong(o.d)}.`;}
+  if(PF.err){PF.msg='';PF.form={...(PF.form||{}),...o,sid:co?co.id:''};return renderPF();}
+  const editing=PF.form&&PF.form.id;
+  const ops=editing?PF.data.ops.map(x=>x.id===editing?{...o,id:editing}:x):[...PF.data.ops,o];
+  PF.data={...pfNorm({ops,u:PF.data.u})};pfSave();PF.form=null;PF.msg=`${o.t==='B'?'Achat':'Vente'} de ${fr(o.q,o.q%1?3:0)} ${co.ticker} ${editing?'modifié':'ajouté'}${o.t==='S'?'e':''}.`;renderPF();
+}
+function pfAddFor(id){ // depuis une fiche : opération préremplie
+  const c=BYID[id];closeDetail();PF.form={t:'B',sid:id,q:'',p:c&&c.last_px?String(c.last_px):'',f:'',d:TODAY};PF.msg='';PF.err='';st.pft='ops';store.set('pft','ops');st.nav='pf';switchTab('pf');
+}
+function pfExport(){
+  const sep=';',f=v=>String(v).replace('.',',');
+  const txt='﻿date;type;titre;quantité;prix;frais;nom\n'+PF.data.ops.map(o=>{const c=BYID[o.sid];return [o.d,o.t==='B'?'achat':'vente',c?c.id:o.sid,f(o.q),f(o.p),f(o.f||0),'"'+(c?c.name:'').replace(/"/g,"'")+'"'].join(sep);}).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=`screenx_portefeuille_${TODAY}.csv`;a.click();
+}
+function pfImport(file){
+  const r=new FileReader();r.onload=()=>{const {ops,errs}=pfCsvParse(r.result,pfFind);
+    if(!ops.length){PF.err=errs.length?errs.slice(0,5).join(' · '):'Aucune opération lisible dans ce fichier.';PF.msg='';return renderPF();}
+    PF.data=pfNorm({ops:[...PF.data.ops,...ops],u:PF.data.u});pfSave();
+    PF.msg=`${ops.length} opération${ops.length>1?'s':''} importée${ops.length>1?'s':''}.`;PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
+  r.readAsText(file);
 }
 
 /* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
@@ -2725,6 +2998,13 @@ function init(){
     const ac=e.target.closest('[data-acct]'); if(ac){e.preventDefault();acctAction(ac.dataset.acct);return;}
     const am=e.target.closest('[data-amode]'); if(am){e.preventDefault();ACCT.mode=am.dataset.amode;ACCT.err='';ACCT.msg='';acctRender();const i=$('#acctDlg input');if(i)i.focus();return;}
     if(e.target.id==='acctDlg'){acctClose();return;}
+    const pt=e.target.closest('[data-pft]'); if(pt){e.preventDefault();st.pft=pt.dataset.pft;store.set('pft',st.pft);PF.msg='';PF.err='';renderPF();return;}
+    const pa=e.target.closest('[data-pfadd]'); if(pa){e.preventDefault();pfAddFor(pa.dataset.pfadd);return;}
+    const pe=e.target.closest('[data-pfedit]'); if(pe){const o=PF.data.ops.find(x=>x.id===pe.dataset.pfedit);if(o){PF.form={...o,f:o.f||''};PF.msg='';PF.err='';renderPF();window.scrollTo({top:0,behavior:'smooth'});}return;}
+    const pd=e.target.closest('[data-pfdel]'); if(pd){const o=PF.data.ops.find(x=>x.id===pd.dataset.pfdel),c=o&&BYID[o.sid];
+      if(o&&confirm(`Supprimer cette opération (${o.t==='B'?'achat':'vente'} de ${fr(o.q,o.q%1?3:0)} ${c?c.ticker:o.sid} du ${dfr(o.d)}) ?`)){PF.data=pfNorm({ops:PF.data.ops.filter(x=>x.id!==o.id),u:PF.data.u});pfSave();PF.msg='Opération supprimée.';PF.err='';renderPF();}return;}
+    if(e.target.closest('[data-pfcancel]')){PF.form=null;PF.err='';renderPF();return;}
+    if(e.target.closest('[data-pfexport]')){pfExport();return;}
     const ng=e.target.closest('[data-nav-go]'); if(ng){e.preventDefault();navTo(ng.dataset.navGo);return;}
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
     const rg=e.target.closest('[data-cmprange]'); if(rg){st.cmpRange=+rg.dataset.cmprange;const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(CMP.map(id=>BYID[id]));return;}
@@ -2741,7 +3021,11 @@ function init(){
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#acctDlg').classList.contains('open'))acctClose();else if($('#zoom').classList.contains('open'))closeZoom();else closeDetail();}});
-  document.addEventListener('submit',e=>{const f=e.target.closest('[data-aform]');if(f){e.preventDefault();acctSubmit(f.dataset.aform,f);}});
+  document.addEventListener('submit',e=>{const f=e.target.closest('[data-aform]');if(f){e.preventDefault();acctSubmit(f.dataset.aform,f);}
+    const pf=e.target.closest('[data-pfform]');if(pf){e.preventDefault();pfSubmit(pf);}});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-pfimport]')&&e.target.files[0]){pfImport(e.target.files[0]);e.target.value='';}});
+  document.addEventListener('input',e=>{const i=e.target;if(!i.matches('[data-pfform] input[name=sid]'))return; // titre choisi : devise affichée et dernier cours proposé
+    const c=pfFind(i.value),f=i.form;$('#pfCcy').textContent=c?pfCcy(c):'';if(c&&f&&!f.p.value&&c.last_px)f.p.value=String(c.last_px).replace('.',',');});
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
   const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
   document.addEventListener('mousemove',e=>{const tr=e.target.closest('[data-tr]');if(tr){const f=TTR[+tr.dataset.tr];if(f){showTip(e,f(+tr.dataset.i,+tr.dataset.j));return;}}
