@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 import subprocess
 import sys
 
@@ -112,7 +113,7 @@ def test_english_pages_have_no_french(tab):
             ch.wait("document.querySelector('#drawer').classList.contains('open')&&document.querySelector('#drawer .dtabs')")
             for t in ch.js("DTABS.map(d=>d[0])"):
                 ch.js(f"st.dtab='{t}';renderDTab(window._dc);true")
-                ch.wait("true", 0.4)
+                time.sleep(0.4)
                 left = ch.js(VISIBLE.replace("RX", FR_RX))
                 assert left == [], (t, left[:10])
         else:
@@ -131,7 +132,7 @@ def test_french_stock_page_has_no_english_interface_text():
             if t == "news":
                 continue  # titres d'articles : données, dans leur langue d'origine (libellé « EN »)
             ch.js(f"st.dtab='{t}';renderDTab(window._dc);true")
-            ch.wait("true", 0.4)
+            time.sleep(0.4)
             left = ch.js(VISIBLE.replace("RX", EN_RX))
             assert left == [], (t, left[:10])
 

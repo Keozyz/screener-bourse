@@ -142,6 +142,20 @@ Le workflow lit la base à chaque exécution pour éviter la mise en pause des p
 Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, coller le contenu de `supabase/lang.sql` → **Run**
 (une seule fois ; ajoute la colonne `lang` à `profiles`). Sans cette colonne, le choix de langue reste sur l'appareil.
 
+## Lot 2 : expérience utilisateur
+
+- **Téléphone** : barre d'onglets en bas (Accueil, Actions, Recherche, Ma liste, Portefeuille) ; dans une fiche, un glissement
+  horizontal change d'onglet.
+- **Paramètres → Niveau** : Débutant (vue essentielle, 6 indicateurs clés expliqués ; MACD, Bollinger, Piotroski, Altman et
+  KPI sectoriels masqués) ou Avancé. Un nouveau visiteur commence en Débutant ; un visiteur qui avait déjà des réglages reste en Avancé.
+- **Graphique** : 1 mois à Max (10 ans en hebdomadaire), curseur à la souris, au doigt et au clavier (← →, Origine, Fin),
+  « Comparer à… » l'indice ou une autre société en base 100.
+- **Actualités** : filtres Mes sociétés, indice, secteur, pays, type (mots-clés en français et en anglais), regroupement des
+  titres quasi identiques, recherche sans accents, filtres dans l'adresse.
+- **Paramètres → Devise → Afficher les performances dans ma devise** : variations et graphiques des actions en dollars ou en
+  euros convertis au taux EUR/USD de chaque jour (série quotidienne sur 10 ans, même source Yahoo que le taux du jour).
+- `data/ext.json` (chiffré comme le reste) : séries longues chargées à la demande (indices en hebdomadaire, EUR/USD).
+
 ## Version anglaise
 
 **Paramètres → Langue** : Français ou English. À la première visite, la langue suit celle du navigateur (français si le

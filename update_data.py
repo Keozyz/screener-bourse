@@ -707,6 +707,26 @@ def download_history(symbols):
     return out
 
 
+def fx_history(prev=None):
+    """Lot 2.5 : euro en dollars (USD pour 1 EUR), clôtures quotidiennes sur 10 ans, même source que le taux du jour.
+    -> {"d0": AAAA-MM-JJ, "dt": [jours depuis d0], "v": [taux]} ; en cas d'échec, la série précédente (ou None)."""
+    try:
+        df = P.history(["EURUSD=X", "GBPUSD=X"], period="10y").get("EURUSD=X")  # deux symboles : format de réponse habituel
+        if df is None or "Close" not in df:
+            raise ValueError("série vide")
+        cl = df["Close"].dropna()
+        cl = cl[(cl > 0.5) & (cl < 2.5)]  # cotations aberrantes écartées (jamais vues hors de cet intervalle)
+        if len(cl) < 200:
+            raise ValueError(f"{len(cl)} séances seulement")
+        d0 = cl.index[0]
+        out = {"d0": d0.strftime("%Y-%m-%d"), "dt": [int((d - d0).days) for d in cl.index], "v": [round(float(x), 5) for x in cl]}
+        log(f"Taux EUR/USD : {len(cl)} séances depuis {out['d0']}")
+        return out
+    except Exception as e:
+        log("Taux EUR/USD historiques indisponibles :", e)
+        return (prev or {}).get("fx_hist")
+
+
 def download_weekly(symbols):
     """Cours hebdomadaires ajustés sur 10 ans -> {symbole: DataFrame} (bougies des durées longues de la fiche).
     Facultatif : en cas d'échec, les fiches gardent leurs bougies quotidiennes d'un an."""
@@ -973,7 +993,7 @@ def quick_update():
     log_freshness(fr)
     qa = QA.build(companies, generated, fr, prev.get("failed"), fixed, STALE)
     QA.log_report(qa, log)
-    payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS,
+    payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS, fx_hist=fx_history(prev),
                          data_version=BC.DATA_VERSION,
                          themes=themes, companies=companies, freshness=fr, quality=qa, score_perf=sperf,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
@@ -1154,7 +1174,7 @@ def main():
         "generated": generated, "previous": previous, "freshness": fr, "quality": qa, "score_perf": sperf,
         "data_version": BC.DATA_VERSION,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
-        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx,
+        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev),
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
         "themes": themes, "companies": companies,

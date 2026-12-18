@@ -17,3 +17,4 @@ gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|
 date;type;titre;quantité;prix;frais
 disabled title="Ajoutez au moins 2 sociétés"
 '')+'Par défaut, le timing technique est à 0 % : la note reste purement fondamentale.'+(wCustom()?'
+les des une est pour sur dans par avec aux que qui son ses the and for with from that this its are was will has have after over into amid says said

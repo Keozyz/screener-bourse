@@ -57,7 +57,8 @@ def test_missing_open_uses_previous_close_and_high_low_wrap_body():
 
 # ---------- graphique de la fiche (navigateur) ----------
 
-CJS = block("CANDLE")
+CJS = "var featOn=k=>false;" + block("CANDLE")  # ancien jeu de durées (lot 2 désactivé)
+CJS2 = "var featOn=k=>true;" + block("CANDLE")  # lot 2.2 : 1 mois à Max
 DAILY = "{d0:'2025-01-01',dt:[...Array(252).keys()],c:Array(252).fill(1),o:Array(252).fill(1),h:Array(252).fill(1),l:Array(252).fill(1)}"
 WEEK = "{d0:'2016-12-19',dt:[...Array(522).keys()].map(i=>i*7),c:[...Array(522).keys()].map(i=>100+i),v:Array(522).fill(1)}"
 
@@ -66,6 +67,9 @@ def test_ranges_up_to_ten_years():
     assert run(CJS, "Object.keys(CHR).map(k=>CHR[k][2])") == ["3 mois", "6 mois", "1 an", "2 ans", "5 ans", "10 ans"]
     assert run(CJS, f"chRanges({DAILY})") == ["3m", "6m", "1a"]  # sans hebdomadaire : jusqu'à 1 an
     assert run(CJS, f"chRanges(Object.assign({DAILY},{{w:{WEEK}}}))")[-1] == "10a"
+    assert run(CJS2, "Object.keys(CHR).map(k=>CHR[k][2])") == ["1 mois", "3 mois", "6 mois", "1 an", "5 ans", "Max"]
+    assert run(CJS2, f"chRanges({DAILY})") == ["1m", "3m", "6m", "1a"]
+    assert run(CJS2, f"(v=>[v.wk,v.i0,v.N])(chartView(Object.assign({DAILY},{{w:{WEEK}}}),'max'))") == [True, 0, 522]
 
 
 def test_chart_view_picks_daily_or_weekly_window():

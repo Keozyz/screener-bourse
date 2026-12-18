@@ -88,6 +88,15 @@ def main(lang="fr"):
         ch.js("['AAPL','MSFT','MC.PA'].forEach(id=>{if(BYID[id]&&!CMP.includes(id))toggleCmp(id)});switchTab('compare');true"); time.sleep(0.8); col("comparateur")
         ch.js("['AAPL','MC.PA'].forEach(id=>BYID[id]&&!WL.has(id)&&toggleWL(id));goWatch();true"); settle(); col("ma liste")
         ch.js("switchTab('wn');true"); settle(); col("quoi de neuf")
+        # lot 2 : filtres d'actualités, comparaison sur le graphique, performances en euros, mode Avancé et Débutant
+        ch.js("switchTab('news');st.nmine='1';st.ntype='res';st.nidx='SP500';renderNews();true"); time.sleep(1.5); col("actualités filtrées")
+        ch.js("st.nmine=st.ntype=st.nidx='';renderNews();true")
+        ch.js("openDetail('AAPL');true"); time.sleep(1)
+        ch.js("$('#chCmpBtn').click();document.querySelector('[data-cmpk=idx]').click();$('#chCmpQ').value='micro';$('#chCmpQ').dispatchEvent(new Event('input'));true"); time.sleep(0.8); col("comparaison graphique")
+        ch.js("$('#chartBox').focus();$('#chartBox').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));true"); col("curseur clavier")
+        ch.js("CH.cmp=[];closeDetail();localStorage.setItem('fxp','1');localStorage.setItem('ccy','EUR');st.ccy='EUR';extLoad().then(()=>{refreshAll();openDetail('AAPL');});true"); time.sleep(1.5); col("performances en euros")
+        ch.js("navTo('SP500/list:all');true"); settle(); col("liste en euros")
+        ch.js("closeDetail();localStorage.setItem('fxp','0');true")
         ch.js("""PF.data=pfNorm({v:1,u:1,ops:[{t:'B',sid:'AAPL',q:10,p:150,f:1,d:'2025-03-03'},{t:'B',sid:'MC.PA',q:5,p:600,f:2,d:'2025-06-02'},
           {t:'S',sid:'AAPL',q:2,p:200,f:1,d:'2026-02-02'}]});PF.hist=null;switchTab('pf');true""")
         time.sleep(1.5); col("portefeuille")

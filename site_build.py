@@ -110,6 +110,24 @@ def split_payload(payload):
         comps.append({k: v for k, v in c.items() if k not in DETAIL_KEYS})
     main["companies"] = comps
     main["split"] = True
+    # Lot 2.2 / 2.5 : séries longues chargées à la demande (graphiques 5 ans et Max, comparaison, performances en euros)
+    ext = {}
+    mk = {}
+    for k, m in (payload.get("markets") or {}).items():
+        m = dict(m)
+        ch = m.get("chart")
+        if isinstance(ch, dict) and "w" in ch:
+            ext.setdefault("idx_w", {})[k] = ch["w"]
+            m["chart"] = {kk: vv for kk, vv in ch.items() if kk != "w"}
+        mk[k] = m
+    if mk:
+        main["markets"] = mk
+    if payload.get("fx_hist"):
+        ext["fx"] = payload["fx_hist"]
+    main.pop("fx_hist", None)
+    main["ext"] = sorted(ext)
+    if ext:
+        details["__ext__"] = ext
     return main, details
 
 
@@ -149,6 +167,9 @@ def write_site(payload, template, out_dir, live=None):
     put("data/i18n/en.json", dumps(i18n_en()))  # chargé seulement par les visiteurs en anglais
     put("data/live.json", dumps(live if isinstance(live, dict) and isinstance(live.get("q"), dict) else {"at": None, "q": {}}))
     names = set()
+    ext = details.pop("__ext__", None)
+    if ext:
+        put("data/ext.json", dumps(ext))
     for cid, d in details.items():
         n = file_id(cid)
         assert n not in names, f"nom de fichier en double : {n}"
