@@ -73,7 +73,7 @@ class Chrome:
             os.dup2(w2, 4)
         self.proc = subprocess.Popen(
             [exe, "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
-             "--disable-gpu", "--disable-extensions", "--mute-audio", f"--user-data-dir={self.tmp}",
+             "--disable-gpu", "--disable-extensions", "--mute-audio", "--lang=fr-FR", "--accept-lang=fr-FR,fr", f"--user-data-dir={self.tmp}",
              f"--window-size={self.size[0]},{self.size[1]}", "about:blank"],
             preexec_fn=child, close_fds=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(r1)

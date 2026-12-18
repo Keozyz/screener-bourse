@@ -139,6 +139,22 @@ Mise en service, une seule fois :
 
 Le workflow lit la base à chaque exécution pour éviter la mise en pause des projets gratuits inactifs.
 
+Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, coller le contenu de `supabase/lang.sql` → **Run**
+(une seule fois ; ajoute la colonne `lang` à `profiles`). Sans cette colonne, le choix de langue reste sur l'appareil.
+
+## Version anglaise
+
+**Paramètres → Langue** : Français ou English. À la première visite, la langue suit celle du navigateur (français si le
+navigateur est en français, anglais sinon) ; ensuite le choix est mémorisé sur l'appareil et sur le compte.
+Le texte d'interface est en français dans `template.html` ; les traductions sont dans `i18n/parts/*.json` (texte français →
+texte anglais, nombres remplacés par `{0}`, `{1}`…), rassemblées dans `i18n/en.json` par `python i18n/build_en.py`.
+Les textes de données (descriptions, analyses, titres d'articles) restent dans leur langue d'origine avec la mention
+« texte original en anglais / en français ».
+
+Après un changement de texte : `python i18n/hardcoded.py` liste les phrases françaises sans traduction (0 attendu) ;
+`python i18n/harvest.py --lang en` parcourt le site en anglais dans Chrome et liste les textes manquants
+(`i18n/missing_en.json`). Les tests `tests/test_i18n.py` vérifient les deux.
+
 ## Sécurité
 
 ### Mot de passe du site

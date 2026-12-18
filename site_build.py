@@ -75,6 +75,18 @@ PWA_HEAD = ('<link rel="manifest" href="manifest.webmanifest">'
             '<meta name="apple-mobile-web-app-status-bar-style" content="black">')
 
 
+I18N_EN = os.path.join(ROOT, "i18n", "en.json")  # dictionnaire anglais : texte français -> traduction
+
+
+def i18n_en():
+    try:
+        with open(I18N_EN, encoding="utf-8") as f:
+            d = json.load(f)
+        return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str)}
+    except (OSError, ValueError):
+        return {}
+
+
 def write_pwa(out_dir):
     """Manifeste et icônes de l'appli installable dans out_dir."""
     os.makedirs(os.path.join(out_dir, "icons"), exist_ok=True)
@@ -133,6 +145,8 @@ def write_site(payload, template, out_dir, live=None):
     put("index.html", app_shell(template))
     write_pwa(tmp)
     put("data/main.json", dumps(main))
+    os.makedirs(os.path.join(tmp, "data", "i18n"), exist_ok=True)
+    put("data/i18n/en.json", dumps(i18n_en()))  # chargé seulement par les visiteurs en anglais
     put("data/live.json", dumps(live if isinstance(live, dict) and isinstance(live.get("q"), dict) else {"at": None, "q": {}}))
     names = set()
     for cid, d in details.items():

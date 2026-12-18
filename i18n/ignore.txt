@@ -1,0 +1,19 @@
+# Fragments que i18n/hardcoded.py signale à tort (vérifiés à la main) : morceaux de code ou de style, en-tête CSV
+# (format d'échange, gardé en français), nom de langue affiché dans sa propre langue, phrases dont le nombre est
+# découpé autrement par la détection que par la page (leur traduction existe et est vérifiée par le parcours en anglais).
+padding:24px;font:15px/1.5 sans-serif
+Français
+% des sociétés de son indice.
+% sous la résistance
+% au-dessus du support
+Plus de 200 Md$ : méga-capitalisation ; 10 à 200 Md$ : grande ; 2 à 10 Md$ : moyenne ; moins de 2 Md$ : petite.
+<span class="qi" role="button" tabindex="0" aria-label="Définition
+. Survolez une barre pour le détail.
+à 15 min de décalage selon la place)`
+.join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.
+% au-dessus de la MM200
+gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+
+% de la valeur couverte
+date;type;titre;quantité;prix;frais
+disabled title="Ajoutez au moins 2 sociétés"
+'')+'Par défaut, le timing technique est à 0 % : la note reste purement fondamentale.'+(wCustom()?'

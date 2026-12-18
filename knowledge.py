@@ -18,7 +18,7 @@ ISIN_OVERRIDES = {
 MOAT_SOURCES = {
     "NET": ("Effets de réseau", "Le service gagne en valeur à chaque nouvel utilisateur : acheteurs attirent vendeurs, émetteurs attirent commerçants… Un nouvel entrant part de zéro."),
     "SWI": ("Coûts de changement", "Changer de fournisseur coûte cher, est risqué ou long (logiciel au cœur des processus, équipement certifié, formation…). Les clients restent et acceptent des hausses de prix."),
-    "INT": ("Actifs intangibles", "Marques, brevets, licences ou autorisations réglementaires impossibles à copier qui permettent de vendre plus cher ou d'interdire l'entrée."),
+    "INT": ("Actifs intangibles", "Marques, brevets, licences ou autorisations réglementaires impossibles à copier qui permettent de pratiquer des prix plus élevés ou d'interdire l'entrée."),
     "COST": ("Avantage de coût", "Produit moins cher que tous les concurrents (échelle, procédé, emplacement, accès à une ressource) et peut casser les prix sans perdre d'argent."),
     "SCALE": ("Taille efficiente", "Le marché est trop petit pour plus d'un ou deux acteurs rentables (réseau, infrastructure, niche) : un nouvel entrant ferait chuter la rentabilité de tous, donc personne n'entre."),
 }
@@ -478,7 +478,7 @@ AI = {
     "IFX.DE": ("Débattu", "Alimentation des serveurs IA, mais forte dépendance à l'automobile."),
     "SAP.DE": ("Débattu", "L'IA peut enrichir l'ERP (agents Joule) ; le cœur de métier reste très ancré."),
     "NOW": ("Débattu", "Agents IA intégrés à la plateforme, mais menace sur la facturation par utilisateur."),
-    "CRM": ("Débattu", "Agentforce : opportunité, mais risque de baisse du nombre de licences si l'IA remplace des vendeurs."),
+    "CRM": ("Débattu", "Agentforce : relais de croissance possible, mais risque de baisse du nombre de licences si l'IA remplace des vendeurs."),
     "ADBE": ("Débattu", "Firefly intégré à ses outils, mais l'IA générative démocratise la création d'images et menace les licences."),
     "INTU": ("Débattu", "L'IA peut automatiser la fiscalité ; Intuit possède les données et la confiance."),
     "WDAY": ("Débattu", "IA dans les RH ; risque de baisse des effectifs facturés."),
@@ -507,7 +507,7 @@ AI = {
     "TTD": ("Débattu", "Publicité programmatique dépendante de l'écosystème ouvert du web."),
     "EXPE": ("Débattu", "Les agents IA pourraient réserver directement auprès des hôtels."),
     "BKNG": ("Débattu", "Agents IA de voyage : menace d'intermédiation ou nouveau canal."),
-    "SGE.L": ("Débattu", "Comptabilité automatisée par l'IA : opportunité et risque."),
+    "SGE.L": ("Débattu", "Comptabilité automatisée par l'IA : relais de croissance possible et risque."),
     "WISE.L": ("Résilient", "Infrastructure de paiement et licences réglementaires."),
     # Résilients notables (complétés par des règles par secteur)
     "WM": ("Résilient", "Collecte et enfouissement des déchets : physique, local, réglementé."),
@@ -697,7 +697,7 @@ def build_rule_themes():
          "risks": "Sous-performent dans les marchés haussiers ; sensibles aux taux.",
          "f": lambda c: c.get("sector") in ("Conso. de base", "Santé", "Services publics") and (_n(c.get("beta")) if _n(c.get("beta")) is not None else 9) < 0.8 and (_n(c.get("volatility")) or 1) < 0.25},
         {"id": "fallen", "cat": "Situations spéciales", "name": "Qualité en solde",
-         "desc": "Entreprises à MOAT dont le cours a fortement baissé : possibles opportunités si le problème est temporaire.",
+         "desc": "Entreprises à MOAT dont le cours a fortement baissé : le repli peut être passager si le problème est temporaire.",
          "rule": "MOAT identifié et cours à plus de 25 % sous son plus haut de 52 semaines",
          "risks": "Une baisse peut refléter une dégradation réelle et durable du moat.",
          "f": lambda c: bool(c.get("moat")) and (_n(c.get("from_high")) or 0) < -0.25},
@@ -769,7 +769,7 @@ def apply_themes(companies):
         "Gagnant": ("ai_winners", "IA : grands gagnants", "Profitent directement de la vague IA (ventes de puces, cloud, énergie, logiciels qui monétisent l'IA).", "Bulle d'investissement possible, valorisations extrêmes."),
         "Résilient": ("ai_resilient", "Peu exposées à l'IA", "Activités ancrées dans le monde physique, réglementées ou fondées sur la marque : l'IA ne peut pas remplacer leur produit. Protection contre la disruption.", "Ne profitent pas non plus de la hausse de productivité au même rythme."),
         "Menacé": ("ai_threatened", "Menacées par l'IA", "Modèle économique potentiellement remplacé ou déflaté par l'IA générative (services facturés au temps passé, centres d'appels, publicité, intérim, édition).", "Le marché peut surestimer la menace : certaines s'adaptent et sont très bon marché."),
-        "Débattu": ("ai_debated", "IA : impact débattu", "L'IA est à la fois une opportunité et une menace, le marché n'a pas tranché (logiciels par utilisateur, recherche en ligne, données…).", "Forte volatilité selon les nouvelles sur l'IA."),
+        "Débattu": ("ai_debated", "IA : impact débattu", "L'IA peut à la fois soutenir et fragiliser le modèle, le marché n'a pas tranché (logiciels par utilisateur, recherche en ligne, données…).", "Forte volatilité selon les nouvelles sur l'IA."),
     }.items():
         mem = {c["id"]: c["ai"]["why"] if not c["ai"]["auto"] else "" for c in companies if c["ai"]["e"] == e}
         add({"id": tid, "cat": "Intelligence artificielle", "name": name, "desc": desc, "risks": risks}, mem)

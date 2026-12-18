@@ -45,17 +45,34 @@ button:disabled{opacity:.6;cursor:wait}#e{color:var(--err);font-size:13px;min-he
 </style></head><body>
 <form id="f" autocomplete="on">
   <h1><svg class="xlogo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#284a7e"/><path d="M9 9l14 14" stroke="#ffffff" stroke-opacity=".45" stroke-width="3.4" stroke-linecap="round"/><path d="M8.5 23.5L23 9" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/><path d="M17.5 8.5H23.5V14.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ScreenX</h1>
-  <p>Accès réservé. Saisissez le mot de passe qui vous a été communiqué.</p>
-  <input type="password" id="p" placeholder="Mot de passe" autocomplete="current-password" required autofocus>
-  <label><input type="checkbox" id="r"> Se souvenir sur cet appareil (30 jours)</label>
-  <button id="b">Ouvrir</button><div id="e"></div>
-  <p style="font-size:12px">Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).</p>
+  <p data-i="intro">Accès réservé. Saisissez le mot de passe qui vous a été communiqué.</p>
+  <input type="password" id="p" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password" required autofocus>
+  <label><input type="checkbox" id="r"> <span data-i="remember">Se souvenir sur cet appareil (30 jours)</span></label>
+  <button id="b">Ouvrir</button><div id="e" role="status"></div>
+  <p style="font-size:12px" data-i="upd">Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).</p>
 </form>
+<script>
+/*PL>*/ // langue de la page (lot 1.2) : même choix que le site (localStorage « lang », sinon langue du navigateur)
+var PL=(function(){if(!__I18N__)return "fr";var s=null;try{s=localStorage.getItem("lang");}catch(e){}if(s==="fr"||s==="en")return s;
+  return /^fr\b/i.test(navigator.language||"fr")?"fr":"en";})();
+var T=PL==="en"?{title:"ScreenX — protected access",intro:"Restricted access. Enter the password you were given.",pw:"Password",
+  remember:"Remember on this device (30 days)",open:"Open",upd:"Prices updated every weekday evening, news every 30 minutes (last update: __DATE__).",
+  dec:"Decrypting…",bad:"Incorrect password.",wait:"Incorrect password. Try again in {n} s.",framed:"For security, ScreenX is not displayed inside another site. ",
+  newtab:"Open ScreenX in a new tab"}
+ :{title:"ScreenX — accès protégé",intro:"Accès réservé. Saisissez le mot de passe qui vous a été communiqué.",pw:"Mot de passe",
+  remember:"Se souvenir sur cet appareil (30 jours)",open:"Ouvrir",upd:"Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).",
+  dec:"Déchiffrement…",bad:"Mot de passe incorrect.",wait:"Mot de passe incorrect. Nouvel essai possible dans {n} s.",framed:"Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",
+  newtab:"Ouvrir ScreenX dans un nouvel onglet"};
+document.documentElement.lang=PL;document.title=T.title;
+[].forEach.call(document.querySelectorAll("[data-i]"),function(el){el.textContent=T[el.getAttribute("data-i")];});
+(function(p,b){p.placeholder=T.pw;p.setAttribute("aria-label",T.pw);b.textContent=T.open;})(document.getElementById("p"),document.getElementById("b"));
+/*<PL*/
+</script>
 <script>
 if(window.__FRAMED){ // S3 : page intégrée dans un cadre (clickjacking) : ni formulaire, ni déchiffrement
   const d=document.createElement("p");d.id="framed";d.style.cssText="padding:24px;font:15px/1.5 sans-serif";
-  const a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Ouvrir ScreenX dans un nouvel onglet";
-  d.append("Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",a);document.body.append(d);
+  const a=document.createElement("a");a.href=location.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=T.newtab;
+  d.append(T.framed,a);document.body.append(d);
 }else{
 const SALT="__SALT__",IV="__IV__",IT=__ITER__,CT="__CT__",KEY="screener_key___SALTV__",TTL=30*864e5; // S2 : clé mémorisée 30 jours, nom lié à la version du sel
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -80,15 +97,15 @@ __SITE_OPEN__
 if(saved){open_(b64(saved)).catch(()=>LS.rm(KEY));}
 document.getElementById("f").onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById("b"),er=document.getElementById("e");
-  b.disabled=true;b.textContent="Déchiffrement…";er.textContent="";
+  b.disabled=true;b.textContent=T.dec;er.textContent="";
   const remember=document.getElementById("r").checked;
   try{const raw=await derive(document.getElementById("p").value);
     if(remember)LS.set(KEY,JSON.stringify({k:btoa(String.fromCharCode(...raw)),exp:Date.now()+TTL}));
     await open_(raw);
   }catch(x){ // attente croissante après chaque essai raté (1 s, 2 s, 4 s… jusqu'à 30 s)
     const n=(+LS.get("screener_fail")||0)+1;LS.set("screener_fail",n);
-    const w=Math.min(30,2**Math.min(n-1,5));er.textContent="Mot de passe incorrect. Nouvel essai possible dans "+w+" s.";
-    setTimeout(()=>{b.disabled=false;b.textContent="Ouvrir";er.textContent="Mot de passe incorrect.";},w*1000);return;}
+    const w=Math.min(30,2**Math.min(n-1,5));er.textContent=T.wait.replace("{n}",w);
+    setTimeout(()=>{b.disabled=false;b.textContent=T.open;er.textContent=T.bad;},w*1000);return;}
   LS.rm("screener_fail");
 };
 }
@@ -139,7 +156,15 @@ def decrypt_blob(key, blob):
     return gzip.decompress(AESGCM(key).decrypt(blob[:12], blob[12:], None))
 
 
-def password_page(salt, iv=b"", ct=b"", site=False):
+def i18n_flag(html):
+    """Version anglaise activée dans l'interface (FEATURES.i18n de template.html) : la page de mot de passe suit."""
+    if isinstance(html, bytes):
+        html = html.decode("utf-8", "replace")
+    m = re.search(r"const FEATURES=\{i18n:(true|false)\}", html or "")
+    return bool(m and m.group(1) == "true")
+
+
+def password_page(salt, iv=b"", ct=b"", site=False, i18n=False):
     e = lambda b: base64.b64encode(b).decode()
     date = os.environ.get("PAGE_DATE", "")
     page = PAGE
@@ -149,7 +174,7 @@ def password_page(salt, iv=b"", ct=b"", site=False):
         page = page[:a] + page[b:]
     page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "").replace("__PWA__", SB.PWA_HEAD if site else "")
     return (page.replace("__SALT__", e(salt)).replace("__IV__", e(iv)).replace("__ITER__", str(ITER))
-            .replace("__DATE__", date or "chaque samedi").replace("__SALTV__", salt_version()).replace("__CT__", e(ct)))
+            .replace("__I18N__", "true" if i18n else "false").replace("__DATE__", date or "—").replace("__SALTV__", salt_version()).replace("__CT__", e(ct)))
 
 
 SUPA_MARK = b"/*__SUPA__*/null"
@@ -232,7 +257,7 @@ def encrypt_site(src_dir, dst_dir, pw):
             open(dst, "wb").write(blob)
             n, total = n + 1, total + len(blob)
     SB.write_pwa(dst_dir)  # appli installable : nom et logo seulement
-    page = password_page(salt, site=True)
+    page = password_page(salt, site=True, i18n=i18n_flag(open(os.path.join(src_dir, "index.html"), "rb").read()))
     open(os.path.join(dst_dir, "index.html"), "w").write(page)
     print(f"Site chiffré : {dst_dir} ({n} fichiers, {total / 1e6:.1f} Mo)")
 
@@ -245,11 +270,12 @@ def main():
     if sys.argv[1] == "--site":
         return encrypt_site(sys.argv[2], sys.argv[3], pw)
     src, dst = sys.argv[1], sys.argv[2]
-    data = gzip.compress(open(src, "rb").read(), 9)
+    raw = open(src, "rb").read()
+    data = gzip.compress(raw, 9)
     salt = site_salt()
     iv = os.urandom(12)
     ct = AESGCM(derive(pw, salt)).encrypt(iv, data, None)
-    out = password_page(salt, iv, ct)
+    out = password_page(salt, iv, ct, i18n=i18n_flag(raw))
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     open(dst, "w").write(out)
     print(f"Page chiffrée : {dst} ({len(out) / 1e6:.1f} Mo)")

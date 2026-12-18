@@ -41,6 +41,12 @@
 !logos.py
 !icons/
 !icons/*.png
+!i18n/
+!i18n/en.json
+!i18n/*.py
+!i18n/ignore.txt
+!i18n/parts/
+!i18n/parts/*.json
 !recette.py
 !supabase/
 !supabase/*.sql

@@ -916,7 +916,7 @@ def build_html(payload, collected=False):
         return
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
-        f.write(tpl.replace("/*__DATA__*/null", data))
+        f.write(tpl.replace("/*__DATA__*/null", data).replace("/*__I18N_EN__*/{}", SB.dumps(SB.i18n_en()).replace("</", "<\\/"), 1))
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
 
 

@@ -1,0 +1,22 @@
+{
+"BCE": "ECB",
+"Réserve fédérale (Fed)": "Federal Reserve (Fed)",
+"Investing.com Actions": "Investing.com Stocks (FR)",
+"Investing.com Économie": "Investing.com Economy (FR)",
+"Le Figaro Économie": "Le Figaro – Economy",
+"Le Monde Économie": "Le Monde – Economy",
+"Momentum haussier — croisement haussier récent": "Bullish momentum — recent bullish crossover",
+"Momentum baissier — croisement baissier récent": "Bearish momentum — recent bearish crossover",
+"Pas de tendance nette, acheteurs aux commandes (+DI > −DI)": "No clear trend, buyers in control (+DI > −DI)",
+"Tendance naissante, acheteurs aux commandes (+DI > −DI)": "Emerging trend, buyers in control (+DI > −DI)",
+"Tendance naissante, vendeurs aux commandes (−DI > +DI)": "Emerging trend, sellers in control (−DI > +DI)",
+"Tendance établie, acheteurs aux commandes (+DI > −DI)": "Established trend, buyers in control (+DI > −DI)",
+"Tendance établie, vendeurs aux commandes (−DI > +DI)": "Established trend, sellers in control (−DI > +DI)",
+"Tendance très forte, acheteurs aux commandes (+DI > −DI)": "Very strong trend, buyers in control (+DI > −DI)",
+"Tendance très forte, vendeurs aux commandes (−DI > +DI)": "Very strong trend, sellers in control (−DI > +DI)",
+"variation de la dernière séance": "change in the latest session",
+"{0} (exercice précédent : {1}) — calculé sur les comptes annuels": "{0} (previous fiscal year: {1}) — computed on the annual accounts",
+"{0} j (exercice précédent : {1} j) — calculé sur les comptes annuels": "{0} d (previous fiscal year: {1} d) — computed on the annual accounts",
+"{0} j (trimestre précédent : {1} j)": "{0} d (previous quarter: {1} d)",
+"{0} (trimestre précédent : {1}) — calculé sur les comptes annuels": "{0} (previous quarter: {1}) — computed on the annual accounts"
+}

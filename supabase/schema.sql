@@ -40,3 +40,8 @@ grant execute on function public.delete_my_account() to authenticated;
 
 -- Base créée avant l'ajout du portefeuille : ajoute la colonne si elle manque (sans effet sinon).
 alter table public.profiles add column if not exists portfolio jsonb not null default '{}'::jsonb;
+
+-- Langue de l'interface (lot 1.2) : 'fr' ou 'en', vide tant que la personne n'a rien choisi.
+alter table public.profiles add column if not exists lang text;
+alter table public.profiles drop constraint if exists lang_value;
+alter table public.profiles add constraint lang_value check (lang is null or lang in ('fr', 'en'));

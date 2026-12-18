@@ -194,6 +194,8 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .qi:hover{border-color:var(--accent);color:var(--accent)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .summary{color:var(--text-2);font-size:12.8px;margin:8px 0 0}
+.olang{font-size:11px;color:var(--text-3);font-style:italic;white-space:nowrap}
+@media (max-width:700px){.olang{font-size:12px}}
 .close{margin-left:auto;font-size:20px;background:none;border:none;cursor:pointer;color:var(--text-2)}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12.5px}
 .checks div{display:flex;gap:6px;align-items:baseline}
@@ -762,6 +764,7 @@ tr.more td{padding:0;height:1px;border:0}
   <div class="setw"><button class="setbtn" id="setBtn" title="Paramètres" aria-label="Paramètres" aria-haspopup="true" aria-expanded="false"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg></span><b>Paramètres</b></button>
     <div id="setp" role="dialog" aria-label="Paramètres">
       <div class="sg"><div class="sl">Apparence</div><div class="sopt" id="optMode"><button data-v="auto">Auto</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div></div>
+      <div class="sg" id="sgLang" hidden><div class="sl" id="lLang">Langue</div><div class="sopt" id="optLang" role="group" aria-labelledby="lLang"><button data-v="fr" lang="fr" translate="no">Français</button><button data-v="en" lang="en" translate="no">English</button></div></div>
       <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div><div class="sh">Capitalisations, chiffres d'affaires, bénéfices… Les cours restent dans la devise de cotation.</div></div>
       <div class="sg" hidden><div class="sl">Pondérations de la note</div>
         <div id="wSliders"></div><div class="sh" id="wSum"></div>
@@ -866,6 +869,74 @@ function forgetDevice(){
 }
 /*<FORGET*/
 /*<STORE*/
+/*I18N>*/
+// Langues de l'interface (lot 1.2). Le français est la langue source : chaque clé de I18N.en est le texte français affiché,
+// éventuellement avec des repères {0}, {1}… à la place des nombres et des dates (formatés dans la langue active).
+// Tant que FEATURES.i18n est faux, le site reste en français (aperçu : localStorage feat_i18n = 1).
+const FEATURES={i18n:true};
+const I18N={fr:{},en:/*__I18N_EN__*/{}};
+const I18N_ON=FEATURES.i18n||(typeof store!=='undefined'&&store.get('feat_i18n')==='1');
+const LANG=(()=>{if(!I18N_ON)return 'fr';const s=typeof store!=='undefined'?store.get('lang'):null;if(s==='fr'||s==='en')return s;
+  return /^fr\b/i.test((typeof navigator!=='undefined'&&navigator.language)||'fr')?'fr':'en';})();
+const LOC=LANG==='en'?'en-GB':'fr-FR';
+const I18N_MISS=new Set();
+let I18N_KEEP=null;
+// nombres (avec signe, séparateurs, %, unités monétaires) et dates en français ou en anglais : remplacés par {n} dans la clé
+const I18N_MON='janv\\.?|févr\\.?|mars|avr\\.?|mai|juin|juil\\.?|août|sept\\.?|oct\\.?|nov\\.?|déc\\.?|janvier|février|avril|juillet|septembre|octobre|novembre|décembre|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December';
+const I18N_DAY='lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday';
+const I18N_TOK=new RegExp(
+  `\u2068[^\u2069]*\u2069|`+ // valeur de données isolée par dv() (ticker, nom de société)
+  `(?:(?:${I18N_DAY}),?\\s)?\\d{1,2}(?:er)?\\s(?:${I18N_MON})(?![\\p{L}])(?:\\s\\d{4})?(?:(?:\\sà|\\sat|,)?\\s\\d{1,2}(?:\\sh\\s|:)\\d{2})?`+ // 16 déc. 2026 à 20 h 57
+  `|(?:${I18N_MON})(?![\\p{L}])\\s\\d{2,4}`+                                                                    // déc. 2026
+  `|\\d{4}-\\d{2}-\\d{2}`+
+  `|\\d{1,2}(?:\\sh\\s|:)\\d{2}`+                                                                               // 20 h 57
+  `|[+\\-−]?[$€£]?\\d(?:[\\d\\u202f\\u00a0 ]*\\d)?(?:[.,]\\d+)?(?:[\\u202f\\u00a0 ]?(?:%|×|x|pts?|Md|bn|tn|T|M|m|k)(?![\\p{L}]))?(?:[\\u202f\\u00a0 ]?[$€£p](?![\\p{L}]))?`,'gu');
+// isole une valeur de données (ticker, nom) dans un libellé : invisible, et remplacée par {n} dans la clé de traduction
+const dv=s=>'\u2068'+s+'\u2069';
+function i18nKey(s){const v=[];return [s.replace(I18N_TOK,m=>{v.push(m);return '{'+(v.length-1)+'}';}),v];}
+const I18N_FR=/[àâçéèêëîïôûùüÿœ]|\b(?:le|la|les|des|du|une?|et|ou|sur|dans|pour|par|avec|sans|est|sont|aux?|ces?|cette|qui|que)\b/i;
+// texte affiché -> traduction (espaces de bord conservés) ; texte inconnu : inchangé (et noté s'il a l'air français)
+function tr(s){
+  if(LANG==='fr'||s==null) return s; const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(String(s)),core=m[2].replace(/\s+/g,' ');
+  if(!core||!/\p{L}/u.test(core)) return s;
+  let e=I18N.en[core]; if(e!=null) return m[1]+e+m[3];
+  if(!I18N_KEEP){I18N_KEEP=new Set(Object.values(I18N.en)); // déjà traduit, ou donnée (nom, ticker, source) : inchangé
+    if(typeof ALL!=='undefined')ALL.forEach(c=>{I18N_KEEP.add(c.name);I18N_KEEP.add(c.ticker);});
+    if(typeof NEWS!=='undefined')NEWS.forEach(it=>it.s&&I18N_KEEP.add(it.s));}
+  if(I18N_KEEP.has(core)) return s;
+  const [k,v]=i18nKey(core); e=k!==core?I18N.en[k]:null;
+  if(e!=null) return m[1]+e.replace(/\{(\d+)\}/g,(_,i)=>v[i]!=null?v[i]:'')+m[3];
+  if(I18N_FR.test(k.replace(/\{\d+\}/g,' '))&&!I18N_KEEP.has(k)) I18N_MISS.add(k); return s;
+}
+// texte construit dans le code : tl('Séance du {d}',{d:…})
+const tl=(s,o)=>{let r=s;if(LANG!=='fr'){const e=I18N.en[s];if(e!=null)r=e;else if(I18N_FR.test(s))I18N_MISS.add(s);}
+  return o?r.replace(/\{(\w+)\}/g,(_,k)=>o[k]!=null?o[k]:''):r;};
+const I18N_ATTR=['title','aria-label','placeholder','alt','data-ztitle'];
+const I18N_SKIP='script,style,code,.notr,[translate="no"]';
+function i18nDom(root){
+  if(LANG==='fr'||!root) return;
+  if(root.nodeType===3){const p=root.parentElement;if(p&&!p.closest(I18N_SKIP)){const v=tr(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v;}return;}
+  if(root.nodeType!==1||root.closest(I18N_SKIP)) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>n.nodeType===1&&n.matches(I18N_SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const els=[root];let n;while((n=w.nextNode())){if(n.nodeType===3){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}else els.push(n);}
+  for(const el of els)for(const a of I18N_ATTR){const o=el.getAttribute(a);if(o){const v=tr(o);if(v!==o)el.setAttribute(a,v);}}
+}
+let I18N_OBS=null;
+function i18nStart(){ // page entière puis tout ce qui s'y ajoute
+  if(LANG==='fr') return; document.documentElement.lang='en'; document.title=tr(document.title);
+  i18nDom(document.body);
+  I18N_OBS=new MutationObserver(ms=>{for(const m of ms){
+    if(m.type==='childList')m.addedNodes.forEach(i18nDom);
+    else if(m.type==='characterData')i18nDom(m.target);
+    else if(m.type==='attributes'){const o=m.target.getAttribute(m.attributeName);if(o&&!m.target.closest(I18N_SKIP)){const v=tr(o);if(v!==o)m.target.setAttribute(m.attributeName,v);}}}});
+  I18N_OBS.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR});
+}
+function setLang(l){if(l!=='fr'&&l!=='en')return;store.set('lang',l);if(typeof acctQueue==='function')acctQueue();setTimeout(()=>location.reload(),typeof acctOn==='function'&&acctOn()?950:0);}
+// texte de données dans sa langue d'origine (description Yahoo en anglais, notes MOAT en français, actualités) : jamais
+// traduit automatiquement ; un petit libellé le signale quand il n'est pas dans la langue choisie.
+const OL={en:'texte original en anglais',fr:'texte original en français'};
+const orig=(html,l,short)=>`<span class="notr" lang="${l}">${html}</span>${l!==LANG?(short?` <span class="olang" title="${esc(tl(OL[l]))}">${l.toUpperCase()}</span>`:` <span class="olang">${esc(tl(OL[l]))}</span>`):''}`;
+/*<I18N*/
 const ALL = DATA.companies;
 const BYID = Object.assign(Object.create(null), Object.fromEntries(ALL.map(c=>[c.id,c]))); // sans prototype : « __proto__ », « constructor »… venus d'une URL ne trouvent rien
 /* Mode site : le détail d'une fiche (graphique, actualités, description…) est chargé à son ouverture */
@@ -919,7 +990,7 @@ const wPct = k => { const s=WKEYS.reduce((t,x)=>t+WCUR[x],0); return s>0?Math.ro
 const weightsLine = () => WKEYS.filter(k=>WCUR[k]>0).map(k=>`${PNAME[k]} <b>${wPct(k)} %</b>`).join(' · ');
 const TODAY = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 const nextEarn = c => c.next_earnings&&c.next_earnings>=TODAY?c.next_earnings:null; // jamais une date passée
-const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?(c.net_margin*100).toFixed(0)+' % contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
+const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?fr(c.net_margin*100,0)+NBSP+'% contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
 const IDXSHORT = {SP500:"US",STOXX600:"EU"};
 const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
 
@@ -936,7 +1007,6 @@ const plur = (n,w) => Math.abs(n)<2?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 a
 // U1 : recherche tolérante — espaces ignorés, accents et casse indifférents, ’ ‘ ` ´ = ', « l'oreal » = « loreal »
 const fold = x => String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019\u201b\u0060\u00b4\u02bc]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
 const noApos = x => x.replace(/'/g,'');
-let LANG='fr';
 const dateLong=d=>{const t=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(t)?String(d||''):t.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric'});};
 /*PLACES>*/
 // Libellés de données venus de sources anglaises (industries, lieux) ou françaises (pays, secteurs), affichés dans la langue choisie.
@@ -985,22 +1055,24 @@ const NBSP='\u202f';
 /*NF>*/
 // U1 : un formateur par nombre de décimales, créé une seule fois. toLocaleString(…, options) en recrée un à chaque appel :
 // c'était l'essentiel du temps d'affichage de la liste (plusieurs milliers d'appels par rendu).
-const NFC = Object.create(null), NFP = Object.create(null);
-const nf = d => NFC[d] || (NFC[d] = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}));
-const nfp = d => NFP[d] || (NFP[d] = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}));
-const fr = (v,d=1) => { const r=nf(d).format(Number(v)); return /^-0([,]0+)?$/.test(r)?r.slice(1):r; };
-const pct = (v,d=1,s=false) => { if(nul(v)) return D; const f=fr(v*100,d); return `${s&&v>0&&f!=='0'&&!/^0,0+$/.test(f)?'+':''}${f}${NBSP}%`; };
+const NFC = Object.create(null), NFP = Object.create(null), NFL = typeof LOC!=='undefined'?LOC:'fr-FR', PSP = NFL==='fr-FR'?'\u202f':'';
+const nf = d => NFC[d] || (NFC[d] = new Intl.NumberFormat(NFL,{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}));
+const nfp = d => NFP[d] || (NFP[d] = new Intl.NumberFormat(NFL,{minimumFractionDigits:d,maximumFractionDigits:d}));
+const fr = (v,d=1) => { const r=nf(d).format(Number(v)); return /^-0([.,]0+)?$/.test(r)?r.slice(1):r; };
+const pct = (v,d=1,s=false) => { if(nul(v)) return D; const f=fr(v*100,d); return `${s&&v>0&&f!=='0'&&!/^0[.,]0+$/.test(f)?'+':''}${f}${PSP}%`; };
 /*<NF*/
 const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${pct(v,d,true)}</span>`;
 const xx = (v,d=1) => nul(v)?D:`${fr(v,d)}×`;
 const n = (v,d=1) => nul(v)?D:fr(v,d);
 const fxv = () => st.ccy==='EUR' ? 1/((DATA.fx||{}).EUR||1.08) : 1;
+// montant avec unité : « 1,2 Md$ » en français, « $1.2bn » en anglais
+const mUnit = (num,uFR,uEN,cur) => NFL==='fr-FR'?`${num}${NBSP}${uFR}${cur}`:`${cur}${num}${uEN}`;
 const money = v => { if(nul(v)) return D; v=v*fxv(); const a=Math.abs(v), u=st.ccy==='EUR'?'€':'$';
-  const t=a>=1e12?`${fr(a/1e12,2)}${NBSP}T${u}`:a>=1e9?`${fr(a/1e9,1)}${NBSP}Md${u}`:a>=1e6?`${fr(a/1e6,0)}${NBSP}M${u}`:`${fr(a,0)}${NBSP}${u}`;
-  return (v<0&&!/^0([,]0+)?\u202f/.test(t)?'-':'')+t; };
+  const p=a>=1e12?[fr(a/1e12,2),'T','tn']:a>=1e9?[fr(a/1e9,1),'Md','bn']:a>=1e6?[fr(a/1e6,0),'M','m']:[fr(a,0),'',''];
+  return (v<0&&!/^0([.,]0+)?$/.test(p[0])?'-':'')+mUnit(p[0],p[1],p[2],u); };
 // date de génération lisible : « 16 décembre 2026 à 20 h 20 »
 const dateFR = s => { const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(!m) return String(s||'');
-  const d=new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); return m[4]?`${d} à ${+m[4]} h ${m[5]}`:d; };
+  const d=new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(NFL,{day:'numeric',month:'long',year:'numeric'}); return m[4]?(NFL==='fr-FR'?`${d} à ${+m[4]} h ${m[5]}`:`${d} at ${m[4]}:${m[5]}`):d; };
 /*<FMT*/
 const plain = s => String(s).replace(/<[^>]+>/g,'');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1106,7 +1178,7 @@ const G = {
   stoch:{n:"Stochastique %K (14)",d:"Position du cours dans la fourchette haut/bas des 14 dernières séances.",f:"(Cours − plus bas 14 j) / (plus haut 14 j − plus bas 14 j) × 100",r:"> 80 : proche du haut de la fourchette ; < 20 : proche du bas.",i:v=>v>80?"Proche des plus hauts récents (suracheté à court terme)":v<20?"Proche des plus bas récents (survendu à court terme)":"Milieu de fourchette"},
   willr:{n:"Williams %R",d:"Variante inversée du stochastique (de −100 à 0).",f:"(Plus haut 14 j − cours) / (plus haut − plus bas) × −100",r:"> −20 : suracheté ; < −80 : survendu.",i:v=>v>-20?"Suracheté à court terme":v<-80?"Survendu à court terme":"Neutre"},
   mfi:{n:"MFI (Money Flow Index)",d:"« RSI pondéré par les volumes » : indique si l'argent entre dans le titre ou en sort.",f:"RSI appliqué au flux monétaire (prix typique × volume)",r:"> 80 : afflux excessif ; < 20 : sorties excessives. Une divergence MFI/prix annonce souvent un retournement.",i:v=>v>80?"Afflux de capitaux excessif (suracheté)":v<20?"Sorties de capitaux excessives (survendu)":v>50?"Flux acheteurs dominants":"Flux vendeurs dominants"},
-  macd:{n:"MACD (12, 26, 9)",d:"Écart entre deux moyennes mobiles exponentielles (12 et 26 j) comparé à sa propre moyenne (signal, 9 j). Mesure l'accélération de la tendance.",f:"MACD = MME12 − MME26 ; signal = MME9(MACD)",r:"MACD au-dessus du signal = momentum haussier ; croisement à la hausse = retournement haussier classique.",i:(v,c)=>c.macd_pos?`Momentum haussier${c.macd_cross==='haussier'?' — croisement haussier récent (signal d\'achat)':''}`:`Momentum baissier${c.macd_cross==='baissier'?' — croisement baissier récent (signal de vente)':''}`},
+  macd:{n:"MACD (12, 26, 9)",d:"Écart entre deux moyennes mobiles exponentielles (12 et 26 j) comparé à sa propre moyenne (signal, 9 j). Mesure l'accélération de la tendance.",f:"MACD = MME12 − MME26 ; signal = MME9(MACD)",r:"MACD au-dessus du signal = momentum haussier ; croisement à la hausse = retournement haussier classique.",i:(v,c)=>c.macd_pos?`Momentum haussier${c.macd_cross==='haussier'?' — croisement haussier récent':''}`:`Momentum baissier${c.macd_cross==='baissier'?' — croisement baissier récent':''}`},
   adx:{n:"ADX (14) et ±DI",d:"Force d'une tendance quelle que soit sa direction, avec +DI (pression acheteuse) et −DI (pression vendeuse).",f:"Moyenne lissée de |+DI − −DI| / (+DI + −DI)",r:"< 20 : pas de tendance (marché en range) ; 20-25 : naissante ; > 25 : tendance établie ; > 40 : très forte.",i:(v,c)=>`${v<20?'Pas de tendance nette':v<25?'Tendance naissante':v<40?'Tendance établie':'Tendance très forte'}, ${c.di_pos?'acheteurs':'vendeurs'} aux commandes (${c.di_pos?'+DI > −DI':'−DI > +DI'})`},
   dist_sma20:{n:"Écart à la MM20",d:"Distance du cours à sa moyenne mobile 20 jours (tendance court terme, ~1 mois).",f:"Cours / MM20 − 1",r:"Au-dessus = tendance court terme haussière.",i:v=>v>0?"Au-dessus de sa tendance d'un mois":"Sous sa tendance d'un mois"},
   dist_sma50:{n:"Écart à la MM50",d:"Distance à la moyenne mobile 50 jours (tendance moyen terme, ~1 trimestre).",f:"Cours / MM50 − 1",r:"Référence suivie par les gérants ; souvent un support en tendance haussière.",i:v=>v>.1?"Nettement au-dessus de la MM50 : tendance forte mais étirée":v>0?"Au-dessus de la MM50 : tendance moyen terme haussière":v>-.1?"Sous la MM50 : tendance moyen terme fragile":"Nettement sous la MM50 : tendance moyen terme baissière"},
@@ -1116,7 +1188,7 @@ const G = {
   pct_b:{n:"Bollinger %B",d:"Position du cours dans les bandes de Bollinger (moyenne 20 j ± 2 écarts-types).",f:"(Cours − bande basse) / (bande haute − bande basse)",r:"> 1 : au-dessus de la bande haute (excès ou forte dynamique) ; < 0 : sous la bande basse ; 0,5 : sur la moyenne.",i:v=>v>1?"Au-dessus de la bande haute : excès haussier ou démarrage de tendance":v>.8?"Proche de la bande haute":v<0?"Sous la bande basse : excès baissier":v<.2?"Proche de la bande basse":"Entre les bandes"},
   bb_squeeze:{n:"Compression de Bollinger",d:"Largeur actuelle des bandes comparée à leur moyenne sur 6 mois.",f:"Largeur des bandes / moyenne 126 j",r:"< 0,7 : volatilité anormalement basse (« squeeze ») qui précède souvent un mouvement violent.",i:v=>v<.7?"Compression : un mouvement fort se prépare souvent":v>1.4?"Bandes très écartées : volatilité élevée":"Largeur normale"},
   breakout55:{n:"Cassure de Donchian 55 j",d:"Le cours dépasse-t-il le plus haut (ou le plus bas) des 55 dernières séances ? Base des stratégies de suivi de tendance (« Turtle traders »).",f:"Cours > plus haut 55 j ou < plus bas 55 j",r:"Cassure haussière = début possible d'une nouvelle tendance."},
-  dist_res3m:{n:"Distance à la résistance (3 mois)",d:"Écart au plus haut des 3 derniers mois, zone où les vendeurs sont souvent apparus.",f:"Cours / plus haut 63 j − 1",r:"Proche de 0 : le titre teste sa résistance.",i:v=>v>-0.02?"Teste sa résistance de 3 mois":`${Math.abs(v*100).toFixed(0)} % sous la résistance`},
+  dist_res3m:{n:"Distance à la résistance (3 mois)",d:"Écart au plus haut des 3 derniers mois, zone où les vendeurs sont souvent apparus.",f:"Cours / plus haut 63 j − 1",r:"Proche de 0 : le titre teste sa résistance.",i:v=>v>-0.02?"Teste sa résistance de 3 mois":`${fr(Math.abs(v*100),0)} % sous la résistance`},
   dist_sup3m:{n:"Distance au support (3 mois)",d:"Écart au plus bas des 3 derniers mois, zone où les acheteurs sont souvent apparus.",f:"Cours / plus bas 63 j − 1",r:"Proche de 0 : le titre teste son support.",i:v=>v<0.02?"Teste son support de 3 mois":`${fr(v*100,0)} % au-dessus du support`},
   obv_trend:{n:"OBV (On-Balance Volume)",d:"Volume cumulé ajouté les jours de hausse et retranché les jours de baisse ; tendance sur 1 mois.",f:"Pente de l'OBV sur 20 j / volume moyen",r:"OBV en hausse = accumulation par les acheteurs ; une divergence OBV/prix précède souvent le prix.",i:v=>v>.15?"Forte accumulation (volumes acheteurs)":v>0?"Légère accumulation":v>-.15?"Légère distribution":"Forte distribution (volumes vendeurs)"},
   vol_ratio:{n:"Volume relatif",d:"Volume moyen de la dernière semaine comparé à la moyenne 50 jours.",f:"Volume 5 j / volume 50 j",r:"> 1,5 : intérêt inhabituel (nouvelle, résultats) ; < 0,7 : désintérêt.",i:v=>v>1.5?"Volume inhabituellement élevé":v<.7?"Volume faible":"Volume normal"},
@@ -1203,7 +1275,7 @@ const COL = {
   moat:{t:"MOAT",g:"moat",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
   mstruct:{t:"Structure",g:"mstruct",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||NEV},
   ai:{t:"Exposition IA",g:"ai",cls:"l",v:c=>c.ai?({"Gagnant":4,"Résilient":3,"Modéré":2,"Débattu":1,"Menacé":0}[c.ai.e]):null,h:c=>aiTag(c)},
-  tnote:{t:"Pourquoi ce thème",cls:"l",v:c=>c.ticker,h:c=>{const t=TBYID[st.theme];const m=t&&t.members[c.id];const why=m||(c.moat&&/^moat/.test(st.theme)?c.moat.why:'')||(c.mstruct&&/poly/.test(st.theme)?c.mstruct.why:'')||(c.ai&&/^ai_/.test(st.theme)?c.ai.why:'');return `<span class="note">${esc(why||'')}</span>`}},
+  tnote:{t:"Pourquoi ce thème",cls:"l",v:c=>c.ticker,h:c=>{const t=TBYID[st.theme];const m=t&&t.members[c.id];const why=m||(c.moat&&/^moat/.test(st.theme)?c.moat.why:'')||(c.mstruct&&/poly/.test(st.theme)?c.mstruct.why:'')||(c.ai&&/^ai_/.test(st.theme)?c.ai.why:'');return why?`<span class="note">${orig(esc(why),'fr',1)}</span>`:''}},
   mcap:{t:"Capi.",g:"mcap",v:c=>c.mcap,h:c=>money(c.mcap)},
   revenue:{t:"CA",g:"revenue",v:c=>c.revenue,h:c=>money(c.revenue)},
 };
@@ -1211,9 +1283,9 @@ const COL = {
 const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${fr(v*100,0)} %</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
 function valHistCard(c){
   const ys=(c.val_hist||[]).filter(y=>!nul(y.pe)||!nul(y.ev_ebitda));
-  const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:y[k].toFixed(1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:avg.toFixed(1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:now.toFixed(1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
+  const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:fr(y[k],1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:avg.toFixed(1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:fr(now,1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
   const fx=v=>fr(v,1)+'×';
-  const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 6px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${Math.abs(vs*100).toFixed(0)} %</b> par rapport à son historique.</div>`;
+  const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 6px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${fr(Math.abs(vs*100),0)} %</b> par rapport à son historique.</div>`;
   const syn=sum('PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)+sum('VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg);
   const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:11px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
       ${line('pe','PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)}${line('ev_ebitda','VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg)}</tbody></table></div>`
@@ -1267,7 +1339,7 @@ Object.entries(SKD).forEach(([id,k])=>{
   G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (${prevLbl(c).toLowerCase()} : ${plain(skFmt(id,p))})${isAnn(c)?' — calculé sur les comptes annuels':''}`}`}};
   COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'],c)}`};
 });
-const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('fr-FR',{month:'short',year:'numeric'});};
+const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString(LOC,{month:'short',year:'numeric'});};
 const annTag=c=>isAnn(c)?' <span class="tag" title="Pas de comptes trimestriels publiés (société qui publie tous les six mois) : KPI calculés sur les comptes annuels">annuel</span>':'';
 COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
 COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
@@ -1506,7 +1578,7 @@ function indRow(c,k,label,valHtml,extra){
 
 /* ============ courbes ============ */
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false};
-const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
 const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
   const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return nfp(d).format(v)+' '+u;};
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
@@ -1653,7 +1725,7 @@ function drawChart(c){
   // survol
   g+=`<line id="chX" x1="0" x2="0" y1="${P.price[0]}" y2="${P.macd[0]+P.macd[1]}" stroke="var(--text-2)" stroke-width="1" visibility="hidden"/><circle id="chD" r="4.5" fill="var(--accent-2)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
   g+=`<rect id="chHit" x="${L}" y="0" width="${PW}" height="${H}" fill="transparent" style="cursor:crosshair"/>`;
-  box.innerHTML=`<svg width="${W}" height="${H}" style="display:block" role="img" aria-label="Graphique ${esc(c.ticker)}, ${CHR[CH.range]?CHR[CH.range][2]:'1 an'}">${g}</svg>`;
+  box.innerHTML=`<svg width="${W}" height="${H}" style="display:block" role="img" aria-label="Graphique ${dv(esc(c.ticker))}, ${CHR[CH.range]?CHR[CH.range][2]:'1 an'}">${g}</svg>`;
   const hit=$('#chHit');
   hit.style.touchAction='pan-y';
   hit.onpointermove=e=>{const r=hit.getBoundingClientRect(),px=e.clientX-r.left+L;const bi=Math.max(i0,Math.min(N-1,i0+Math.floor((px-L)/(PW/NP))));
@@ -1661,7 +1733,7 @@ function drawChart(c){
     $('#chD').setAttribute('cx',x);$('#chD').setAttribute('cy',YP(S.c[bi]));$('#chD').setAttribute('visibility','visible');
     const d=dOf(S,bi), row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:16px"><span class="mut">${l}</span><b>${v}</b></div>`;
     const px4=cdl?row('Ouverture',pxFmt(S.o[bi],c))+row('Plus haut',pxFmt(S.h[bi],c))+row('Plus bas',pxFmt(S.l[bi],c))+row('Clôture',pxFmt(S.c[bi],c)):row('Cours',pxFmt(S.c[bi],c));
-    showTip(e,`<div class="h">${wk?'Semaine du ':''}${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div>${px4}${CH.s50?row(l50,pxFmt(S.s50[bi],c)):''}${CH.s200?row(l200,pxFmt(S.s200[bi],c)):''}${CH.bb?row('Bollinger',pxFmt(S.bl[bi],c)+' – '+pxFmt(S.bu[bi],c)):''}${row('Volume',nul(S.v[bi])?'—':(S.v[bi]*1000).toLocaleString('fr-FR'))}${row('RSI 14',n(S.rsi[bi],0))}${row('MACD − signal',nul(S.macd[bi])||nul(S.sig[bi])?'—':(S.macd[bi]-S.sig[bi]>=0?'<span class="pos">positif</span>':'<span class="neg">négatif</span>'))}`);};
+    showTip(e,`<div class="h">${wk?'Semaine du ':''}${d.toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'})}</div>${px4}${CH.s50?row(l50,pxFmt(S.s50[bi],c)):''}${CH.s200?row(l200,pxFmt(S.s200[bi],c)):''}${CH.bb?row('Bollinger',pxFmt(S.bl[bi],c)+' – '+pxFmt(S.bu[bi],c)):''}${row('Volume',nul(S.v[bi])?'—':(S.v[bi]*1000).toLocaleString(LOC))}${row('RSI 14',n(S.rsi[bi],0))}${row('MACD − signal',nul(S.macd[bi])||nul(S.sig[bi])?'—':(S.macd[bi]-S.sig[bi]>=0?'<span class="pos">positif</span>':'<span class="neg">négatif</span>'))}`);};
   hit.onpointerleave=e=>{if(e.pointerType==='touch')return;hideTip();$('#chX').setAttribute('visibility','hidden');$('#chD').setAttribute('visibility','hidden')};
   $('#chartHelp').innerHTML=`${wk?'Une bougie par semaine (cours ajustés des dividendes et divisions), sur 10 ans au plus. Moyennes mobiles 10 et 40 semaines (≈ 50 et 200 séances) ; Bollinger, RSI et MACD calculés sur les semaines.':'Une bougie par séance (cours ajustés des dividendes et divisions).'} ${cdl?'Corps vert : clôture au-dessus de l\'ouverture ; rouge : en dessous ; les mèches vont du plus bas au plus haut. ':''}Mis à jour chaque soir de semaine. <b>${l50} / ${l200}</b> : moyennes mobiles ${qi('dist_sma200')} · <b>RSI</b> : zone 30-70 grisée ${qi('rsi')} · <b>MACD</b> : ligne bleue = MACD, orange = signal, barres = écart ${qi('macd')}.`;
 }
@@ -1722,19 +1794,19 @@ function closeDetail(){const was=$('#drawer').classList.contains('open');closeZo
 const NEWS=((DATA.news||{}).items||[]).filter(it=>/^https?:\/\//.test(it.u||''));
 const NEWS_BY={}; NEWS.forEach(it=>(it.k||[]).forEach(id=>(NEWS_BY[id]=NEWS_BY[id]||[]).push(it)));
 const CB_SRC=/Fed|BCE/;
-const dfr=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});};
+const dfr=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLocaleDateString(LOC,{day:'numeric',month:'short'});};
 const timeAgo=ts=>{if(!ts)return '';const now=Date.now()/1000,d=now-ts;
   if(d<3600)return `il y a ${Math.max(1,Math.round(d/60))} min`;if(d<86400)return `il y a ${Math.round(d/3600)} h`;
-  return new Date(ts*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' '+new Date(ts*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};
+  return new Date(ts*1000).toLocaleDateString(LOC,{day:'numeric',month:'short'})+' '+new Date(ts*1000).toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});};
 const dayKey=ts=>{const d=new Date(ts*1000),t=new Date();const y=new Date(Date.now()-864e5);
   if(d.toDateString()===t.toDateString())return "Aujourd'hui";if(d.toDateString()===y.toDateString())return 'Hier';
-  return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
+  return d.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});};
 const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'#';
 function newsItem(it,o={}){
   const ks=(it.k||[]).filter(id=>BYID[id]);
-  return `<div class="ni"><div class="top">${o.cat!==false&&it.c?`<span class="catb ${it.c}">${it.c==='macro'?'Macro':it.c==='eco'?'Économie':'Marchés'}</span>`:''}<span class="src">${esc(it.s||'')}</span><span>${timeAgo(it.ts)}</span></div>
-    <a class="tt" href="${esc(safeUrl(it.u))}" target="_blank" rel="noopener noreferrer">${esc(it.t)}</a>
-    ${o.desc&&it.d?`<div class="ds">${esc(it.d)}</div>`:''}
+  return `<div class="ni"><div class="top">${o.cat!==false&&it.c?`<span class="catb ${it.c}">${it.c==='macro'?'Macro':it.c==='eco'?'Économie':'Marchés'}</span>`:''}<span class="src notr">${esc(tl(it.s||''))}</span><span>${timeAgo(it.ts)}</span></div>
+    <a class="tt" href="${esc(safeUrl(it.u))}" target="_blank" rel="noopener noreferrer">${orig(esc(it.t),it.l==='fr'?'fr':'en',1)}</a>
+    ${o.desc&&it.d?`<div class="ds">${orig(esc(it.d),it.l==='fr'?'fr':'en')}</div>`:''}
     ${ks.length&&o.tk!==false?`<div class="tks">${ks.map(id=>`<span class="tkchip" data-open="${esc(id)}">${esc(BYID[id].ticker)}</span>`).join('')}</div>`:''}</div>`;
 }
 function companyNews(c){
@@ -1757,7 +1829,7 @@ function liveApply(d,byId){
   const changed=JSON.stringify(nq)!==JSON.stringify(LIVEQ)||(d&&d.at)!==LIVEAT;
   LIVEQ=nq;LIVEAT=Object.keys(nq).length?(d&&d.at)||null:null;return changed;
 }
-const liveTime=()=>{if(!LIVEAT)return '';const t=new Date(LIVEAT.replace(' ','T')+':00Z');return isNaN(t)?'':t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');};
+const liveTime=()=>{if(!LIVEAT)return '';const t=new Date(LIVEAT.replace(' ','T')+':00Z');return isNaN(t)?'':t.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');};
 const liveNote=()=>LIVEAT?`variation en séance, cours de ${liveTime()} (jusqu'à 15 min de décalage selon la place)`:'variation de la dernière séance';
 /*<LIVE*/
 function drawMap(box,list,key,legendEl){
@@ -1965,8 +2037,9 @@ function toggleSide(force){
 const CK_KIND={co:'Société',page:'Page',act:'Action'};
 function ckWords(x){return fold(x).split(/[\s·,&\/()-]+/).filter(Boolean);}
 function ckMatch(item,f){
-  if(!f) return true; const l=fold(item.label+' '+(item.sub||'')),b=noApos(f);
-  return ckWords(item.label+' '+(item.sub||'')).some(w=>w.startsWith(f)||noApos(w).startsWith(b))||l.includes(f)||noApos(l).includes(b);
+  if(!f) return true; const T=item.label+' '+(item.sub||'')+(typeof LANG!=='undefined'&&LANG!=='fr'?' '+tr(item.label)+' '+tr(item.sub||''):''); // en anglais : libellé traduit aussi cherchable
+  const l=fold(T),b=noApos(f);
+  return ckWords(T).some(w=>w.startsWith(f)||noApos(w).startsWith(b))||l.includes(f)||noApos(l).includes(b);
 }
 function ckFind(q,o){
   const f=fold(q),acts=(o.acts||[]).filter(x=>ckMatch(x,f)),pages=(o.pages||[]).filter(x=>ckMatch(x,f));
@@ -2121,8 +2194,8 @@ function riskCard(c){
 
 /* ============ activités & ventes (ventilation du chiffre d'affaires) ============ */
 const BIZCOL=['#4a6fa5','#d09a3c','#2f8a78','#8e4a74','#6b7a3a','#9db8d9','#c4ad86'],BIZOTHER='#8f96a3';
-const fyLbl=d=>'Ex. '+d.slice(0,4), qLbl=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
-const dLong=d=>d?new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+const fyLbl=d=>'Ex. '+d.slice(0,4), qLbl=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC,{month:'short',year:'2-digit'});
+const dLong=d=>d?new Date(d+'T12:00:00').toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'}):'';
 function bizFold(ax,max=7){
   // regroupe au-delà de 7 lignes dans « Autres » (couleurs fixes, jamais recyclées)
   const n=ax.names.length; if(n<=max+1) return {names:ax.names.map(x=>x[1]),keys:ax.names.map(x=>x[0]),data:ax.data,op:ax.op};
@@ -2158,13 +2231,14 @@ function bizCard(c,key,title,help){
   const isA=!!A,lbl=isA?fyLbl:qLbl,row=f.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
   const opRow=ax.op&&ax.op[dl]&&!f.folded?ax.op[dl]:null;
   const hasQ=f.keys.some(k=>k!=='_other'&&qYoY(Q,key,k)!==null);
+  const geo=key==='geo',NM=nm=>geo||nm===f.names[f.names.length-1]&&f.keys[f.keys.length-1]==='_other'?esc(nm):`<span class="notr" lang="en">${esc(nm)}</span>`;
   const rows=f.names.map((nm,j)=>{const v=row[j];if(!(v>0))return '';const pv=dp?f.data[dp][j]:null,gr=v>0&&pv>0?v/pv-1:null,qy=f.keys[j]==='_other'?null:qYoY(Q,key,f.keys[j]);
     const om=opRow&&!nul(opRow[j])?opRow[j]/v:null;
-    return `<tr><td class="l"><span class="sw" style="background:${bizColor(j,f)}"></span>${esc(nm)}</td><td class="num">${money(v)}</td>
+    return `<tr><td class="l"><span class="sw" style="background:${bizColor(j,f)}"></span>${NM(nm)}</td><td class="num">${money(v)}</td>
       <td><div class="shr"><i style="width:${fr(v/t*100,1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${fr(v/t*100,1)} %</span></td>
       <td class="num">${isA&&dp?pctC(gr):D}</td>${hasQ?`<td class="num">${pctC(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
   return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
-    <div class="bizg"><div class="zoomable" data-ztitle="${esc(title)}">${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${esc(nm)}</span>`).join('')}</div></div>
+    <div class="bizg"><div class="zoomable" data-ztitle="${esc(title)}">${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${NM(nm)}</span>`).join('')}</div>${geo?'':` <span class="olang">${esc(tl('libellés tels que publiés par la société'))}</span>`}</div>
     <div style="min-width:0;overflow-x:auto">${shareBar(f,dl)}<table class="biztab"><thead><tr><th class="l">${key==='geo'?'Zone':key==='segments'?'Division':'Activité'}</th><th>CA ${isA?fyLbl(dl).toLowerCase():'trim.'}</th><th>Part</th><th>${isA?'Croiss. annuelle':''}</th>${hasQ?`<th title="Dernier trimestre comparé au même trimestre de l'an dernier">Dernier trim.</th>`:''}${opRow?'<th title="Résultat opérationnel de la division / son chiffre d\'affaires">Marge op.</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></div>
     <div class="help">${help}</div></div>`;
 }
@@ -2173,11 +2247,11 @@ function bizKpis(c){
   const main=A.products||A.segments||Q.products||Q.segments;
   const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
   if(main){const P=Object.keys(main.data).sort(),dl=P[P.length-1],row=main.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
-    tiles.push(tile('Activité n° 1',esc(main.names[0][1]),`${fr(row[0]/t*100,0)} % du chiffre d'affaires`));
+    tiles.push(tile('Activité n° 1',`<span class="notr" lang="en">${esc(main.names[0][1])}</span>`,`${fr(row[0]/t*100,0)} % du chiffre d'affaires`));
     const top3=row.slice(0,3).reduce((s,v)=>s+(v||0),0)/t;
     tiles.push(tile('Concentration',`${fr(top3*100,0)} %`,`part des 3 premières activités sur ${main.names.length}`));
     if(P.length>1){const dp=P[P.length-2];let best=null;row.forEach((v,j)=>{const pv=main.data[dp][j];if(v>0&&pv>0){const dv=v-pv;if(!best||dv>best.dv)best={j,dv,g:v/pv-1};}});
-      if(best&&best.dv>0)tiles.push(tile('Moteur de croissance',esc(main.names[best.j][1]),`+${plain(money(best.dv))} sur un an (${plain(pct(best.g,0,true))})`));}
+      if(best&&best.dv>0)tiles.push(tile('Moteur de croissance',`<span class="notr" lang="en">${esc(main.names[best.j][1])}</span>`,`+${plain(money(best.dv))} sur un an (${plain(pct(best.g,0,true))})`));}
   }
   const geo=A.geo||Q.geo;
   if(geo){const P=Object.keys(geo.data).sort(),row=geo.data[P[P.length-1]],t=row.reduce((s,v)=>s+(v>0?v:0),0),j=geo.names.findIndex(x=>/^(US|UnitedStatesMember)$/.test(x[0])||x[1]==='États-Unis');
@@ -2191,14 +2265,14 @@ function bizKpis(c){
     if(dp)tiles.push(tile('Dernier trimestre',plain(pct(Q.total[dl]/Q.total[dp]-1,1,true)),`chiffre d'affaires vs même trimestre ${dp.slice(0,4)} · ${plain(money(Q.total[dl]))}`));}
   return tiles.length?`<div class="ktiles">${tiles.join('')}</div>`:'';
 }
-function opsFmt(sr){return v=>{if(nul(v))return D;if(sr.pct)return v.toLocaleString('fr-FR',{maximumFractionDigits:2})+' %';
-  if(sr.money)return Math.abs(v)>=1e5?money(v):`${(v*fxv()).toLocaleString('fr-FR',{maximumFractionDigits:2})} ${st.ccy==='EUR'?'€':'$'}`;
-  const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(2).replace('.',',')+' Md':a>=1e6?(v/1e6).toFixed(1).replace('.',',')+' M':a>=1e5?(v/1e3).toFixed(0)+' k':v.toLocaleString('fr-FR',{maximumFractionDigits:2});};}
+function opsFmt(sr){return v=>{if(nul(v))return D;if(sr.pct)return v.toLocaleString(LOC,{maximumFractionDigits:2})+' %';
+  if(sr.money)return Math.abs(v)>=1e5?money(v):`${(v*fxv()).toLocaleString(LOC,{maximumFractionDigits:2})} ${st.ccy==='EUR'?'€':'$'}`;
+  const a=Math.abs(v);return a>=1e9?mUnit(fr(v/1e9,2),'Md','bn',''):a>=1e6?mUnit(fr(v/1e6,1),'M','m',''):a>=1e5?mUnit(fr(v/1e3,0),'k','k',''):v.toLocaleString(LOC,{maximumFractionDigits:2});};}
 function opsSection(c){
   const O=c.ops;if(!O||!O.length) return '';
   const cards=O.slice(0,12).map(sr=>{const P=Object.keys(sr.data).sort(),v=P.map(d=>sr.data[d]),f=opsFmt(sr),dl=P[P.length-1],
       dp=P.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-365)<25),yo=dp&&sr.data[dp]>0&&!sr.pct?sr.data[dl]/sr.data[dp]-1:null;
-    const h=hcols({labels:P.map(qLbl),vals:v,fmt:f,title:esc(sr.label),nocagr:true,color:'var(--bar-2)'});
+    const h=hcols({labels:P.map(qLbl),vals:v,fmt:f,title:orig(esc(sr.label),'en',1),tth:orig(esc(sr.label),'en',1),nocagr:true,color:'var(--bar-2)'});
     return yo===null?h:h.replace('</span></div><svg',`</span><span class="mut">${plain(pct(yo,1,true))} sur un an</span></div><svg`);}).join('');
   return `<div class="gtitle">Indicateurs d'activité <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· par trimestre, d'après les communiqués de résultats déposés à la SEC</span></div>
     <div class="charts2">${cards}</div>
@@ -2224,9 +2298,9 @@ function bizTab(c){
 /* ============ historique long (10 ans) & dépenses ============ */
 const HC={cogs:'#a7adb7',rd:'#4a6fa5',sm:'#8e4a74',ga:'#c4ad86',sga:'#8e4a74',oth:'#cdd1d8',op:'#2f8a78',capex:'#9db8d9',acq:'#6b7a3a',div:'#d09a3c',buyback:'#2f8a78',
   gm:'#6b7a3a',om:'#4a6fa5',nm:'#d09a3c',fm:'#2f8a78',roe:'#4a6fa5',roic:'#d09a3c',eq:'#4a6fa5',debt:'#8e4a74',cash:'#2f8a78',sbc:'#6b7a3a'};
-const epsF=v=>nul(v)?D:`${fr(v*fxv(),2)} ${st.ccy==='EUR'?'€':'$'}`, shF=v=>nul(v)?D:v>=1e9?(v/1e9).toFixed(2)+' Md':(v/1e6).toFixed(0)+' M';
+const epsF=v=>nul(v)?D:`${fr(v*fxv(),2)} ${st.ccy==='EUR'?'€':'$'}`, shF=v=>nul(v)?D:v>=1e9?mUnit(fr(v/1e9,2),'Md','bn',''):mUnit(fr(v/1e6,0),'M','m','');
 const hv=(X,k)=>X[k]||X.y.map(()=>null);
-const moneyS=v=>{if(nul(v))return D;v*=fxv();const a=Math.abs(v),u=st.ccy==='EUR'?'€':'$',z=x=>x===0?0:x;return a>=1e12?fr(v/1e12,1)+NBSP+'T'+u:a>=1e9?fr(z(Math.round(v/1e9)),0)+NBSP+'Md'+u:a>=1e6?fr(z(Math.round(v/1e6)),0)+NBSP+'M'+u:fr(z(Math.round(v)),0)+NBSP+u;};
+const moneyS=v=>{if(nul(v))return D;v*=fxv();const a=Math.abs(v),u=st.ccy==='EUR'?'€':'$',z=x=>x===0?0:x;return a>=1e12?mUnit(fr(v/1e12,1),'T','tn',u):a>=1e9?mUnit(fr(z(Math.round(v/1e9)),0),'Md','bn',u):a>=1e6?mUnit(fr(z(Math.round(v/1e6)),0),'M','m',u):mUnit(fr(z(Math.round(v)),0),'','',u);};
 const hsafe=(a,b)=>!nul(a)&&!nul(b)&&b!==0?a/b:null;
 function hDerive(H){
   const A=JSON.parse(JSON.stringify(H.A)),n=A.y.length,g=k=>hv(A,k);
@@ -2270,7 +2344,7 @@ function hcols(o){
   const W=520,H=190,top=22,bot=24,sl=W/N,bw=Math.min(54,sl*.62);
   const nums=v.filter(x=>!nul(x)),mx=Math.max(...nums,0),mn=Math.min(...nums,0),rng=(mx-mn)||1,y=x=>top+(mx-x)/rng*(H-top-bot);
   const L=hYL(o.labels,N);let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
-  const tid=ttReg(i=>{const x=v[i],p=i?v[i-1]:null,ch=!nul(x)&&!nul(p)&&p>0&&x>0?x/p-1:null;return `<div class="h">${esc(plain(o.title))} · ${esc(String(o.labels[i]))}</div><b>${plain(o.fmt(x))}</b>${nul(ch)?'':`<div class="r">${plain(pct(ch,1,true))} par rapport à ${esc(String(o.labels[i-1]))}</div>`}`;});
+  const tid=ttReg(i=>{const x=v[i],p=i?v[i-1]:null,ch=!nul(x)&&!nul(p)&&p>0&&x>0?x/p-1:null;return `<div class="h">${o.tth||esc(plain(o.title))} · ${esc(String(o.labels[i]))}</div><b>${plain(o.fmt(x))}</b>${nul(ch)?'':`<div class="r">${plain(pct(ch,1,true))} par rapport à ${esc(String(o.labels[i-1]))}</div>`}`;});
   const fi0=v.findIndex(x=>!nul(x)),im=v.indexOf(Math.max(...nums)),show=new Set([fi0,N-1]);
   if(im-fi0>1&&N-1-im>1) show.add(im);
   v.forEach((x,i)=>{const X=i*sl+(sl-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;if(nul(x))return;
@@ -2458,7 +2532,7 @@ const DT={
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
   valo:c=>`<div class="gtitle">Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· comparée aux sociétés du même secteur</span></div>${evNote(c)}
     <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
-    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct">Multiples : ${esc(c.ticker)} et médiane du secteur</div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}<div class="help">Plus la barre est courte, moins l'action est chère par rapport à ses bénéfices, ventes ou actifs.</div></div>
+    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct">Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}<div class="help">Plus la barre est courte, moins l'action est chère par rapport à ses bénéfices, ventes ou actifs.</div></div>
       <div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div></div>
     ${valHistCard(c)}`,
   health:c=>{const pfin=['Finance','Immobilier'].includes(c.sector),pio=c.piotroski_detail||{};return `<div class="gtitle">Solidité du bilan</div>
@@ -2480,15 +2554,15 @@ const DT={
       <div class="help">${isAnn(c)?"<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels. Les KPI portent sur le dernier exercice complet ; ▲▼ = évolution par rapport à l'exercice précédent.":"KPI calculés sur les 4 derniers trimestres publiés (ou le trimestre comparé au même trimestre de l'an dernier), recalculés dès qu'un nouveau bilan est publié. ▲▼ = évolution par rapport au trimestre précédent."} « Pairs » : médiane des sociétés du même modèle dans l'indice (bleu = meilleur, rouge = moins bon).</div>`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
     <div class="card full"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
-      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString('fr-FR')],["next_earnings","Prochains résultats",v=>v||D]])}
-      <p class="summary">${esc(c.summary)}${c.summary&&c.summary.length>=900?'…':''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
+      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v||D]])}
+      <p class="summary">${c.summary?orig(esc(c.summary)+(c.summary.length>=900?'…':''),'en'):''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
     <div class="card full"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
-      ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${esc(c.moat.why)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
-      ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${esc(c.mstruct.why)}</div>`:`<div>${NEV} <span class="mut">Structure de marché non évaluée.</span></div>`}
-      ${c.ai?`<div>${aiTag(c)} ${esc(c.ai.why)}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
+      ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${orig(esc(c.moat.why),'fr')}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
+      ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${orig(esc(c.mstruct.why),'fr')}</div>`:`<div>${NEV} <span class="mut">Structure de marché non évaluée.</span></div>`}
+      ${c.ai?`<div>${aiTag(c)} ${orig(esc(c.ai.why),'fr')}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
       ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
-  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · ${esc(c.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div><div class="help">Sources : Yahoo Finance (actualités liées au titre) et flux d'actualités du site où la société est citée.</div>`;},
+  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div><div class="help">Sources : Yahoo Finance (actualités liées au titre) et flux d'actualités du site où la société est citée.</div>`;},
 };
 /* logos : téléchargés pendant la collecte (logos.py) et intégrés à la fiche ; sinon tuile aux initiales.
    Aucune requête vers un site tiers (U4). Seules des images data: en PNG/JPEG/GIF/WebP/ICO sont acceptées. */
@@ -2514,7 +2588,7 @@ function openDetail(id,tab){
   $('#drawer').innerHTML=`
   <div class="dhead"><div class="dlg">${logoHTML(c,58)}</div>
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
-    <div class="mut" style="font-size:12px">${esc(DATA.indices[c.index])} · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))} · Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
+    <div class="mut" style="font-size:12px"><span class="notr">${esc(DATA.indices[c.index])} · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button></div>
     <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement. Touchez un « ? » pour la définition d'une métrique.</div></div>
@@ -2522,7 +2596,7 @@ function openDetail(id,tab){
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div class="dbody" id="dbody"></div>`;
-  const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+c.ticker+' — '+c.name);
+  const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+dv(c.ticker+' — '+c.name));
   dr.classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
   renderDTab(c);
   if(!wasOpen){const b=dr.querySelector('.close');if(b)b.focus({preventScroll:true});}
@@ -2567,8 +2641,8 @@ function qualityHTML(){
       <b>Fraîcheur des cours</b>${fr||'<div class="mut">n.d.</div>'}<br>
       <b>Valeurs aberrantes mises à n.d.</b> (fonds propres négatifs, ratios absurdes, multiples négatifs, dates de résultats passées)${li(Q.fixed,lab)}<br>
       <b>Incohérences restantes</b> (doivent être à zéro)${li(Q.violations,lab)}<br>
-      <b>Sociétés sans données fraîches</b> (profil Yahoo indisponible) : ${Q.failed&&Q.failed.length?esc(Q.failed.join(', ')):'aucune'}<br>
-      <b>Sociétés sans historique de cours</b> (introductions et scissions récentes…) : ${Q.no_price&&Q.no_price.length?esc(Q.no_price.join(', ')):'aucune'}<br>
+      <b>Sociétés sans données fraîches</b> (profil Yahoo indisponible) : ${Q.failed&&Q.failed.length?`<span class="notr">${esc(Q.failed.join(', '))}</span>`:'aucune'}<br>
+      <b>Sociétés sans historique de cours</b> (introductions et scissions récentes…) : ${Q.no_price&&Q.no_price.length?`<span class="notr">${esc(Q.no_price.join(', '))}</span>`:'aucune'}<br>
       <b>Titres sans la dernière séance attendue</b> : ${Q.n_stale?`${Q.n_stale} (${esc(Q.stale.slice(0,12).join(', '))})`:'aucun'}
     </div></div></div>`;
 }
@@ -2599,7 +2673,7 @@ function renderMethod(){
       <b>Limites :</b> données gratuites parfois incomplètes ou en retard ; outil d'aide à l'analyse, pas un conseil en investissement.</div></div></div>`;
   h+=qualityHTML();
   h+=`<div class="tcat">Les 5 sources de MOAT</div><div class="glo">${Object.values(MOATSRC).map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
-  h+=`<div class="tcat">Exposition à l'IA</div><div class="glo">${[["Gagnant","Profite directement de la vague IA : ventes de puces, cloud, énergie des data centers, logiciels qui monétisent l'IA."],["Résilient","Activité ancrée dans le monde physique, réglementée ou fondée sur la marque : l'IA ne remplace pas le produit."],["Débattu","L'IA est à la fois une opportunité et une menace ; le marché n'a pas tranché."],["Menacé","Modèle potentiellement remplacé ou déflaté par l'IA (services facturés au temps passé, centres d'appels, publicité, intérim, édition)."],["Modéré","Évaluation automatique par défaut : l'IA modifie les processus internes sans porter ni menacer le modèle."]].map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
+  h+=`<div class="tcat">Exposition à l'IA</div><div class="glo">${[["Gagnant","Profite directement de la vague IA : ventes de puces, cloud, énergie des data centers, logiciels qui monétisent l'IA."],["Résilient","Activité ancrée dans le monde physique, réglementée ou fondée sur la marque : l'IA ne remplace pas le produit."],["Débattu","L'IA peut à la fois soutenir et fragiliser le modèle ; le marché n'a pas tranché."],["Menacé","Modèle potentiellement remplacé ou déflaté par l'IA (services facturés au temps passé, centres d'appels, publicité, intérim, édition)."],["Modéré","Évaluation automatique par défaut : l'IA modifie les processus internes sans porter ni menacer le modèle."]].map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
   for(const [t,keys] of groups){
     h+=`<div class="tcat">${t}</div><div class="glo">${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<div class="card"><h4>${g.n}</h4><p>${g.d}</p>${g.f?`<span class="f">${g.f}</span>`:''}<p><b>Lecture :</b> ${g.r||''}</p></div>`}).join('')}</div>`;
   }
@@ -2802,13 +2876,17 @@ async function acctPull(){ // liste et visites du compte, fusionnées avec celle
   const merged=wlMerge([...WL.values()],Array.isArray(r.watchlist)?wlParse(JSON.stringify(r.watchlist)):[]);
   WL.clear();merged.forEach(e=>WL.set(e.id,e));saveWL(true);
   wnMemSet(wnPick(wnMem(),r.visits));
+  if(I18N_ON&&!ACCT.noLang){ // langue du compte (colonne facultative, supabase/lang.sql) : suivie d'un appareil à l'autre
+    try{const rl=((await q('lang'))||[])[0]||{};ACCT.langReady=true;
+      if((rl.lang==='fr'||rl.lang==='en')&&rl.lang!==LANG){store.set('lang',rl.lang);location.reload();return;}}
+    catch(e){if(!/lang/.test(e.message))throw e;ACCT.noLang=true;}}
   await acctPush();syncWL();if(st.tab==='wn')renderWN();if(st.tab==='pf')renderPF();
 }
 async function acctPush(){
   if(!ACCT.s||!ACCT.s.user) return;
   await sbFetch('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),updated_at:new Date().toISOString()})});
-  ACCT.sync=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});acctUI();
+    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),...(I18N_ON&&ACCT.langReady&&!ACCT.noLang?{lang:LANG}:{}),updated_at:new Date().toISOString()})});
+  ACCT.sync=new Date().toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});acctUI();
 }
 function acctQueue(){ // enregistrement différé dans le compte après une modification
   if(!ACCT.s||!acctOn()) return;
@@ -2835,7 +2913,7 @@ const acctEmail=()=>ACCT.s&&ACCT.s.user&&ACCT.s.user.email||'';
 function acctUI(){
   const b=$('#acctBtn');if(b){const e=acctEmail();
     b.innerHTML=e?`<span class="av">${esc(e[0].toUpperCase())}</span><b>Mon compte</b>`:`<span>${ico('user',15)}</span><b>Se connecter</b>`;
-    b.title=e?'Connecté : '+e:'Se connecter ou créer un compte';b.setAttribute('aria-label',e?'Mon compte':'Se connecter ou créer un compte');}
+    b.title=e?'Connecté : '+dv(e):'Se connecter ou créer un compte';b.setAttribute('aria-label',e?'Mon compte':'Se connecter ou créer un compte');}
   if($('#acctDlg').classList.contains('open')) acctRender();
 }
 function acctOpen(){ACCT_OPENER=document.activeElement;$('#acctDlg').classList.add('open');acctRender();const i=$('#acctDlg input')||$('#acctDlg button');if(i)i.focus();}
@@ -2852,7 +2930,7 @@ function acctRender(){
   if(!acctOn()) body=`<h3>Comptes ScreenX</h3><p>Les comptes ne sont pas encore activés sur ce site. En attendant, votre liste est enregistrée sur cet appareil et la page « Quoi de neuf » fonctionne déjà.</p>
     <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
   else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${ACCT.recovery?'':pw('aPwOld','current-password','Mot de passe actuel')}${pw('aPw','new-password','Nouveau mot de passe (10 caractères minimum)',1)}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
-  else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b>${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
+  else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b class="notr">${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
     <div class="arow"><button class="abtn" data-acct="pf">Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
     <a class="alink" data-amode="chpw">Changer mon mot de passe</a> · <a class="alink" data-acct="outall">Se déconnecter de tous les appareils</a>
     <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
@@ -2882,11 +2960,11 @@ async function acctSubmit(kind,f){
     else if(kind==='up'){const bad=pwCheck(pw,em);if(bad) throw new Error(bad);
       const j=await sbFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify(capBody({email:em,password:pw}))},false);
       if(j&&j.access_token){acctSet(j);ACCT.msg='Compte créé : vous êtes connecté.';await acctPull();}
-      else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${em} pour confirmer votre adresse, puis connectez-vous.`;}}
+      else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${dv(em)} pour confirmer votre adresse, puis connectez-vous.`;}}
     else if(kind==='forgot'){const last=+store.get('screenx_recover')||0;
       if(Date.now()-last<60000) throw new Error('Un lien vient déjà d\'être demandé : patientez une minute avant d\'en redemander un.');
       await sbFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify(capBody({email:em}))},false);store.set('screenx_recover',Date.now());
-      ACCT.mode='in';ACCT.msg=`Si un compte existe pour ${em}, un lien pour choisir un nouveau mot de passe vient d'être envoyé.`;}
+      ACCT.mode='in';ACCT.msg=`Si un compte existe pour ${dv(em)}, un lien pour choisir un nouveau mot de passe vient d'être envoyé.`;}
     else if(kind==='newpw'){const pw2=(f.querySelector('#aPw2')||{}).value;
       if(pw2!==undefined&&pw!==pw2) throw new Error('Les deux mots de passe ne sont pas identiques.');
       const bad=pwCheck(pw,acctEmail());if(bad) throw new Error(bad);
@@ -2927,7 +3005,7 @@ function renderWN(){
   const T=$('#tab-wn'),list=wlShown(),today=(DATA.generated||'').slice(0,10),e=acctEmail();
   const mem=wnRoll(wnMem(),DATA.generated,list);wnMemSet(mem);acctQueue();
   const base=(mem.base&&mem.base.items)||{},bgen=mem.base&&mem.base.gen;
-  const who=e?`Connecté avec <b>${esc(e)}</b> : votre liste et vos visites sont synchronisées sur vos appareils.`
+  const who=e?`Connecté avec <b class="notr">${esc(e)}</b> : votre liste et vos visites sont synchronisées sur vos appareils.`
     :acctOn()?`Votre liste est enregistrée sur cet appareil. <a class="alink" data-acct-open="1">Se connecter</a> pour la retrouver partout.`
     :'Votre liste est enregistrée sur cet appareil.';
   const head=`<div class="wnhead"><div><h2>Quoi de neuf pour vous</h2><div class="mut">${who}</div></div><div class="mut wnd">Données du ${esc(dateFR(DATA.generated))}${bgen?` · comparées à votre visite précédente (données du ${esc(dateFR(bgen))})`:''}</div></div>`;
@@ -3101,7 +3179,7 @@ function pfHistLoad(rows){
 function pfHistHTML(h){
   const pts=h.filter(p=>p.val!=null);if(pts.length<3)return `<div class="mut">Pas assez d'historique de cours pour tracer l'évolution (l'historique couvre la dernière année).</div>`;
   const mo=pts.map(p=>p.d.slice(0,7)),step=Math.max(1,Math.ceil(new Set(mo).size/6)); // une étiquette par début de mois, 6 au plus
-  let k=0;const lab=pts.map((p,i)=>{if(i&&mo[i]===mo[i-1])return '';return (k++%step)?'':new Date(p.d+'T12:00:00').toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});});
+  let k=0;const lab=pts.map((p,i)=>{if(i&&mo[i]===mo[i-1])return '';return (k++%step)?'':new Date(p.d+'T12:00:00').toLocaleDateString(LOC,{month:'short',year:'2-digit'});});
   return hlines({labels:pts.map(p=>dfr(p.d)),lab,nozero:1,title:'Valeur du portefeuille et capital investi',g:'pf_hist',fmt:v=>money(v),axis:moneyS,series:[{n:'Valeur',v:pts.map(p=>p.val),c:'var(--accent)'},{n:'Capital investi',v:pts.map(p=>p.inv),c:'#a7adb7'}],
     help:'Cours de clôture de la dernière année, au taux de change du jour (l\'évolution reflète donc les cours, pas les variations de change). Capital investi : coût des positions détenues à chaque date.'});
 }
@@ -3292,7 +3370,7 @@ const wlShown = () => ALL.filter(c=>WL.has(c.id));
 function saveWL(noPush){try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}if(!noPush)acctQueue();}
 const wlBtn = (c,big) => { const on=WL.has(c.id);
   return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
-             : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${esc(c.ticker)}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
+             : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${dv(esc(c.ticker))}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
 function toggleWL(id){
   const c=BYID[id]; if(!c) return;
   if(WL.has(id)) WL.delete(id); else WL.set(id,{id,d:TODAY,px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null});
@@ -3345,7 +3423,7 @@ const CMPCOL = ['#4a6fa5','#d09a3c','#2f8a78','#8e4a74'];
 st.cmpRange = 365;
 const cmpBtn = (c,big) => { const on=CMP.includes(c.id);
   return big ? `<button type="button" class="cmpbtn${on?' on':''}" data-cmp="${esc(c.id)}">${on?'✓ Dans le comparateur':'Comparer'}</button>`
-             : `<button type="button" class="cmpb${on?' on':''}" data-cmp="${esc(c.id)}" title="${on?'Retirer du':'Ajouter au'} comparateur" aria-label="Comparateur : ${esc(c.ticker)}">${on?'✓':'+'}</button>`; };
+             : `<button type="button" class="cmpb${on?' on':''}" data-cmp="${esc(c.id)}" title="${on?'Retirer du':'Ajouter au'} comparateur" aria-label="Comparateur : ${dv(esc(c.ticker))}">${on?'✓':'+'}</button>`; };
 function saveCmp(){try{store.set('compare',JSON.stringify(CMP));}catch(e){}}
 function toggleCmp(id){
   if(!BYID[id]) return;
@@ -3364,7 +3442,7 @@ function cmpTray(msg){
   const t=$('#cmpTray'); if(!t) return;
   const show=CMP.length&&st.tab!=='compare';
   t.classList.toggle('show',!!show||!!msg); document.body.classList.toggle('hastray',!!show);
-  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`:'')+(CMP.length?`<b>Comparateur</b>${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${esc(BYID[id].ticker)}">×</button></span>`).join('')}
+  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`:'')+(CMP.length?`<b>Comparateur</b>${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${dv(esc(BYID[id].ticker))}">×</button></span>`).join('')}
     <button type="button" class="go" data-nav-cmp="1" ${CMP.length<2?'disabled title="Ajoutez au moins 2 sociétés"':''}>Comparer (${CMP.length})</button><button type="button" class="clr" data-cmp-clear="1">Vider</button>`:'');
   if(msg){clearTimeout(window._ctm);window._ctm=setTimeout(()=>cmpTray(),2600);}
 }
@@ -3377,7 +3455,7 @@ const CMPROWS = [
   ['Taille', [['mcap','Capitalisation',0,c=>money(c.mcap)],['revenue',"Chiffre d'affaires",0,c=>money(c.revenue)]]],
 ];
 function cmpTable(cs){
-  let h=`<div class="cmpwrap"><table class="cmp"><thead><tr><th></th>${cs.map((c,i)=>`<th><div class="cmphd"><span class="tt"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CMPCOL[i]}"></i>${logoHTML(c,22)}<a href="#" class="tk" data-open="${esc(c.id)}">${esc(c.ticker)}</a><button type="button" class="x" data-cmp="${esc(c.id)}" title="Retirer" aria-label="Retirer ${esc(c.ticker)} du comparateur">×</button></span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="nm">${esc(IDXSHORT[c.index]||'')} · ${esc(c.sector||'')}</span><span>${cycTag(c)}</span></div></th>`).join('')}</tr></thead><tbody>`;
+  let h=`<div class="cmpwrap"><table class="cmp"><thead><tr><th></th>${cs.map((c,i)=>`<th><div class="cmphd"><span class="tt"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CMPCOL[i]}"></i>${logoHTML(c,22)}<a href="#" class="tk" data-open="${esc(c.id)}">${esc(c.ticker)}</a><button type="button" class="x" data-cmp="${esc(c.id)}" title="Retirer" aria-label="Retirer ${dv(esc(c.ticker))} du comparateur">×</button></span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="nm">${esc(IDXSHORT[c.index]||'')} · ${esc(c.sector||'')}</span><span>${cycTag(c)}</span></div></th>`).join('')}</tr></thead><tbody>`;
   for(const [g,rows] of CMPROWS){
     h+=`<tr class="grp"><td colspan="${cs.length+1}">${esc(g)}</td></tr>`;
     for(const [k,lab,dir,f] of rows){
@@ -3400,7 +3478,7 @@ function cmpChart(cs){
     const X=t=>L+(t-start)/(end-start)*(W-L-R), Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
     const step=[5,10,20,25,50,100].find(s=>(hi-lo)/s<=6)||200;
     for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step) svg+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)" ${v===100?'stroke-width="1.6" stroke="var(--border-2)"':''}/><text x="${L-6}" y="${Y(v)+4}" font-size="10.5" text-anchor="end" fill="var(--text-3)">${v}</text>`;
-    [start,(start+end)/2,end].forEach((t,i)=>{const d=new Date(t);svg+=`<text x="${X(t)}" y="${H-6}" font-size="10.5" text-anchor="${['start','middle','end'][i]}" fill="var(--text-3)">${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'})}</text>`;});
+    [start,(start+end)/2,end].forEach((t,i)=>{const d=new Date(t);svg+=`<text x="${X(t)}" y="${H-6}" font-size="10.5" text-anchor="${['start','middle','end'][i]}" fill="var(--text-3)">${d.toLocaleDateString(LOC,{day:'numeric',month:'short',year:'2-digit'})}</text>`;});
     rb.forEach((p,i)=>{if(p)svg+=`<polyline fill="none" stroke="${CMPCOL[i]}" stroke-width="2" stroke-linejoin="round" points="${p.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;});
     svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Performance comparée, base 100">${svg}</svg>`;
   }
@@ -3451,6 +3529,7 @@ function refreshAll(){
   if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
 }
 function init(){
+  i18nStart();
   const nI=k=>ALL.filter(c=>c.index===k).length;
   $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
@@ -3473,6 +3552,8 @@ function init(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
   const markCsv=()=>{const m=pick(store.get('csvfmt'),['fr','intl'],'fr');document.querySelectorAll('#optCsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};markCsv();
   $('#optCsv').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('csvfmt',b.dataset.v);markCsv();};
+  if(I18N_ON){$('#sgLang').hidden=false;document.querySelectorAll('#optLang button').forEach(b=>{b.classList.toggle('on',b.dataset.v===LANG);b.setAttribute('aria-pressed',String(b.dataset.v===LANG));});
+    $('#optLang').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==LANG)setLang(b.dataset.v);};}
   $('#optCcy').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.ccy=b.dataset.v;store.set('ccy',st.ccy);refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
   $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
     if(m==='auto'){delete r.dataset.theme;store.remove('theme');}else{r.dataset.theme=m;store.set('theme',m);}
@@ -3573,7 +3654,11 @@ function init(){
   if(Object.keys(h0).length) applyState(h0);
   addEventListener('hashchange',()=>applyState(decodeState(location.hash)));
 }
-init();
+// libellés de données (secteurs, pays) : traduits par leurs tables, sans entrée à maintenir dans le dictionnaire
+const i18nGo=()=>{if(LANG==='en'){for(const [f,e] of Object.entries(SECTOR_EN))if(!(f in I18N.en))I18N.en[f]=e;for(const [f,e] of Object.entries(COUNTRY_EN))if(!(f in I18N.en))I18N.en[f]=e;}init();};
+// anglais : dictionnaire chargé à la demande (mode site), avant le premier affichage ; intégré à la page en fichier unique
+if(LANG==='en'&&!Object.keys(I18N.en).length&&DATA.split&&window.__fetchJSON) window.__fetchJSON('data/i18n/en.json',DATA.generated).then(d=>{Object.assign(I18N.en,d||{});},()=>{}).then(i18nGo);
+else i18nGo();
 </script>
 </body>
 </html>
