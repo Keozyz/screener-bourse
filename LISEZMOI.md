@@ -3,8 +3,9 @@
 Tableau de bord visuel des ~1 100 sociétés du S&P 500 et du STOXX Europe 600 :
 données financières, KPI, notes par pilier, thèmes (MOAT, monopoles, exposition à l'IA…),
 signaux d'analyse technique expliqués, cours du jour et actualités financières.
-Sur le site : actualités toutes les 30 minutes, cours et signaux chaque soir de semaine,
-données financières complètes chaque samedi.
+Sur le site : actualités toutes les 30 minutes, cartes (variation du jour) toutes les ~10 minutes
+pendant les séances, cours et signaux chaque soir de semaine, données financières complètes chaque samedi.
+Graphiques des fiches en bougies : quotidiennes jusqu'à 1 an, hebdomadaires sur 2, 5 et 10 ans.
 
 ## Ouvrir le screener
 Double-cliquez sur `screener.html` (produit par `./run_weekly.sh` ou `update_data.py --single-file` : fonctionne hors connexion, toutes les données sont dedans). Le site en ligne utilise le mode site, plus léger (voir « Fichiers »).
@@ -117,7 +118,10 @@ Outil d'aide à l'analyse, pas un conseil en investissement.
 
 ## Site GitHub
 Le workflow `.github/workflows/update.yml` tourne toutes les 30 minutes (bouton « Run workflow »
-pour forcer un type de mise à jour). GitHub suspend les tâches planifiées d'un dépôt public sans
+pour forcer un type de mise à jour). En semaine entre ~7 h et 21 h UTC, chaque exécution en relance
+une autre 8 minutes après sa fin (travail « relance ») : les déclenchements programmés de GitHub
+sont trop irréguliers pour des cartes en continu. `live.py` y écrit les cours en séance
+(`data/live.json`), que la page relit toutes les 5 minutes. GitHub suspend les tâches planifiées d'un dépôt public sans
 aucun commit pendant 60 jours : il suffit alors de cliquer « Enable workflow » dans l'onglet Actions.
 
 ## Comptes (Supabase) et « Quoi de neuf »

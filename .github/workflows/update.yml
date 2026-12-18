@@ -20,14 +20,14 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    # Une seule publication à la fois (au niveau du travail, pour que la relance ci-dessous n'occupe pas le groupe)
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -86,6 +86,11 @@ jobs:
       - name: Logos des sociétés (servis avec les fiches)
         if: steps.plan.outputs.mode != 'news'
         run: python -W ignore logos.py --budget 5 || echo "::warning::logos indisponibles"
+
+      # Cartes en continu : variation du jour en séance (ne fait rien hors des heures d'ouverture)
+      - name: Cours en séance (cartes)
+        if: steps.plan.outputs.mode != 'full'
+        run: python -W ignore live.py || echo "::warning::cours en séance indisponibles"
 
       - name: Collecte complète
         if: steps.plan.outputs.mode == 'full'
@@ -162,3 +167,28 @@ jobs:
       - id: deploy2
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  # Les déclenchements programmés de GitHub sont irréguliers (parfois plusieurs heures d'écart) :
+  # pendant les séances, chaque exécution en relance une autre une dizaine de minutes plus tard.
+  # Une seule chaîne : pas de relance si une autre exécution est déjà en attente ou en cours.
+  relance:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    steps:
+      - name: Relance pendant les séances
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          D=$(date -u +%u); H=$((10#$(date -u +%H%M)))
+          if [ "$D" -gt 5 ] || [ "$H" -lt 650 ] || [ "$H" -ge 2110 ]; then echo "Marchés fermés : pas de relance"; exit 0; fi
+          sleep 480
+          N=$(gh run list -R "$REPO" -w update.yml -L 20 --json databaseId,status --jq "[.[] | select(.databaseId != $RUN and .status != \"completed\")] | length")
+          if [ "$N" != "0" ]; then echo "Une autre exécution est déjà prévue : pas de relance"; exit 0; fi
+          gh workflow run update.yml -R "$REPO" -f mode=auto
+          echo "Relance programmée"

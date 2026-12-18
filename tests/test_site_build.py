@@ -37,7 +37,7 @@ def test_app_shell_defers_app_until_data():
 def test_write_site(tmp_path):
     out = tmp_path / "web"
     sizes = SB.write_site(PAYLOAD, TEMPLATE, str(out))
-    assert set(sizes) == {"index.html", "data/main.json", "data/charts/MC.PA.json", "data/charts/BRK-B.json",
+    assert set(sizes) == {"index.html", "data/main.json", "data/live.json", "data/charts/MC.PA.json", "data/charts/BRK-B.json",
                           "data/charts/OCTV-SDB.ST.json"}
     main = json.loads((out / "data" / "main.json").read_text())
     assert "chart" not in main["companies"][0]
@@ -49,7 +49,7 @@ def test_encrypted_site_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setenv("PAGE_PASSWORD", "mot-de-passe-de-test")
     EP.encrypt_site(str(web), str(site), "mot-de-passe-de-test")
     files = {str(p.relative_to(site)) for p in site.rglob("*") if p.is_file()}
-    assert files == {"index.html", "app.bin", "data/main.json.bin", "data/charts/MC.PA.json.bin",
+    assert files == {"index.html", "app.bin", "data/main.json.bin", "data/live.json.bin", "data/charts/MC.PA.json.bin",
                      "data/charts/BRK-B.json.bin", "data/charts/OCTV-SDB.ST.json.bin",
                      # appli installable : seuls le manifeste et les icônes sont en clair
                      "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"}

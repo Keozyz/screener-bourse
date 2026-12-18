@@ -22,7 +22,7 @@ class MarketDataProvider(ABC):
 
     @abstractmethod
     def history(self, symbols, period=None, start=None, end=None, threads=True, interval="1d", adjusted=True):
-        """Cours -> {symbole: DataFrame}. `end` est exclusif. interval : "1d" ou "1mo" ;
+        """Cours -> {symbole: DataFrame}. `end` est exclusif. interval : "1d", "1wk" ou "1mo" ;
         adjusted=False : cours non ajustés des dividendes (colonne Close), corrigés des divisions.
         Un symbole sans données peut être absent du résultat ou avoir un DataFrame vide."""
 

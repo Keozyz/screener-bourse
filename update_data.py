@@ -480,8 +480,54 @@ def adx(h, l, c, n=14):
     return dx.ewm(alpha=1 / n, adjust=False).mean(), pdi, mdi, atr
 
 
-def technicals(df, bench):
-    """Signaux uniquement — aucun cours n'est exporté."""
+def sig4(x):
+    """4 chiffres significatifs (taille des fichiers de fiche) ; NaN -> None."""
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return None
+    x = float(x)
+    return 0 if x == 0 else float(f"{x:.4g}")
+
+
+def candles(index, idx, o, h, l, c, v):
+    """Bougies des positions idx : {d0, dt (jours depuis d0), o, h, l, c, v (milliers)}.
+    Une ouverture absente prend la clôture précédente ; plus haut / plus bas encadrent toujours o et c."""
+    d0 = index[idx[0]]
+    out = {"d0": d0.strftime("%Y-%m-%d"), "dt": [], "o": [], "h": [], "l": [], "c": [], "v": []}
+    prev = None
+    for i in idx:
+        cc = sig4(c.iloc[i])
+        oo = sig4(o.iloc[i])
+        if oo is None:
+            oo = prev if prev is not None else cc
+        hh, ll = sig4(h.iloc[i]), sig4(l.iloc[i])
+        if cc is not None:
+            hh = max(x for x in (hh, oo, cc) if x is not None)
+            ll = min(x for x in (ll, oo, cc) if x is not None)
+        vv = v.iloc[i]
+        out["dt"].append(int((index[i] - d0).days))
+        for k, x in (("o", oo), ("h", hh), ("l", ll), ("c", cc)):
+            out[k].append(x)
+        out["v"].append(0 if vv is None or (isinstance(vv, float) and math.isnan(vv)) else int(vv / 1000))
+        prev = cc if cc is not None else prev
+    return out
+
+
+def weekly_chart(df):
+    """Bougies hebdomadaires (10 ans au plus) pour les durées longues de la fiche ; None si moins d'un an."""
+    if df is None or "Close" not in df:
+        return None
+    df = df.dropna(subset=["Close"])
+    if len(df) < 52:
+        return None
+    for k in ("Open", "High", "Low"):
+        if k not in df:
+            df = df.assign(**{k: df["Close"]})
+    vol = df["Volume"].fillna(0) if "Volume" in df else pd.Series(0, index=df.index)
+    return candles(df.index, list(range(len(df))), df["Open"], df["High"], df["Low"], df["Close"], vol)
+
+
+def technicals(df, bench, weekly=None):
+    """Signaux uniquement — aucun cours n'est exporté. weekly : cours hebdomadaires 10 ans (bougies longues)."""
     if df is None or "Close" not in df:
         return None
     df = df.dropna(subset=["Close"])
@@ -580,22 +626,20 @@ def technicals(df, bench):
     raw = sum(1 if bool(x) else -1 for x in checks.values())
     # tendance technique : libellés descriptifs (SN.SIGNALS), volontairement pas « achat / vente »
     signal = SN.SIGNALS[0 if raw >= 6 else 1 if raw >= 2 else 2 if raw > -2 else 3 if raw > -6 else 4]
-    # Courbes pour la fiche : 1 an, un point toutes les 2 séances (aligné sur la dernière séance)
-    def sig4(x):
-        if x is None or (isinstance(x, float) and math.isnan(x)):
-            return None
-        x = float(x)
-        return 0 if x == 0 else float(f"{x:.4g}")
-    idx = list(range(len(c) - 1, max(len(c) - 253, 0) - 1, -2))[::-1]
-    pick = lambda ser, fn=sig4: [fn(ser.iloc[i]) for i in idx]
-    d0 = c.index[idx[0]]
-    chart = {
-        "d0": d0.strftime("%Y-%m-%d"), "dt": [int((c.index[i] - d0).days) for i in idx],
-        "c": pick(c), "s50": pick(sma50), "s200": pick(sma200), "bu": pick(bb_up), "bl": pick(bb_lo),
-        "rsi": pick(r, lambda x: None if math.isnan(x) else round(float(x))),
-        "macd": pick(macd), "sig": pick(sig),
-        "v": [int(v.iloc[max(0, i - 1):i + 1].mean() / 1000) for i in idx],
-    }
+    # Courbes pour la fiche : 1 an de séances en bougies (ouverture, plus haut, plus bas, clôture)
+    # et indicateurs ; plus 10 ans en bougies hebdomadaires (clé "w") pour les durées longues.
+    idx = list(range(max(len(c) - 252, 0), len(c)))
+    o = df["Open"] if "Open" in df else c
+    chart = candles(df.index, idx, o, h, l, c, v)
+    chart.update({
+        "s50": [sig4(sma50.iloc[i]) for i in idx], "s200": [sig4(sma200.iloc[i]) for i in idx],
+        "bu": [sig4(bb_up.iloc[i]) for i in idx], "bl": [sig4(bb_lo.iloc[i]) for i in idx],
+        "rsi": [None if math.isnan(r.iloc[i]) else round(float(r.iloc[i])) for i in idx],
+        "macd": [sig4(macd.iloc[i]) for i in idx], "sig": [sig4(sig.iloc[i]) for i in idx],
+    })
+    w = weekly_chart(weekly)
+    if w:
+        chart["w"] = w
     wk = c.iloc[-252:].iloc[::5]
     spark = [round(float(x / wk.iloc[0] * 100), 1) for x in wk]
     f = lambda x: None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), 4)
@@ -653,6 +697,23 @@ def download_history(symbols):
                 out.update(P.history(chunk, period="2y", threads=False))
             except Exception:
                 continue
+    return out
+
+
+def download_weekly(symbols):
+    """Cours hebdomadaires ajustés sur 10 ans -> {symbole: DataFrame} (bougies des durées longues de la fiche).
+    Facultatif : en cas d'échec, les fiches gardent leurs bougies quotidiennes d'un an."""
+    log(f"Cours hebdomadaires 10 ans de {len(symbols)} titres…")
+    out = {}
+    for i in range(0, len(symbols), 100):
+        chunk = symbols[i:i + 100]
+        for k in range(3):
+            try:
+                out.update(P.history(chunk, period="10y", interval="1wk"))
+                break
+            except Exception as e:
+                log("  nouvel essai", e)
+                time.sleep(5 * (k + 1))
     return out
 
 
@@ -841,10 +902,10 @@ def build_html(payload, collected=False):
         log(str(e))
         sys.exit(2)
     if not SINGLE_FILE:
-        sizes = SB.write_site(payload, tpl, OUTPUT_SITE)
+        sizes = SB.write_site(payload, tpl, OUTPUT_SITE, live=load_json(os.path.join(DATA_DIR, "live.json"), None))
         charts = sum(v for k, v in sizes.items() if k.startswith("data/charts/"))
         log(f"Site écrit : {OUTPUT_SITE} (index.html {sizes['index.html'] / 1e3:.0f} Ko, data/main.json "
-            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 2} fiches {charts / 1e6:.1f} Mo)")
+            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 3} fiches {charts / 1e6:.1f} Mo)")
         return
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
@@ -880,11 +941,12 @@ def quick_update():
         return False
     syms = [c["id"] for c in rows]
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
     ok = 0
     for row in rows:
         row.setdefault("stale", False)
         bench = hist.get(INDICES[row["index"]]["bench"])
-        t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None)
+        t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None, weekly.get(row["id"]))
         if t:
             row.update(t)
             ok += 1
@@ -893,7 +955,7 @@ def quick_update():
     companies = to_companies(score(pd.DataFrame(rows)))
     markets = dict(prev.get("markets") or {})
     for k, v in INDICES.items():
-        t = technicals(hist.get(v["bench"]), None)
+        t = technicals(hist.get(v["bench"]), None, weekly.get(v["bench"]))
         if t:
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     generated = now.strftime("%Y-%m-%d %H:%M")
@@ -950,6 +1012,7 @@ def main():
 
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
     monthly = download_monthly(syms)
+    weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
 
     log("Profils & KPI…")
     infos = {}
@@ -1056,7 +1119,7 @@ def main():
         elif s in prev:
             row.update({k: v for k, v in prev[s].items() if k.startswith(("k_", "sk_", "qseries"))})
         bench = hist.get(INDICES[u["index"]]["bench"])
-        t = technicals(hist.get(s), bench["Close"] if bench is not None and "Close" in bench else None)
+        t = technicals(hist.get(s), bench["Close"] if bench is not None and "Close" in bench else None, weekly.get(s))
         if t:
             row.update(t)
         rows.append(row)
@@ -1069,7 +1132,7 @@ def main():
 
     markets = {}
     for k, v in INDICES.items():
-        t = technicals(hist.get(v["bench"]), None)
+        t = technicals(hist.get(v["bench"]), None, weekly.get(v["bench"]))
         if t:
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     now = datetime.now()

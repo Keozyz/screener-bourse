@@ -115,8 +115,9 @@ def dumps(o):
     return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 
 
-def write_site(payload, template, out_dir):
-    """Écrit le site dans out_dir (remplacé). Renvoie {fichier: taille} pour le journal."""
+def write_site(payload, template, out_dir, live=None):
+    """Écrit le site dans out_dir (remplacé). Renvoie {fichier: taille} pour le journal.
+    live : cours en séance pour les cartes (live.py) ; data/live.json est toujours écrit (vide hors séance)."""
     main, details = split_payload(payload)
     tmp = out_dir.rstrip("/") + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -132,6 +133,7 @@ def write_site(payload, template, out_dir):
     put("index.html", app_shell(template))
     write_pwa(tmp)
     put("data/main.json", dumps(main))
+    put("data/live.json", dumps(live if isinstance(live, dict) and isinstance(live.get("q"), dict) else {"at": None, "q": {}}))
     names = set()
     for cid, d in details.items():
         n = file_id(cid)
