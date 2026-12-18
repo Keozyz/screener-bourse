@@ -159,6 +159,21 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .stack i{display:block;height:100%}
 #ov{position:fixed;inset:0;background:rgba(5,10,20,.45);display:none;z-index:20}
 #ov.open{display:block}
+/* palette de recherche (/, Ctrl+K, Cmd+K) */
+#cmdk{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:10vh 12px 12px}
+#cmdk.open{display:flex}
+#cmdk .ckbox{width:min(620px,100%);background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
+#ckIn{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--border);padding:14px 16px;font-size:16px;background:transparent;color:var(--text)}
+#ckIn:focus{outline:none;box-shadow:inset 0 -2px 0 var(--accent)}
+#ckList{list-style:none;margin:0;padding:6px;max-height:min(60vh,460px);overflow:auto}
+#ckList li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:4px;cursor:pointer;min-height:36px;font-size:14px;min-width:0}
+#ckList li[aria-selected="true"]{background:var(--surface-2);outline:1px solid var(--border-2)}
+#ckList li.none{cursor:default;color:var(--text-2)}
+#ckList .k{font-size:11px;color:var(--text-2);min-width:70px;flex:none}
+#ckList b{white-space:nowrap}
+#ckList .s{color:var(--text-2);margin-left:auto;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ckhelp{font-size:12px;color:var(--text-2);padding:8px 14px;border-top:1px solid var(--border)}
+@media (max-width:700px){#cmdk{padding-top:12px}#ckList li{min-height:44px}#ckList .k,#ckList .s,.ckhelp{font-size:12px}}
 /* panneau fermé : hors de l'écran ET invisible (sinon son ombre déborde sur le bord et son contenu reste atteignable au clavier) */
 #drawer{position:fixed;top:0;right:0;height:100vh;width:min(1040px,100vw);background:var(--bg);z-index:21;transform:translateX(100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s;overflow:auto;box-shadow:none}
 #drawer.open{transform:none;visibility:visible;transition:transform .2s ease;box-shadow:-10px 0 30px rgba(0,0,0,.25)}
@@ -823,6 +838,11 @@ tr.more td{padding:0;height:1px;border:0}
 <div id="cmpTray" role="region" aria-label="Comparateur"></div>
 <div id="tip"></div>
 <div id="zoom" role="dialog" aria-modal="true" aria-label="Graphique agrandi"></div>
+<div id="cmdk" role="dialog" aria-modal="true" aria-label="Recherche rapide"><div class="ckbox">
+  <input id="ckIn" type="text" role="combobox" aria-expanded="true" aria-controls="ckList" aria-autocomplete="list" aria-activedescendant="" aria-label="Rechercher une société, une page ou une action" placeholder="Société, page ou action…" autocomplete="off" spellcheck="false">
+  <ul id="ckList" role="listbox" aria-label="Résultats"></ul>
+  <div class="ckhelp">↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer · raccourci : / ou Ctrl+K</div>
+</div></div>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -1672,7 +1692,7 @@ function focusBack(o){
   if(el && el.focus) el.focus();
 }
 // Fenêtre ouverte (connexion, graphique agrandi, fiche, paramètres) : Tab et Maj+Tab restent à l'intérieur
-const MODALS = ['#acctDlg.open','#zoom.open','#drawer.open','#setp.open'];
+const MODALS = ['#cmdk.open','#acctDlg.open','#zoom.open','#drawer.open','#setp.open'];
 const openModal = () => { for(const q of MODALS){ const m=document.querySelector(q); if(m) return m; } return null; };
 const FOCUSABLE = 'a[href],area[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),iframe,[tabindex]:not([tabindex="-1"])';
 function trapTab(e){
@@ -1940,6 +1960,56 @@ function toggleSide(force){
 }
 
 /* ============ recherche globale ============ */
+/*CMDK>*/
+// Palette de recherche : résultats purs (testés), sans DOM. rank(c,q) : classement de la recherche existante (rankQ).
+const CK_KIND={co:'Société',page:'Page',act:'Action'};
+function ckWords(x){return fold(x).split(/[\s·,&\/()-]+/).filter(Boolean);}
+function ckMatch(item,f){
+  if(!f) return true; const l=fold(item.label+' '+(item.sub||'')),b=noApos(f);
+  return ckWords(item.label+' '+(item.sub||'')).some(w=>w.startsWith(f)||noApos(w).startsWith(b))||l.includes(f)||noApos(l).includes(b);
+}
+function ckFind(q,o){
+  const f=fold(q),acts=(o.acts||[]).filter(x=>ckMatch(x,f)),pages=(o.pages||[]).filter(x=>ckMatch(x,f));
+  const co=!f?[]:(o.co||[]).map(c=>[o.rank(c,f),c]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mcap||0)-(a[1].mcap||0)).slice(0,8)
+    .map(([_,c])=>({t:'co',id:c.id,label:c.ticker,sub:c.name}));
+  return acts.concat(co,pages).slice(0,14);
+}
+/*<CMDK*/
+function ckPages(){
+  const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
+  for(const k of ['SP500','STOXX600'])P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
+  return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},{t:'page',key:'watch',label:'Ma liste'},
+    {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
+}
+function ckActs(){
+  const c=$('#drawer').classList.contains('open')&&window._dc; if(!c) return [];
+  return [{t:'act',a:'wl',id:c.id,label:(WL.has(c.id)?'Retirer de ma liste : ':'Ajouter à ma liste : ')+c.ticker},
+          {t:'act',a:'cmp',id:c.id,label:(CMP.includes(c.id)?'Retirer du comparateur : ':'Comparer : ')+c.ticker}];
+}
+let CK_OPENER=null,CKR=[],CKI=0;
+function ckRender(){
+  const L=$('#ckList'),inp=$('#ckIn');
+  CKR=ckFind(inp.value,{co:ALL,pages:ckPages(),acts:ckActs(),rank:rankQ}); CKI=Math.min(CKI,Math.max(0,CKR.length-1));
+  L.innerHTML=CKR.map((r,i)=>`<li id="ck${i}" role="option" aria-selected="${i===CKI}" data-i="${i}"><span class="k">${CK_KIND[r.t]}</span><b>${esc(r.label)}</b><span class="s">${esc(r.sub||'')}</span></li>`).join('')
+    ||'<li class="none" role="option" aria-disabled="true" aria-selected="false">Aucun résultat</li>';
+  inp.setAttribute('aria-activedescendant',CKR.length?'ck'+CKI:'');
+}
+function ckMove(d){if(!CKR.length)return;CKI=(CKI+d+CKR.length)%CKR.length;$('#ckList').querySelectorAll('li[role=option]').forEach((li,i)=>li.setAttribute('aria-selected',String(i===CKI)));
+  $('#ckIn').setAttribute('aria-activedescendant','ck'+CKI);const li=$('#ck'+CKI);if(li)li.scrollIntoView({block:'nearest'});}
+function ckOpen(){CK_OPENER=document.activeElement;hideTip();$('#cmdk').classList.add('open');$('#ckIn').value='';CKI=0;ckRender();$('#ckIn').focus();}
+function ckClose(back){$('#cmdk').classList.remove('open');if(back!==false&&CK_OPENER&&CK_OPENER.isConnected)CK_OPENER.focus({preventScroll:true});CK_OPENER=null;}
+function ckGo(r){
+  if(!r) return; ckClose(r.t==='act');
+  if(r.t==='co') openDetail(r.id);
+  else if(r.t==='act'){if(r.a==='wl')toggleWL(r.id);else toggleCmp(r.id);}
+  else if(r.key==='settings') setOpen(true);
+  else {if($('#drawer').classList.contains('open'))closeDetail();navTo(r.key);}
+}
+const ckTyping=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]'));
+function ckKey(e){ // raccourcis globaux, désactivés quand on écrit dans un champ
+  if($('#cmdk').classList.contains('open')||ckTyping(e.target)||e.altKey) return;
+  if(((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='k'||e.key==='K'))||(e.key==='/'&&!e.ctrlKey&&!e.metaKey)){e.preventDefault();ckOpen();}
+}
 function gsearch(){
   const q=fold($('#gq').value),box=$('#gres');
   if(!q){box.style.display='none';return;}
@@ -3419,6 +3489,15 @@ function init(){
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');
   if(store.get('sidecol')&&!matchMedia('(max-width:900px)').matches) document.body.classList.add('sidecol');
   $('#gq').oninput=gsearch; $('#gq').onfocus=gsearch;
+  document.addEventListener('keydown',ckKey);
+  $('#ckIn').oninput=()=>{CKI=0;ckRender();};
+  $('#ckIn').onkeydown=e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();ckMove(e.key==='ArrowDown'?1:-1);}
+    else if(e.key==='Home'&&e.ctrlKey||e.key==='PageUp'){e.preventDefault();ckMove(-CKI);}
+    else if(e.key==='Enter'){e.preventDefault();ckGo(CKR[CKI]);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ckClose();}};
+  $('#ckList').onclick=e=>{const li=e.target.closest('li[data-i]');if(li)ckGo(CKR[+li.dataset.i]);};
+  $('#cmdk').onclick=e=>{if(e.target.id==='cmdk')ckClose();};
   $('#gq').onkeydown=e=>{const box=$('#gres'),items=[...box.querySelectorAll('a')];let i=items.findIndex(x=>x.classList.contains('on'));
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,j)=>x.classList.toggle('on',j===i));}
     else if(e.key==='Enter'){e.preventDefault();if(items[i]){openDetail(items[i].dataset.open);$('#gq').value='';box.style.display='none';$('#gq').blur();}}

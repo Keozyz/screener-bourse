@@ -181,10 +181,11 @@ class Chrome:
         self.cmd("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 1, "mobile": mobile})
 
     def key(self, key, shift=False):
-        codes = {"Tab": 9, "Enter": 13, "Escape": 27, " ": 32}
-        base = {"key": key, "code": "Space" if key == " " else key, "windowsVirtualKeyCode": codes[key],
+        codes = {"Tab": 9, "Enter": 13, "Escape": 27, " ": 32, "/": 191, "ArrowUp": 38, "ArrowDown": 40}
+        names = {" ": "Space", "/": "Slash"}
+        base = {"key": key, "code": names.get(key, key), "windowsVirtualKeyCode": codes[key],
                 "modifiers": 8 if shift else 0}
-        if key in ("Enter", " "):
-            base["text"] = "\r" if key == "Enter" else " "
+        if key in ("Enter", " ", "/"):
+            base["text"] = {"Enter": "\r"}.get(key, key)
         self.cmd("Input.dispatchKeyEvent", {"type": "keyDown", **base})
         self.cmd("Input.dispatchKeyEvent", {"type": "keyUp", **{k: v for k, v in base.items() if k != "text"}})
