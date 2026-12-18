@@ -24,6 +24,7 @@ import argparse
 import io
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -118,6 +119,12 @@ def country_fr(name):
     return name
 
 
+def clean_place(v):
+    """Lieu du siège tel que publié dans la liste des sociétés : renvois de notes « [2] » retirés, « none » -> None."""
+    s = re.sub(r"\[\d+\]", "", str(v if v is not None else "")).strip()
+    return None if s.lower() in ("", "none", "nan", "n/a", "null") else s
+
+
 def log(*a):
     print(datetime.now().strftime("%H:%M:%S"), *a, flush=True)
 
@@ -149,7 +156,7 @@ def get_sp500():
             "name": str(x["Security"]),
             "sector": GICS_FR.get(str(x["GICS Sector"]), str(x["GICS Sector"])),
             "industry": str(x["GICS Sub-Industry"]),
-            "hq": str(x["Headquarters Location"]), "country": "États-Unis",
+            "hq": clean_place(x["Headquarters Location"]), "country": "États-Unis",
             "founded": str(x["Founded"]),
         })
     return out
