@@ -186,6 +186,18 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   prélèvement forfaitaire, avec source et date. Un taux sans source vaut `null` et rien ne s'affiche. À revérifier chaque
   janvier (tableau du BZSt, notice 2047, service-public.fr).
 
+## Lot 5 : dirigeants et grands fonds (S&P 500)
+
+- **Transactions des dirigeants** (`insiders.py`) : formulaires 4 de la SEC, codes P et S seulement. Trimestres clos : jeux de
+  données « Insider Transactions » ; trimestre en cours : index d'EDGAR, puis les formulaires pas encore lus. Les détenteurs de
+  plus de 10 % sans fonction dans la société sont comptés à part. Une ligne = une personne, un jour, un sens.
+- **Grands fonds** (`funds13f.py`, liste dans `fonds_13f.json`) : deux derniers trimestres des déclarations 13F, rectificatifs
+  compris. Le code CUSIP est relié au symbole par les fichiers « Fails-to-Deliver » de la SEC ; il n'est ni affiché ni publié.
+  Les divisions d'actions du S&P 500 sont neutralisées (dates et rapports fournis avec les cours, scissions écartées), et les fonds qui déclarent en milliers de dollars sont corrigés.
+- **Débit** : 8 requêtes par seconde au plus (limite de la SEC : 10). Ne pas lancer deux collectes SEC en même temps.
+- **Europe** : pas de collecte. Les déclarations de l'AMF sont des PDF sans interface documentée : simple lien vers sa base.
+- Drapeaux : `insiders` et `funds` dans `FEATURES`.
+
 ## Police
 
 IBM Plex Sans (licence SIL OFL 1.1, `fonts/OFL.txt`), fichiers issus de Google Fonts et servis avec le site : aucune requête

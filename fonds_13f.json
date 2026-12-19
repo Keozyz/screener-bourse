@@ -1,0 +1,27 @@
+{
+"_": "Fonds suivis (lot 5.2), liste validée le 19/12/2026. cik : numéro du déposant à la SEC. Pour en ajouter un : clé courte, nom, cik, style.",
+"fonds": [
+{"k": "berkshire", "n": "Berkshire Hathaway", "cik": 1067983, "s": "Long terme"},
+{"k": "akre", "n": "Akre Capital", "cik": 1112520, "s": "Long terme"},
+{"k": "fundsmith", "n": "Fundsmith", "cik": 1569205, "s": "Long terme"},
+{"k": "himalaya", "n": "Himalaya Capital", "cik": 1709323, "s": "Long terme"},
+{"k": "baupost", "n": "Baupost", "cik": 1061768, "s": "Long terme"},
+{"k": "dodge", "n": "Dodge & Cox", "cik": 200217, "s": "Long terme"},
+{"k": "polen", "n": "Polen Capital", "cik": 1034524, "s": "Long terme"},
+{"k": "baillie", "n": "Baillie Gifford", "cik": 1088875, "s": "Long terme"},
+{"k": "gates", "n": "Gates Foundation Trust", "cik": 1166559, "s": "Long terme"},
+{"k": "pershing", "n": "Pershing Square", "cik": 2026053, "s": "Activiste"},
+{"k": "elliott", "n": "Elliott", "cik": 1791786, "s": "Activiste"},
+{"k": "thirdpoint", "n": "Third Point", "cik": 1040273, "s": "Activiste"},
+{"k": "trian", "n": "Trian", "cik": 1345471, "s": "Activiste"},
+{"k": "valueact", "n": "ValueAct", "cik": 1418814, "s": "Activiste"},
+{"k": "tci", "n": "TCI", "cik": 1647251, "s": "Activiste"},
+{"k": "appaloosa", "n": "Appaloosa", "cik": 1656456, "s": "Actions et macro"},
+{"k": "lonepine", "n": "Lone Pine", "cik": 1061165, "s": "Actions et macro"},
+{"k": "viking", "n": "Viking Global", "cik": 1103804, "s": "Actions et macro"},
+{"k": "tiger", "n": "Tiger Global", "cik": 1167483, "s": "Actions et macro"},
+{"k": "coatue", "n": "Coatue", "cik": 1135730, "s": "Actions et macro"},
+{"k": "soros", "n": "Soros Fund Management", "cik": 1029160, "s": "Actions et macro"},
+{"k": "duquesne", "n": "Duquesne", "cik": 1536411, "s": "Actions et macro"}
+]
+}

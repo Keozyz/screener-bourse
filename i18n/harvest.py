@@ -109,6 +109,8 @@ def main(lang="fr"):
         ch.js("st.cview='w';renderCal();true"); col("calendrier semaine de résultats")
         ch.js("st.cday='2031-01-01';renderCal();st.cday=TODAY;true"); col("calendrier vide")
         ch.js("navTo('divs');true"); col("dividendes")
+        ch.js("st.fund='';navTo('funds');true"); col("grands fonds")
+        ch.js("openFund('viking');true"); ch.wait("document.querySelectorAll('#tab-funds .biztab').length>1"); col("page d'un fonds")
         ch.js("st.cmine='pf';renderDivs();true"); col("dividendes vides"); ch.js("st.cmine='';true")
         ch.js("""PF.data=pfNorm({v:1,u:1,ops:[{t:'B',sid:'AAPL',q:10,p:150,f:1,d:'2025-03-03'},{t:'B',sid:'MC.PA',q:5,p:600,f:2,d:'2025-06-02'},
           {t:'S',sid:'AAPL',q:2,p:200,f:1,d:'2026-02-02'}]});PF.hist=null;switchTab('pf');true""")

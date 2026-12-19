@@ -62,3 +62,6 @@
 !fiscal.py
 !pea_overrides.csv
 !retenue_source.json
+!insiders.py
+!funds13f.py
+!fonds_13f.json

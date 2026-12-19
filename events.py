@@ -241,6 +241,26 @@ def recent(df):
     return [[d.strftime("%Y-%m-%d"), round(float(v), 5)] for d, v in s[s > 0].items()][::-1]
 
 
+def splits(df):
+    """Cours quotidiens -> [[date, rapport]] des divisions d'actions des 2 dernières années (lot 5), la plus ancienne d'abord.
+    Yahoo y mêle les scissions (FedEx 1,241) : le cours est ajusté mais le nombre d'actions ne change pas. Elles sont écartées :
+    une division a un rapport simple (2, 3, 1,5…) ou son inverse (regroupement)."""
+    if df is None or "Stock Splits" not in df:
+        return []
+    s = df["Stock Splits"].fillna(0)
+    simple = lambda v: any(abs(x * 2 - round(x * 2)) < 0.002 and x > 1.4 for x in (v, 1 / v))
+    return [[d.strftime("%Y-%m-%d"), round(float(v), 6)] for d, v in s[s > 0].items() if simple(v)]
+
+
+def split_factor(spl, after, until="9999"):
+    """Nombre d'actions d'aujourd'hui pour une action détenue à la date « after » (divisions entre les deux dates)."""
+    k = 1.0
+    for d, v in spl or []:
+        if after < d <= until:
+            k *= v
+    return k
+
+
 FREQ = {1: "annuel", 2: "semestriel", 4: "trimestriel", 12: "mensuel"}
 
 

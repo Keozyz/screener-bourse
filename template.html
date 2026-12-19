@@ -489,6 +489,11 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 .biztab .l{text-align:left;white-space:normal}
 .biztab td.l{font-weight:600}
 .tscroll{overflow-x:auto}
+.insum{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin:2px 0 10px}
+.f13note{font-size:12px;margin:6px 0 10px}
+.instab td:nth-child(3){max-width:260px}
+.instab td:first-child{white-space:nowrap}
+@media (max-width:700px){.instab a,#tab-funds a,#dbody [data-fund]{display:inline-flex;align-items:center;min-height:44px;min-width:44px}.instab td:last-child a{justify-content:flex-end}.instab td,#tab-funds td{padding-top:0;padding-bottom:0}}
 .peert tr.me td{background:var(--surface-2);font-weight:650}.peert tr.med td{border-top:1px solid var(--border-2);color:var(--text-2)}
 .rest td small{display:block;font-size:11px;color:var(--text-3);font-weight:400}
 .dvl{font-size:13px;margin:2px 0}
@@ -838,6 +843,7 @@ body.beg .adv{display:none!important}
   <section id="tab-pf" hidden></section>
   <section id="tab-cal" hidden></section>
   <section id="tab-divs" hidden></section>
+  <section id="tab-funds" hidden></section>
   <section id="tab-list" hidden>
     <div id="wlBanner"></div>
     <div id="wBanner"></div>
@@ -922,7 +928,7 @@ function forgetDevice(){
 // Langues de l'interface (lot 1.2). Le français est la langue source : chaque clé de I18N.en est le texte français affiché,
 // éventuellement avec des repères {0}, {1}… à la place des nombres et des dates (formatés dans la langue active).
 // Tant que FEATURES.i18n est faux, le site reste en français (aperçu : localStorage feat_i18n = 1).
-const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false,divnet:true,pea:false};
+const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false,divnet:true,pea:false,insiders:true,funds:true};
 const featOn=k=>FEATURES[k]||store.get('feat_'+k)==='1'; // drapeau, ou essai local d'une partie inachevée
 /*LEVEL>*/
 // Lot 2.4 : mode Débutant / Avancé. Nouveau visiteur : Débutant. Visiteur qui a déjà des réglages : Avancé (rien ne change pour lui).
@@ -1159,7 +1165,7 @@ const normSig = s => own(SIG_OLD,s)?SIG_OLD[s]:s;
 // filet de sécurité : données anciennes (cache, fichier envoyé) -> nouveaux libellés partout (filtres, badges, CSV)
 ALL.forEach(c=>{c.signal=normSig(c.signal); if('signal_prev' in c) c.signal_prev=normSig(c.signal_prev);});
 const sigCls = {"Très positive":"sig-af","Positive":"sig-a","Neutre":"sig-n","Négative":"sig-v","Très négative":"sig-vf"};
-const ICO={cal:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M8.5 13h2M13.5 13h2M8.5 16.5h2',divs:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.8 9.2c-.6-.9-1.6-1.3-2.8-1.3-1.600 0-2.700.8-2.700 2s1.100 1.700 2.700 2 2.800.900 2.800 2.100-1.200 2.100-2.800 2.100c-1.300 0-2.400-.5-3-1.500M12 6.300v11.400',home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
+const ICO={funds:'M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z',cal:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M8.5 13h2M13.5 13h2M8.5 16.5h2',divs:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.8 9.2c-.6-.9-1.6-1.3-2.8-1.3-1.600 0-2.700.8-2.700 2s1.100 1.700 2.700 2 2.800.900 2.800 2.100-1.200 2.100-2.800 2.100c-1.300 0-2.400-.5-3-1.500M12 6.300v11.400',home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
   map:'M3.5 3.5h7v7h-7zM13.5 3.5h7v4h-7zM13.5 10.5h7v10h-7zM3.5 13.5h7v7h-7z',sectors:'M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11zM14 2.6a8 8 0 0 1 7.4 7.4H14z',
   themes:'M12 3.5l9 5-9 5-9-5zM3 13l9 5 9-5',method:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6M12 16.8v.2',
   all:'M8.5 6h12M8.5 12h12M8.5 18h12M4 6h.5M4 12h.5M4 18h.5',pf:'M3.5 7.5h17v12h-17zM8.5 7.5V4.5h7v3M3.5 12.5h17',
@@ -1228,6 +1234,11 @@ const G = {
   quick_ratio:{n:"Quick ratio",d:"Comme le ratio de liquidité mais sans les stocks.",f:"(Actifs courants − stocks) / passifs courants",r:"> 1 : sain.",dir:1},
   piotroski:{n:"Piotroski F-score",d:"Score de solidité financière de 0 à 9 (Joseph Piotroski, 2000) : 9 tests binaires sur la rentabilité, l'endettement et l'efficacité.",f:"Somme de 9 critères (1 point chacun)",r:"8-9 : excellente dynamique ; 5-7 : correct ; 0-3 : fragilité.",dir:1,i:v=>lvl(v,[4,6,8],["Fragilité financière","Moyen","Bon","Excellent"])},
   altman_z:{n:"Altman Z-score",d:"Probabilité de faillite à 2 ans (Edward Altman, 1968), combinant 5 ratios. Non applicable aux banques et assurances.",f:"1,2·BFR/A + 1,4·RN cumulés/A + 3,3·EBIT/A + 0,6·Capi/Passif + 1,0·CA/A",r:"> 3 : zone sûre ; 1,8-3 : zone grise ; < 1,8 : risque de détresse.",dir:1,i:v=>lvl(v,[1.8,3],["Zone de détresse","Zone grise","Zone sûre"])},
+  ins_buy:{n:"Transactions des dirigeants",d:"Achats et ventes d'actions déclarés à la SEC par les administrateurs et responsables de la société, sur 12 mois. Attributions, options, dons et impôts payés en actions exclus.",r:"Une ligne regroupe les opérations d'une personne le même jour. Une vente programmée suit un plan fixé à l'avance (10b5-1)."},
+  insb:{n:"Achats de dirigeants sur 3 mois",d:"Montant des achats d'actions déclarés à la SEC par les administrateurs et responsables sur 3 mois.",r:"Affiché à partir de 100 000 $. Les actionnaires de plus de 10 % sans fonction dans la société ne sont pas comptés."},
+  insb_n:{n:"Nombre d'achats de dirigeants",d:"Achats déclarés sur 3 mois ; une personne et un jour comptent pour un achat.",r:"Plusieurs dirigeants peuvent avoir acheté le même jour."},
+  insb_d:{n:"Dernier achat de dirigeant",d:"Date de l'achat le plus récent déclaré sur 3 mois.",r:"Le dépôt à la SEC intervient en général sous deux jours ouvrés."},
+  nf:{n:"Fonds suivis",d:"Nombre de fonds suivis qui déclarent détenir l'action en fin de trimestre, hors options.",r:"Déclarations 13F à la SEC : titres cotés aux États-Unis seulement, publiés avec jusqu'à 45 jours de décalage après la fin du trimestre."},
   div_net:{n:"Rendement après retenue étrangère",d:"Rendement du dividende une fois déduit l'impôt prélevé par le pays de la société, pour un résident fiscal français.",f:"Rendement × (1 − retenue à la source)",r:"Estimation, hors situation personnelle. La part au-dessus du taux de la convention se récupère sur demande auprès du pays concerné."},
   div_fr:{n:"Rendement après impôt français",d:"Rendement restant après la retenue étrangère et le prélèvement forfaitaire unique, sur un compte-titres.",f:"Rendement × (1 − retenue − prélèvements sociaux − impôt restant après crédit d'impôt)",r:"Estimation, hors situation personnelle : sans option pour le barème, crédit d'impôt imputé sur la seule part d'impôt sur le revenu."},
   div_yield:{n:"Rendement du dividende",d:"Dividende annuel en % du cours.",f:"Dividende annuel / cours",r:"Un rendement très élevé (> 7 %) peut signaler un risque de baisse du dividende.",dir:1},
@@ -1377,7 +1388,7 @@ const MET = {
   op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
   debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
   current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${fr(v,1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
   beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
   rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
   pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
@@ -1399,6 +1410,10 @@ const VIEWS = {
   technical:["Analyse technique",["ticker","sector","chg_1d","trend","rsi","macd","adx","dist_sma50","dist_sma200","sma_cross","ichimoku","pct_b","obv_trend"]],
   risk:["Momentum & risque",["ticker","sector","spark","chg_1d","perf_1w","perf_1m","perf_ytd","perf_1y","mom_12_1","rs_6m","from_high","beta","volatility","sharpe","max_dd"]],
 };
+COL.insb={t:"Achats dirigeants 3 mois",g:"insb",v:c=>c.insb?c.insb[1]:null,h:c=>c.insb?money(c.insb[1]):D};
+COL.insb_n={t:"Opérations",g:"insb_n",v:c=>c.insb?c.insb[0]:null,h:c=>c.insb?c.insb[0]:D};
+COL.insb_d={t:"Dernier achat",g:"insb_d",cls:"l",v:c=>c.insb?c.insb[2]:null,h:c=>c.insb?`<span class="mut">${dfrY(c.insb[2])}</span>`:D};
+if(FEATURES.insiders||FEATURES.funds)VIEWS.own=["Dirigeants & fonds",["ticker","sector","last_px","chg_1d",...(FEATURES.insiders?["insb","insb_n","insb_d"]:[]),...(FEATURES.funds?["nf"]:[]),"mcap"]];
 /* ============ KPI sectoriels ============ */
 const SKD=(DATA.sector_kpi||{}).defs||{}, SKG=(DATA.sector_kpi||{}).groups||{};
 const SKSHORT={roe_t:"ROE 12m",roa_t:"ROA 12m",eff:"Coef. exploit.",nii_g:"Marge int. a/a",prov:"Coût risque",eq_assets:"FP/actif",p_tbv:"P/ANT",cost_rev:"Charges/rev.",bv_g:"Actif net a/a",
@@ -1456,7 +1471,10 @@ const PRESETS = [
   {k:"upside",t:"Potentiel > 20 %",f:c=>c.upside>0.2&&c.n_analysts>=8},
   {k:"histlow",t:"Sous leur moyenne historique",f:c=>!nul(c.pe_vs_avg)&&c.pe_vs_avg<=-0.15&&(nul(c.eve_vs_avg)||c.eve_vs_avg<0)},
   {k:"newq",t:"Nouveaux résultats publiés",f:c=>c.sk_new},
+  ...(featOn('insiders')?[{k:"insb",t:"Achats récents de dirigeants",d:"Au moins 100 000 $ d'achats déclarés par des dirigeants sur 3 mois (États-Unis)",f:c=>!!c.insb,us:1}]:[]),
 ];
+
+const presetsOf=ix=>PRESETS.filter(p=>!p.us||ix==='SP500'); // sélection propre aux déclarations américaines
 
 /* ============ filtres & tableau ============ */
 function filtered(){
@@ -1982,6 +2000,7 @@ const timeAgo=ts=>{if(!ts)return '';const now=Date.now()/1000,d=now-ts;
 const dayKey=ts=>{const d=new Date(ts*1000),t=new Date();const y=new Date(Date.now()-864e5);
   if(d.toDateString()===t.toDateString())return "Aujourd'hui";if(d.toDateString()===y.toDateString())return 'Hier';
   return d.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'});};
+const dfrY=s=>{if(!s)return '—';return new Date(s+'T12:00:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'});};
 const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'#';
 function newsItem(it,o={}){
   const ks=(it.k||[]).filter(id=>BYID[id]);
@@ -2218,7 +2237,7 @@ function renderNews1(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:ico('home'),news:ico('news'),map:ico('map'),sectors:ico('sectors'),themes:ico('themes'),method:ico('method'),all:ico('all')};
-const GLOBAL_NAV=['cal','divs','home','news','method','compare','watch','wn','pf'];
+const GLOBAL_NAV=['funds','cal','divs','home','news','method','compare','watch','wn','pf'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 /*TABBAR>*/
 // Lot 2.1 : entrée active de la barre du bas (une seule à la fois ; aucune dans les autres pages)
@@ -2262,11 +2281,11 @@ function buildSide(){
     h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(m.chg_1d)}</span>`
       +a(P+'list:all','Toutes les actions',ico('all'),L.length)
       +a(P+'map','Carte du marché',ico('map'))+a(P+'sectors','Secteurs',ico('sectors'))
-      +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
+      +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${presetsOf(ix).map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
       +`<details ${inTheme?'open':''}><summary><span class="ic">${ico('themes')}</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
   h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+a('watch','Ma liste',ico('watch'),wlShown().length||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
-    +(featOn('cal')?a('cal','Calendrier des résultats',ico('cal')):'')+(featOn('divs')?a('divs','Dividendes à venir',ico('divs')):'');
+    +(featOn('cal')?a('cal','Calendrier des résultats',ico('cal')):'')+(featOn('divs')?a('divs','Dividendes à venir',ico('divs')):'')+(featOn('funds')&&FUNDS.length?a('funds','Grands fonds',ico('funds')):'');
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'))+`<a data-settings="1"><span class="ic">${ico('set')}</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
@@ -2292,6 +2311,9 @@ function goList(kind,val){
   ['#fSector','#fCountry','#fPea','#fSignal','#fGrade','#fMoat','#fAI','#fCap'].forEach(s=>$(s).value='');
   if(kind==='theme'){setTheme(val);}else{$('#fTheme').value='';if(st.view==='themes'){st.view='essential';$('#view').value='essential';}}
   document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));
+  const iv=kind==='preset'&&val==='insb'; // cette sélection a ses propres colonnes
+  if(iv&&VIEWS.own){st.view='own';st.sort='insb';st.dir=-1;}else if(st.view==='own'){st.view='essential';st.sort='mcap';st.dir=-1;}
+  $('#view').value=st.view;
   st.nav=kind==='preset'?'preset:'+val:kind==='theme'?'theme:'+val:'list:all';
   switchTab('list',true);renderTable();
 }
@@ -2324,7 +2346,7 @@ function ckPages(){
   const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
   for(const k of IXK)P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
   return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},{t:'page',key:'watch',label:'Ma liste'},
-    {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
+    {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},...(featOn('funds')&&FUNDS.length?[{t:'page',key:'funds',label:'Grands fonds'}]:[]),{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
 }
 function ckActs(){
   const c=$('#drawer').classList.contains('open')&&window._dc; if(!c) return [];
@@ -2806,11 +2828,12 @@ function expTab(c){
 }
 
 /* ============ fiche société : onglets ============ */
-const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['hist','Historique & croissance'],['res','Résultats'],['exp','Dépenses'],['valo','Valorisation'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
+const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['hist','Historique & croissance'],['res','Résultats'],['exp','Dépenses'],['valo','Valorisation'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['own','Dirigeants & fonds'],['profile','Profil & MOAT'],['news','Actualités']];
 const DT={
   biz:c=>bizTab(c),
   hist:c=>histTab(c),
   res:c=>resTab(c),
+  own:c=>ownTab(c),
   exp:c=>expTab(c),
   gen:c=>`<div class="dgrid">${BEG?keyCard(c):''}${chartCard(c)}${techCard(c)}${perfCard(c)}${featOn('peers')?peerCard(c):''}<div class="card"><h4>Analystes ${qi('upside',c)}</h4>${analystBox(c)}</div>${riskCard(c)}
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
@@ -2879,7 +2902,7 @@ function openDetail(id,tab){
     <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
-  <div class="dtabs" id="dtabs">${DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
+  <div class="dtabs" id="dtabs">${DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))&&!(k==='own'&&!hasOwn(c))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div class="dbody" id="dbody"></div>`;
   const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+dv(c.ticker+' — '+c.name));
   dr.classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
@@ -2910,6 +2933,62 @@ function renderDTab(c){
   if(st.dtab==='gen'){CH.live=false;requestAnimationFrame(()=>wireChart(c));}
 }
 
+
+/*OWN>*/
+// Lot 5 : transactions des dirigeants (formulaires 4) et positions des fonds suivis (13F), sources SEC
+const FUNDS = (typeof DATA!=='undefined'&&DATA.funds)||[], FUNDK = Object.fromEntries(FUNDS.map(f=>[f.k,f]));
+const insPh = (s,one,many) => s?(s[1]>0?`${s[0]} ${s[0]>1?many:one} pour ${plain(money(s[1]))} sur 12 mois`:`${s[0]} ${s[0]>1?many:one} sur 12 mois`):'';
+const insRole = r => r.off&&r.t?`<span class="notr">${esc(r.t)}</span>`:r.off?'Responsable':r.dir?'Administrateur':'Plus de 10 % du capital';
+const secDoc = (cik,a) => /^\d{10}-\d\d-\d{6}$/.test(a||'')&&+cik>0?`https://www.sec.gov/Archives/edgar/data/${+cik}/${a.replace(/-/g,'')}/${a}-index.htm`:'';
+const FMV = {new:['Nouvelle position','pos'],up:['Renforcée','pos'],dn:['Allégée','neg'],out:['Vendue','neg'],eq:['Stable','mut']};
+const fMove = r => { const m=FMV[r.m]; return m?`<span class="${m[1]}"><span>${m[0]}</span>${nul(r.d)||r.m==='eq'?'':` <span>${pct(r.d,0,true)}</span>`}</span>`:D; };
+/*<OWN*/
+const hasOwn = c => !!((featOn('insiders')&&(c.ins||c.index==='SP500'))||(featOn('funds')&&c.nf)||(featOn('insiders')&&amfOK(c)));
+const amfOK = c => c.txc==='FR'||(c.index!=='SP500'&&c.country==='France');
+function insTable(L,c){
+  return `<div class="tscroll" tabindex="0" role="region" aria-label="Transactions des dirigeants"><table class="biztab instab"><thead><tr><th class="l">Date</th><th class="l">Nom</th><th class="l">Fonction</th><th class="l">Type</th><th>Titres</th><th>Prix moyen</th><th>Montant</th><th></th></tr></thead><tbody>${L.map(r=>{const u=secDoc(r.c,r.a);
+    return `<tr><td class="l">${dfrY(r.d)}</td><td class="l"><span class="notr">${esc(r.o)}</span>${r.no>1?` <small class="mut">+ ${r.no-1}</small>`:''}</td><td class="l mut">${insRole(r)}</td><td class="l"><span class="notr ${r.k==='P'?'pos':'neg'}">${LANG==='en'?(r.k==='P'?'Purchase':'Sale'):(r.k==='P'?'Achat':'Vente')}</span>${r.pl?' <small class="mut">programmée</small>':''}</td><td class="num">${fr(r.n,0)}</td><td class="num">${nul(r.p)?D:pxFmt(r.p,c)}</td><td class="num">${money(r.m)}</td><td>${u?`<a class="lnk" href="${esc(safeUrl(u))}" target="_blank" rel="noopener" aria-label="Déclaration à la SEC">SEC</a>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
+function insCard(c){
+  const I=c.ins;
+  if(c.index!=='SP500') return amfOK(c)?`<div class="card full"><h4>Transactions des dirigeants</h4><a class="lnk" href="https://bdif.amf-france.org/" target="_blank" rel="noopener">Chercher les déclarations dans la base de l'AMF ›</a></div>`:'';
+  if(!I) return `<div class="card full"><h4>Transactions des dirigeants</h4><div class="mut">Aucun achat ni vente déclaré sur 12 mois.</div></div>`;
+  const ph=[I.P&&`<b class="pos">${insPh(I.P,'achat de dirigeant','achats de dirigeants')}</b>`,I.S&&`<b class="neg">${insPh(I.S,'vente de dirigeant','ventes de dirigeants')}</b>${I.S[3]?`<span class="mut">dont ${I.S[3]} programmée${I.S[3]>1?'s':''}</span>`:''}`].filter(Boolean);
+  const bg=[insPh(I.bP,'achat','achats'),insPh(I.bS,'vente','ventes')].filter(Boolean);
+  return `<div class="card full"><h4>Transactions des dirigeants ${qi('ins_buy',c)}${I.rows&&I.n>I.rows.length?`<span class="r mut">${I.rows.length} affichées sur ${I.n}</span>`:''}</h4>${ph.length?`<div class="insum">${ph.join('')}</div>`:''}${I.rows?insTable(I.rows,c):''}</div>
+    ${bg.length?`<div class="card full"><h4>Actionnaires détenant plus de 10 %</h4><div class="insum">${bg.map(x=>`<b>${x}</b>`).join('')}</div>${insTable(I.big||[],c)}</div>`:''}`;
+}
+function fundsCard(c){
+  const L=c.f13||[]; if(!L.length) return '';
+  const cnt=k=>L.filter(r=>r.m===k).length, S=['new','up','dn','out'].filter(cnt).map(k=>`<span><b>${cnt(k)}</b> <span class="mut">${cnt(k)>1?{new:'nouvelles',up:'renforcées',dn:'allégées',out:'vendues'}[k]:{new:'nouvelle',up:'renforcée',dn:'allégée',out:'vendue'}[k]}</span></span>`).join('');
+  const per=(FUNDS.find(f=>!f.late)||{}).per, none="Aucun fonds suivi n'en détient";
+  return `<div class="card full"><h4>Positions des fonds suivis ${qi('nf',c)}<span class="r mut">au ${dfrY(per)}</span></h4><div class="insum"><b>${c.nf?`${c.nf} fonds sur ${FUNDS.length} en ${c.nf>1?"détiennent":"détient"}`:none}</b>${S}</div>
+    <div class="tscroll" tabindex="0" role="region" aria-label="Positions des fonds suivis"><table class="biztab"><thead><tr><th class="l">Fonds</th><th>Mouvement du trimestre</th><th>Titres</th><th>Valeur</th><th>Poids dans le fonds</th><th>Rang</th></tr></thead><tbody>${L.map(r=>`<tr><td class="l"><a class="lnk notr" href="#" data-fund="${esc(r.f)}">${esc((FUNDK[r.f]||{}).n||r.f)}</a></td><td>${fMove(r)}</td><td class="num">${r.q?fr(r.q,0):'—'}</td><td class="num">${r.q?money(r.v):'—'}</td><td class="num">${r.q?pct(r.w,1):'—'}</td><td class="num">${r.r||'—'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="mut f13note">Données publiées avec jusqu'à 45 jours de décalage après la fin du trimestre.</div></div>`;
+}
+const ownTab = c => `<div class="dgrid">${featOn('insiders')?insCard(c):''}${featOn('funds')?fundsCard(c):''}</div>`;
+let FPG=null,FPG_P=null;
+function fundsLoad(){if(FPG)return Promise.resolve(FPG);if(!DATA.split){FPG=DATA.fpages||{};return Promise.resolve(FPG);}
+  return FPG_P||(FPG_P=window.__fetchJSON('data/funds.json',DATA.generated).then(d=>FPG=d||{},e=>{FPG_P=null;throw e;}));}
+function openFund(k){closeDetail();st.fund=k;navTo('funds');}
+function fundRows(L,out){return L.map(r=>`<tr><td class="l">${r.t&&own(BYID,r.t)?`<a data-open="${esc(r.t)}" class="wntk notr">${esc(BYID[r.t].ticker)}</a> <span class="mut notr">${esc(BYID[r.t].name)}</span>`:`<span class="notr">${r.s?esc(r.s)+' ':''}<span class="mut">${esc(r.n)}</span></span>`}</td><td>${fMove(r)}</td><td class="num">${out?'—':fr(r.q,0)}</td><td class="num">${money(out?r.v0:r.v)}</td><td class="num">${out?'—':pct(r.w,1)}</td></tr>`).join('');}
+function fundTable(t,L,out){return L&&L.length?`<div class="card full"><h4>${t}</h4><div class="tscroll" tabindex="0" role="region" aria-label="${t}"><table class="biztab"><thead><tr><th class="l">Société</th><th>Mouvement du trimestre</th><th>Titres</th><th>${out?'Valeur au trimestre précédent':'Valeur'}</th><th>Poids</th></tr></thead><tbody>${fundRows(L,out)}</tbody></table></div></div>`:'';}
+function renderFunds(){
+  const T=$('#tab-funds'),f=FUNDK[st.fund],note='<div class="mut f13note">Données publiées avec jusqu\'à 45 jours de décalage après la fin du trimestre.</div>';
+  if(!f){
+    T.innerHTML=`<div class="hhead"><h1>Grands fonds</h1><span class="mut">${FUNDS.length} fonds suivis</span></div>${note}<div class="card tscroll" tabindex="0" role="region" aria-label="Grands fonds"><table class="biztab"><thead><tr><th class="l">Fonds</th><th class="l">Style</th><th>Valeur déclarée</th><th>Positions</th><th class="l">Première position</th><th>Nouvelles</th><th>Vendues</th><th>Au</th></tr></thead><tbody>${[...FUNDS].sort((a,b)=>b.v-a.v).map(x=>`<tr><td class="l"><a class="lnk notr" href="#" data-fund="${esc(x.k)}">${esc(x.n)}</a></td><td class="l mut">${esc(x.s)}</td><td class="num">${money(x.v)}</td><td class="num">${x.np}</td><td class="l"><span class="notr">${esc(own(BYID,x.top)?BYID[x.top].ticker:x.top)}</span></td><td class="num">${(x.c||{}).new||0}</td><td class="num">${(x.c||{}).out||0}</td><td>${dfrY(x.per)}</td></tr>`).join('')}</tbody></table></div>`;
+    return;
+  }
+  const head=`<div class="hhead"><h1 class="notr">${esc(f.n)}</h1><span class="mut">${esc(f.s)}</span><button type="button" class="chip" data-fund="">‹ Tous les fonds</button></div>`;
+  if(!FPG){T.innerHTML=head+'<div class="mut">Chargement…</div>';
+    fundsLoad().then(()=>{if(st.tab==='funds')renderFunds();},()=>{T.innerHTML=head+'<div class="mut">Données indisponibles pour le moment.</div>';});return;}
+  const p=FPG[f.k]||{pos:[]},u=secDoc(p.cik,p.acc);
+  T.innerHTML=head+`<div class="insum"><span><span class="mut">Valeur déclarée</span> <b>${money(f.v)}</b></span><span><span class="mut">Positions</span> <b>${f.np}</b></span><span><span class="mut">Poids des 10 premières</span> <b>${pct(p.top10,0)}</b></span><span><span class="mut">Au</span> <b>${dfrY(f.per)}</b></span>${u?`<a class="lnk" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">Déclaration à la SEC ›</a>`:''}</div>${note}
+    <div class="dgrid">${fundTable('Principales positions',p.pos)}${fundTable('Nouvelles positions',p.new)}${fundTable('Positions renforcées',p.up)}${fundTable('Positions allégées',p.dn)}${fundTable('Positions vendues',p.out,true)}</div>`;
+  dropND(T);
+}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-fund]');if(!a)return;e.preventDefault();
+  if(a.dataset.fund&&a.closest('#drawer'))openFund(a.dataset.fund);else{st.fund=a.dataset.fund;renderFunds();window.scrollTo(0,0);writeHash();}});
 
 /* ============ lot 3 : concurrents, résultats, calendriers, dilution, dividendes ============ */
 /*PEERS>*/
@@ -3121,7 +3200,7 @@ function renderMethod(){
     h+=`<div class="tcat">${t}</div><div class="glo">${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<div class="card"><h4>${g.n}</h4><p>${g.d}</p>${g.f?`<span class="f">${g.f}</span>`:''}<p><b>Lecture :</b> ${g.r||''}</p></div>`}).join('')}</div>`;
   }
   h+=`<div class="tcat">KPI sectoriels (recalculés à chaque bilan trimestriel ; sur les comptes annuels pour les sociétés à publication semestrielle)</div><div class="glo">${Object.values(SKG).map(g=>`<div class="card"><h4>${esc(g.name)}</h4>${g.kpis.map(id=>{const k=SKD[id]||{};return `<p><b>${esc(k.n)}</b> : ${esc(k.d)} <span class="f">${esc(k.f)}</span><br><span class="mut">${esc(k.r)}</span></p>`}).join('')}</div>`).join('')}</div>`;
-  h+=`<div class="tcat">Sources et calculs</div><div class="glo"><div class="card"><h4>Cours et comptes</h4><p>Comptes trimestriels : 4 derniers trimestres publiés, recalculés à chaque nouveau bilan. Sociétés semestrielles : dernier exercice complet. « Pairs » : médiane des sociétés du même modèle dans l'indice.</p></div><div class="card"><h4>Résultats et réaction du cours</h4><p>J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. Variations cumulées depuis la dernière clôture avant l'annonce. Sans heure certaine, la réaction n'est pas calculée.</p></div><div class="card"><h4>Sources des dates</h4><p>États-Unis : dépôts à la SEC. Europe : pages officielles des sociétés. Prochaines dates : Yahoo Finance. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.</p></div><div class="card"><h4>Dividendes</h4><p>Années civiles complètes, corrigées des divisions d'actions. Aucune croissance n'est calculée à travers une année sans dividende. Le prochain montant peut être différent du dernier versement.</p></div><div class="card"><h4>Rachats et dilution</h4><p>« Rachète ses actions » : baisse de plus de 1 % par an ; « Dilue » : hausse de plus de 1 % par an.</p></div><div class="card"><h4>Devises</h4><p>Montants convertis au cours du jour : l'évolution reflète l'activité, pas le change. Seules les performances en dollars et en euros peuvent être converties.</p></div><div class="card"><h4>Actualités</h4><p>Titres, extraits et liens repris des flux RSS publics des éditeurs. Type d'article et sociétés citées : reconnus automatiquement.</p></div></div>`;
+  h+=`<div class="tcat">Sources et calculs</div><div class="glo"><div class="card"><h4>Cours et comptes</h4><p>Comptes trimestriels : 4 derniers trimestres publiés, recalculés à chaque nouveau bilan. Sociétés semestrielles : dernier exercice complet. « Pairs » : médiane des sociétés du même modèle dans l'indice.</p></div><div class="card"><h4>Résultats et réaction du cours</h4><p>J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. Variations cumulées depuis la dernière clôture avant l'annonce. Sans heure certaine, la réaction n'est pas calculée.</p></div><div class="card"><h4>Sources des dates</h4><p>États-Unis : dépôts à la SEC. Europe : pages officielles des sociétés. Prochaines dates : Yahoo Finance. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.</p></div><div class="card"><h4>Dividendes</h4><p>Années civiles complètes, corrigées des divisions d'actions. Aucune croissance n'est calculée à travers une année sans dividende. Le prochain montant peut être différent du dernier versement.</p></div><div class="card"><h4>Rachats et dilution</h4><p>« Rachète ses actions » : baisse de plus de 1 % par an ; « Dilue » : hausse de plus de 1 % par an.</p></div><div class="card"><h4>Dirigeants et grands fonds</h4><p>Formulaires 4 et déclarations 13F déposés à la SEC, pour les sociétés du S&amp;P 500. Deux trimestres sont comparés après correction des divisions d'actions ; une variation de moins de 1 % est dite stable.</p></div><div class="card"><h4>Devises</h4><p>Montants convertis au cours du jour : l'évolution reflète l'activité, pas le change. Seules les performances en dollars et en euros peuvent être converties.</p></div><div class="card"><h4>Actualités</h4><p>Titres, extraits et liens repris des flux RSS publics des éditeurs. Type d'article et sociétés citées : reconnus automatiquement.</p></div></div>`;
   $('#method').innerHTML=h;
 }
 
@@ -3159,8 +3238,8 @@ function exportCSV(list,label,more){
 }
 
 /* ============ navigation ============ */
-const TABS=['cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
-const TTITLE={cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const TABS=['funds','cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
+const TTITLE={funds:'Grands fonds',cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
@@ -3169,7 +3248,7 @@ function switchTab(t,keepNav){
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
-  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs();
+  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs(); if(t==='funds') renderFunds();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
   cmpTray(); writeHash();
 }
@@ -3180,7 +3259,7 @@ function fillSelects(){
   st.sector=$('#fSector').value; st.country=$('#fCountry').value; $('#fPea').hidden=!featOn('pea'); if(!featOn('pea'))st.pea='';
   $('#fTheme').innerHTML='<option value="">Tous les thèmes</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
   $('#fTheme').value=st.theme;
-  $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
+  $('#presets').innerHTML=presetsOf(st.idx).map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
 }
 /* ============ comptes (Supabase) et « Quoi de neuf » ============ */
 // {url,key} injecté au chiffrement du site si les secrets GitHub SUPABASE_URL et SUPABASE_ANON_KEY existent ; sinon null (comptes inactifs)
@@ -3720,7 +3799,7 @@ function pfImport(file){
 /* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
 /*HASH>*/
 // clé courte dans l'adresse -> champ de l'état ; seules les valeurs non vides et différentes du défaut sont écrites
-const HKEYS = {lv:'cview',ld:'cday',lm:'cmine',li:'cidx',ls:'csec',nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',pea:'pea',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
+const HKEYS = {fd:'fund',lv:'cview',ld:'cday',lm:'cmine',li:'cidx',ls:'csec',nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',pea:'pea',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
 const HDEF = {view:'essential',sort:'mcap',dir:-1};
 function encodeState(o){
   const parts=[];
@@ -3751,6 +3830,7 @@ function currentState(){
   if(!GLOBAL_NAV.includes(t)) o.idx=st.idx;
   if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,pea:st.pea,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,view:st.view,sort:st.sort,dir:st.dir});
   if(t==='compare') o.cmp=CMP;
+  if(t==='funds') o.fund=st.fund;
   if(t==='cal') Object.assign(o,{cview:st.cview==='m'?'m':'',cday:st.cday===TODAY?'':st.cday});
   if(t==='cal'||t==='divs') Object.assign(o,{cmine:st.cmine,cidx:st.cidx,csec:st.csec});
   if(t==='news'&&featOn('newsf')) Object.assign(o,{nmine:st.nmine,ntype:st.ntype,nidx:st.nidx,nsec:st.nsec,nctry:st.nctry,nsrc:st.nsrc,nq:st.nq});
@@ -3783,6 +3863,7 @@ function applyState(o){
       if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>own(BYID,id));if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
       if(t==='news'){const ok=(v,a)=>a.includes(v)?v:'';st.nmine=o.nmine==='1'?'1':'';st.ntype=ok(o.ntype,NTYPES.map(x=>x[0]));st.nidx=ok(o.nidx,Object.keys(DATA.indices));
         st.nsec=ok(o.nsec,ALL.map(c=>c.sector));st.nctry=ok(o.nctry,ALL.map(c=>c.country));st.nsrc=ok(o.nsrc,NEWS.map(x=>x.s));st.nq=o.nq||'';}
+      if(t==='funds') st.fund=own(FUNDK,o.fund)?o.fund:'';
       if(t==='cal'||t==='divs'){const ok=(v,a)=>a.includes(v)?v:'';st.cview=o.cview==='m'?'m':'w';st.cday=/^20\d\d-\d\d-\d\d$/.test(o.cday||'')&&!isNaN(Date.parse(o.cday))?o.cday:TODAY;
         st.cmine=ok(o.cmine,['wl','pf','my']);st.cidx=ok(o.cidx,Object.keys(DATA.indices));st.csec=ok(o.csec,ALL.map(c=>c.sector));}
       st.nav=t; switchTab(t);

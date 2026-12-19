@@ -15,7 +15,7 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13")
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
 
@@ -138,6 +138,9 @@ def split_payload(payload):
     if payload.get("fx_hist"):
         ext["fx"] = payload["fx_hist"]
     main.pop("fx_hist", None)
+    pages = main.pop("fpages", None)  # lot 5.2 : pages des fonds, lues seulement à leur ouverture
+    if pages:
+        details["__funds__"] = pages
     main["ext"] = sorted(ext)
     if ext:
         details["__ext__"] = ext
@@ -183,6 +186,9 @@ def write_site(payload, template, out_dir, live=None):
     ext = details.pop("__ext__", None)
     if ext:
         put("data/ext.json", dumps(ext))
+    pages = details.pop("__funds__", None)
+    if pages:
+        put("data/funds.json", dumps(pages))
     for cid, d in details.items():
         n = file_id(cid)
         assert n not in names, f"nom de fichier en double : {n}"

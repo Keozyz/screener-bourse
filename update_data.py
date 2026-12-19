@@ -52,6 +52,8 @@ import valhist as VH
 import events as EV
 import fiscal as FI
 import france as FRA
+import funds13f as F13
+import insiders as INS
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
@@ -948,6 +950,11 @@ def attach_news(payload):
     rules = FI.load("retenue_source.json")  # lot 4 : siège légal, PEA indicatif, retenue à la source
     out["tax"] = FI.compact(rules)
     out["companies"] = FI.attach(out.get("companies", []), FI.load("sieges.json"), {k: v["pays"] for k, v in rules["pays"].items()}, FI.overrides())
+    today = datetime.now().date()  # lot 5 : transactions des dirigeants et positions des fonds suivis (SEC)
+    out["companies"] = INS.attach(out["companies"], load_json(os.path.join(DATA_DIR, "insiders.json"), {}), today)
+    out["companies"], out["funds"], out["fpages"], out["f13_cov"] = F13.attach(out["companies"], load_json(os.path.join(DATA_DIR, "funds13f.json"), {}))
+    for c in out["companies"]:
+        c.pop("spl", None)  # ne sert qu'à ces deux calculs
     return out
 
 
@@ -1007,6 +1014,7 @@ def quick_update():
         row.setdefault("stale", False)
         bench = hist.get(INDICES[row["index"]]["bench"])
         t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None, weekly.get(row["id"]))
+        row["spl"] = EV.splits(hist.get(row["id"])) or row.get("spl")
         if t:
             row.update(t)
             ok += 1
@@ -1188,6 +1196,7 @@ def main():
             row.update(EV.info_dates(info, today, EV.recent(hist.get(s))))
         dm = DIV_M.get(s)
         dv = EV.dividends(*dm, today.year) if dm else None
+        row["spl"] = EV.splits(hist.get(s)) or (prev.get(s) or {}).get("spl")
         if dv:
             row["dvh"] = dv
         elif not dm and s in prev and prev[s].get("dvh"):
