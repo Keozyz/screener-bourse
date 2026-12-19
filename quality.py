@@ -9,7 +9,7 @@
 """
 import math
 
-INDICES = ("SP500", "STOXX600")
+INDICES = ("SP500", "STOXX600", "FR1B")
 SUB_UNITS = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
 
 FILL_FIELDS = [
@@ -80,7 +80,7 @@ def fill_rates(companies, fields=FILL_FIELDS):
     for k, label in fields:
         r = {"k": k, "label": label}
         for idx in INDICES:
-            sub = [c for c in companies if c.get("index") == idx]
+            sub = [c for c in companies if idx in (c.get("ix") or [c.get("index")])]
             r[idx] = round(100 * sum(1 for c in sub if c.get(k) not in (None, "", [], {})) / len(sub), 1) if sub else None
         rows.append(r)
     return rows
@@ -97,7 +97,7 @@ def build(companies, generated, freshness=None, failed=None, fixed=None, stale=N
                 v["ex"].append(f"{c['id']} ({msg})")
     return {
         "generated": generated, "n": len(companies),
-        "by_index": {i: sum(1 for c in companies if c.get("index") == i) for i in INDICES},
+        "by_index": {i: sum(1 for c in companies if i in (c.get("ix") or [c.get("index")])) for i in INDICES},
         "fill": fill_rates(companies),
         "fixed": {k: {"n": len(v), "ex": v[:8]} for k, v in sorted((fixed or {}).items(), key=lambda x: -len(x[1]))},
         "violations": viol,
@@ -115,7 +115,7 @@ def log_report(rep, log):
         log(f"  Fraîcheur {k} : séance {v['last_date']} / attendue {v['expected']} "
             f"(retard {v['lag']}, {v['n_late']} titres en retard, {v['n_missing']} sans cours){' ALERTE' if v['alert'] else ''}")
     low = [r for r in rep["fill"] if any((r[i] or 0) < 80 for i in INDICES)]
-    log("  Remplissage < 80 % : " + (", ".join(f"{r['label']} {r['SP500']}/{r['STOXX600']} %" for r in low) or "aucun"))
+    log("  Remplissage < 80 % : " + (", ".join(f"{r['label']} {r['SP500']}/{r['STOXX600']}/{r['FR1B']} %" for r in low) or "aucun"))
     log("  Aberrations mises à n.d. : " + (", ".join(f"{k} {v['n']}" for k, v in rep["fixed"].items()) or "aucune"))
     log("  Incohérences restantes : " + (", ".join(f"{k} {v['n']} (ex. {v['ex'][0]})" for k, v in rep["violations"].items()) or "aucune"))
     log(f"  En échec : {len(rep['failed'])} {rep['failed'][:10]} · sans cours : {len(rep['no_price'])} {rep['no_price'][:10]}"

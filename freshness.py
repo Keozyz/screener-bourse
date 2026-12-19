@@ -32,14 +32,14 @@ HOLIDAYS = {
         "2027-01-01", "2027-03-26", "2027-03-29",
     },
 }
-INDEX_MARKET = {"SP500": "US", "STOXX600": "EU"}
+INDEX_MARKET = {"SP500": "US", "STOXX600": "EU", "FR1B": "EU"}
 MAX_LAG = 0  # au-delà de 0 séance de retard sur la séance attendue : alerte
 
 
 def market_of(sym):
     """US pour les titres nord-américains (sans suffixe, .TO, ^GSPC), EU sinon."""
     if sym.startswith("^"):
-        return "EU" if sym in ("^STOXX", "^STOXX50E") else "US"
+        return "EU" if sym in ("^STOXX", "^STOXX50E", "^FCHI") else "US"
     if "." not in sym or sym.endswith((".TO", ".V")):
         return "US"
     return "EU"
@@ -81,7 +81,7 @@ def report(companies, markets, now=None):
     now = now or datetime.now(timezone.utc)
     out = {}
     for idx, mkt in INDEX_MARKET.items():
-        rows = [c for c in companies if c.get("index") == idx]
+        rows = [c for c in companies if idx in (c.get("ix") or [c.get("index")])]
         if not rows:
             continue
         exp = expected_session(mkt, now)

@@ -43,14 +43,24 @@ def test_one_rank_one_per_index(data):
         assert sum(1 for c in data["companies"] if c["index"] == idx and c.get("rank") == 1) == 1
 
 
+def test_no_duplicate_between_universes(data):
+    """Lot 4.3 : une société = une fiche, avec la liste de ses univers."""
+    ids = [c["id"] for c in data["companies"]]
+    isins = [c["isin"] for c in data["companies"] if c.get("isin")]
+    assert len(ids) == len(set(ids)) and len(isins) == len(set(isins))
+    if "FR1B" in data["indices"]:
+        assert all(c["index"] in c["ix"] for c in data["companies"])
+        assert 100 <= sum("FR1B" in c["ix"] for c in data["companies"]) <= 160
+
+
 def test_freshness_present(data):
-    assert set(data.get("freshness", {})) == {"SP500", "STOXX600"}
+    assert set(data.get("freshness", {})) == set(data["indices"])
 
 
 def test_reweight_reproduces_published_scores_and_ranks(data):
     """U3 : la page (reweight, poids W0) retrouve 100 % des notes et rangs publiés."""
     from jsengine import block, run
-    cols = ["id", "index", "sector"] + [f"s_{p}" for p in ("valuation", "growth", "profitability", "health", "dividend", "technical")]
+    cols = ["id", "index", "ix", "s_ix", "sector"] + [f"s_{p}" for p in ("valuation", "growth", "profitability", "health", "dividend", "technical")]
     recs = [{k: c.get(k) for k in cols} for c in data["companies"]]
     w = {k: round(v * 100) for k, v in data["weights"].items()}
     res = run(block("REWEIGHT") + f"\nconst __r=reweight({json.dumps(recs)},{json.dumps(w)});", "Object.fromEntries(__r)")

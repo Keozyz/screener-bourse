@@ -824,6 +824,7 @@ body.beg .adv{display:none!important}
         <button class="sdl" data-csv="watch"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Ma liste<small id="csvWatchN"></small></span></button>
         <button class="sdl" data-csv="SP500"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
         <button class="sdl" data-csv="STOXX600"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
+        <button class="sdl" data-csv="FR1B"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>France : plus de 1 Md€<small class="csvN" data-ix="FR1B"></small></span></button>
         <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
         </div>
     </div>
@@ -848,6 +849,7 @@ body.beg .adv{display:none!important}
       <select id="fTheme" aria-label="Thème"><option value="">Tous les thèmes</option></select>
       <select id="fSector" aria-label="Secteur"><option value="">Tous les secteurs</option></select>
       <select id="fCountry" aria-label="Pays"><option value="">Tous les pays</option></select>
+      <select id="fPea" aria-label="PEA" title="Éligible PEA (indicatif), à vérifier auprès de votre courtier" hidden><option value="">PEA</option><option value="1">Éligible PEA (indicatif)</option></select>
       <select id="fSignal" aria-label="Signal" hidden><option value=""></option></select>
       <select id="fGrade" aria-label="Note" hidden><option value=""></option></select>
       <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
@@ -920,7 +922,7 @@ function forgetDevice(){
 // Langues de l'interface (lot 1.2). Le français est la langue source : chaque clé de I18N.en est le texte français affiché,
 // éventuellement avec des repères {0}, {1}… à la place des nombres et des dates (formatés dans la langue active).
 // Tant que FEATURES.i18n est faux, le site reste en français (aperçu : localStorage feat_i18n = 1).
-const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false};
+const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false,divnet:true,pea:false};
 const featOn=k=>FEATURES[k]||store.get('feat_'+k)==='1'; // drapeau, ou essai local d'une partie inachevée
 /*LEVEL>*/
 // Lot 2.4 : mode Débutant / Avancé. Nouveau visiteur : Débutant. Visiteur qui a déjà des réglages : Avancé (rien ne change pour lui).
@@ -933,6 +935,7 @@ const I18N_ON=FEATURES.i18n||(typeof store!=='undefined'&&store.get('feat_i18n')
 const LANG=(()=>{if(!I18N_ON)return 'fr';const s=typeof store!=='undefined'?store.get('lang'):null;if(s==='fr'||s==='en')return s;
   return /^fr\b/i.test((typeof navigator!=='undefined'&&navigator.language)||'fr')?'fr':'en';})();
 const LOC=LANG==='en'?'en-GB':'fr-FR';
+if(LANG==='en'&&typeof DATA!=='undefined'&&DATA.indices&&DATA.indices.FR1B)DATA.indices.FR1B='France: over €1bn';
 const I18N_MISS=new Set();
 let I18N_KEEP=null;
 // nombres (avec signe, séparateurs, %, unités monétaires) et dates en français ou en anglais : remplacés par {n} dans la clé
@@ -1017,12 +1020,12 @@ const roundEven = x => Math.abs(x%1)===0.5 ? 2*Math.round(x/2) : Math.round(x);
 function reweight(list, w){
   const sum = WKEYS.reduce((t,k)=>t+(w[k]>0?w[k]:0),0); if(!(sum>0)) return null;
   const W = WKEYS.filter(k=>w[k]>0).map(k=>[k,w[k]/sum]), by = {}, out = new Map();
-  list.forEach(c=>(by[c.index]=by[c.index]||[]).push(c));
-  for(const g of Object.values(by)){
-    const n = g.length, t = g.map(c=>roundEven(W.reduce((s,[k,x])=>{const v=c['s_'+k];return s+((v==null||Number.isNaN(v))?50:v)*x;},0)*1000)/1000); // U3 : classement sur score_raw (au millième), comme scoring.py
+  list.forEach(c=>(c.ix||[c.index]).forEach(k=>(by[k]=by[k]||[]).push(c)));
+  for(const [ix,g] of Object.entries(by)){
+    const n = g.length, t = g.map(c=>roundEven(W.reduce((s,[k,x])=>{const v=c.index!==ix&&c.s_ix&&c.s_ix[ix]?c.s_ix[ix][WKEYS.indexOf(k)]:c['s_'+k];return s+((v==null||Number.isNaN(v))?50:v)*x;},0)*1000)/1000); // U3 : classement sur score_raw (au millième), comme scoring.py
     const ord = t.map((v,i)=>i).sort((a,b)=>t[a]-t[b]), pr = new Array(n);
     for(let i=0;i<n;){let j=i;while(j+1<n&&t[ord[j+1]]===t[ord[i]])j++;for(let k=i;k<=j;k++)pr[ord[k]]=(i+j)/2+1;i=j+1;}
-    g.forEach((c,i)=>{let rk=1,srk=1;for(let j=0;j<n;j++){if(t[j]>t[i]){rk++;if(g[j].sector===c.sector)srk++;}}
+    g.forEach((c,i)=>{if(c.index!==ix)return;let rk=1,srk=1;for(let j=0;j<n;j++){if(t[j]>t[i]){rk++;if(g[j].sector===c.sector)srk++;}}
       out.set(c.id,{score_raw:t[i],score:roundEven(pr[i]/n*100),rank:rk,sector_rank:srk});});
   }
   return out;
@@ -1045,12 +1048,18 @@ const weightsLine = () => WKEYS.filter(k=>WCUR[k]>0).map(k=>`${PNAME[k]} <b>${wP
 const TODAY = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 const nextEarn = c => c.next_earnings&&c.next_earnings>=TODAY?c.next_earnings:null; // jamais une date passée
 const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?fr(c.net_margin*100,0)+NBSP+'% contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
-const IDXSHORT = {SP500:"US",STOXX600:"EU"};
+const IDXSHORT = {SP500:"US",STOXX600:"EU",FR1B:"FR"}, IDXLAB = {SP500:"S&P 500",STOXX600:"STOXX 600",FR1B:"France"}, IXK = ['SP500','STOXX600','FR1B'].filter(k=>(DATA.indices||{})[k]);
+/*IX>*/
+// Lot 4.3 : une société peut appartenir à plusieurs univers (ix) ; index reste son univers principal
+const ixOf = c => c.ix||[c.index], inIx = (c,k) => c.ix?c.ix.includes(k):c.index===k;
+const uniOf = (c,sel) => inIx(c,sel)?sel:c.index; // univers des percentiles : celui affiché, sinon le principal
+/*<IX*/
+const uni = c => uniOf(c,st.idx), ixNames = c => ixOf(c).map(k=>DATA.indices[k]||k).join(' · '), benchName = k => (DATA.bench||{})[k]||DATA.indices[k]||k;
 const MOATSRC = {NET:["Effets de réseau","Le service gagne en valeur à chaque nouvel utilisateur : un nouvel entrant part de zéro."],SWI:["Coûts de changement","Changer de fournisseur coûte cher, est risqué ou long : les clients restent et acceptent des hausses de prix."],INT:["Actifs intangibles","Marques, brevets, licences ou autorisations impossibles à copier."],COST:["Avantage de coût","Produit moins cher que tous ses concurrents (échelle, procédé, emplacement)."],SCALE:["Taille efficiente","Marché trop petit pour plus d'un ou deux acteurs rentables : personne n'a intérêt à entrer."]};
 
 /* ============ état ============ */
-const st = {hv:hvLoad(store.get('hv')), idx:pick(store.get('idx'),['SP500','STOXX600'],'SP500'), ccy:pick(store.get('ccy'),['USD','EUR'],'USD'), q:"", theme:"", sector:"", country:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"mcap", dir:-1, tab:"home"};
-const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : ALL.filter(c=>c.index===st.idx);
+const st = {hv:hvLoad(store.get('hv')), idx:pick(store.get('idx'),IXK,'SP500'), ccy:pick(store.get('ccy'),['USD','EUR'],'USD'), q:"", theme:"", sector:"", country:"", pea:"", signal:"", grade:"", moat:"", ai:"", cap:"", preset:"", view:"essential", sort:"mcap", dir:-1, tab:"home"};
+const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : ALL.filter(c=>inIx(c,st.idx));
 
 /* ============ formats ============ */
 const nul = v => v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v)); // NaN et ±Infinity = n.d.
@@ -1064,9 +1073,9 @@ const noApos = x => x.replace(/'/g,'');
 const dateLong=d=>{const t=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(t)?String(d||''):t.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',{day:'numeric',month:'long',year:'numeric'});};
 /*PLACES>*/
 // Libellés de données venus de sources anglaises (industries, lieux) ou françaises (pays, secteurs), affichés dans la langue choisie.
-const IND_FR={"Advertising":"Publicité","Advertising Agencies":"Agences de publicité","Aerospace & Defense":"Aéronautique et défense","Agricultural & Farm Machinery":"Machines agricoles","Agricultural Inputs":"Intrants agricoles","Agricultural Products & Services":"Produits et services agricoles","Air Freight & Logistics":"Fret aérien et logistique","Airlines":"Compagnies aériennes","Airports & Air Services":"Aéroports et services aériens","Aluminum":"Aluminium","Apparel Manufacturing":"Fabrication de vêtements","Apparel Retail":"Distribution de vêtements","Apparel, Accessories & Luxury Goods":"Habillement, accessoires et luxe","Application Software":"Logiciels applicatifs","Asset Management":"Gestion d'actifs","Asset Management & Custody Banks":"Gestion d'actifs et conservation","Auto & Truck Dealerships":"Concessionnaires automobiles et poids lourds","Auto Manufacturers":"Constructeurs automobiles","Auto Parts":"Équipementiers automobiles","Automobile Manufacturers":"Constructeurs automobiles","Automotive Parts & Equipment":"Équipementiers automobiles","Automotive Retail":"Distribution automobile","Banks - Diversified":"Banques diversifiées","Banks - Regional":"Banques régionales","Beverages - Brewers":"Brasseurs","Beverages - Non-Alcoholic":"Boissons sans alcool","Beverages - Wineries & Distilleries":"Vins et spiritueux","Biotechnology":"Biotechnologies","Broadcasting":"Radiodiffusion et télévision","Broadline Retail":"Distribution généraliste","Building Materials":"Matériaux de construction","Building Products":"Produits pour le bâtiment","Building Products & Equipment":"Produits et équipements pour le bâtiment","Cable & Satellite":"Câble et satellite","Capital Markets":"Marchés de capitaux","Cargo Ground Transportation":"Transport routier de marchandises","Casinos & Gaming":"Casinos et jeux","Chemicals":"Chimie","Commercial & Residential Mortgage Finance":"Crédit immobilier","Commodity Chemicals":"Chimie de base","Communication Equipment":"Équipements de communication","Communications Equipment":"Équipements de communication","Computer & Electronics Retail":"Distribution informatique et électronique","Computer Hardware":"Matériel informatique","Confectioners":"Confiserie","Conglomerates":"Conglomérats","Construction & Engineering":"Construction et ingénierie","Construction Machinery & Heavy Transportation Equipment":"Engins de chantier et véhicules lourds","Construction Materials":"Matériaux de construction","Consulting Services":"Services de conseil","Consumer Electronics":"Électronique grand public","Consumer Finance":"Crédit à la consommation","Consumer Staples Merchandise Retail":"Distribution de biens de consommation courante","Copper":"Cuivre","Credit Services":"Services de crédit","Data Center REITs":"Foncières de centres de données","Data Processing & Outsourced Services":"Traitement de données et services externalisés","Department Stores":"Grands magasins","Diagnostics & Research":"Diagnostic et recherche","Discount Stores":"Magasins discount","Distillers & Vintners":"Vins et spiritueux","Distributors":"Distributeurs","Diversified Banks":"Banques diversifiées","Diversified Support Services":"Services aux entreprises diversifiés","Drug Manufacturers - General":"Laboratoires pharmaceutiques","Drug Manufacturers - Specialty & Generic":"Pharmacie spécialisée et génériques","Electric Utilities":"Électricité","Electrical Components & Equipment":"Composants et équipements électriques","Electrical Equipment & Parts":"Équipements et composants électriques","Electronic Components":"Composants électroniques","Electronic Equipment & Instruments":"Équipements et instruments électroniques","Electronic Gaming & Multimedia":"Jeux vidéo et multimédia","Electronic Manufacturing Services":"Sous-traitance électronique","Electronics & Computer Distribution":"Distribution électronique et informatique","Engineering & Construction":"Ingénierie et construction","Entertainment":"Divertissement","Environmental & Facilities Services":"Services environnementaux et gestion d'installations","Farm & Heavy Construction Machinery":"Machines agricoles et engins de chantier","Farm Products":"Produits agricoles","Fertilizers & Agricultural Chemicals":"Engrais et agrochimie","Financial Conglomerates":"Conglomérats financiers","Financial Data & Stock Exchanges":"Données financières et Bourses","Financial Exchanges & Data":"Bourses et données financières","Food Distribution":"Distribution alimentaire","Food Distributors":"Distributeurs alimentaires","Food Retail":"Commerce alimentaire","Footwear":"Chaussures","Footwear & Accessories":"Chaussures et accessoires","Furnishings, Fixtures & Appliances":"Ameublement, aménagement et électroménager","Gambling":"Jeux d'argent","Gas Utilities":"Distribution de gaz","Gold":"Or","Grocery Stores":"Supermarchés","Health Care Distributors":"Distribution de produits de santé","Health Care Equipment":"Équipements médicaux","Health Care Facilities":"Établissements de santé","Health Care REITs":"Foncières de santé","Health Care Services":"Services de santé","Health Care Supplies":"Fournitures médicales","Health Care Technology":"Technologies de santé","Heavy Electrical Equipment":"Équipements électriques lourds","Home Improvement Retail":"Bricolage","Homebuilding":"Construction de logements","Homefurnishing Retail":"Distribution d'ameublement","Hotel & Resort REITs":"Foncières hôtelières","Hotels, Resorts & Cruise Lines":"Hôtels, villages de vacances et croisières","Household & Personal Products":"Produits ménagers et d'hygiène","Household Appliances":"Électroménager","Household Products":"Produits ménagers","Human Resource & Employment Services":"Ressources humaines et emploi","IT Consulting & Other Services":"Conseil et services informatiques","Independent Power Producers & Energy Traders":"Producteurs indépendants et négoce d'énergie","Industrial Conglomerates":"Conglomérats industriels","Industrial Distribution":"Distribution industrielle","Industrial Gases":"Gaz industriels","Industrial Machinery & Supplies & Components":"Machines, fournitures et composants industriels","Industrial REITs":"Foncières logistiques et industrielles","Information Technology Services":"Services informatiques","Insurance - Diversified":"Assurance diversifiée","Insurance - Life":"Assurance vie","Insurance - Property & Casualty":"Assurance dommages","Insurance - Reinsurance":"Réassurance","Insurance Brokers":"Courtage d'assurance","Integrated Freight & Logistics":"Fret et logistique intégrés","Integrated Oil & Gas":"Pétrole et gaz intégrés","Integrated Telecommunication Services":"Opérateurs télécoms intégrés","Interactive Home Entertainment":"Jeux vidéo","Interactive Media & Services":"Médias et services interactifs","Internet Content & Information":"Contenus et informations en ligne","Internet Retail":"Commerce en ligne","Internet Services & Infrastructure":"Services et infrastructures internet","Investment Banking & Brokerage":"Banque d'investissement et courtage","Leisure":"Loisirs","Leisure Products":"Produits de loisirs","Life & Health Insurance":"Assurance vie et santé","Life Sciences Tools & Services":"Outils et services pour les sciences de la vie","Lodging":"Hébergement","Luxury Goods":"Luxe","Managed Health Care":"Assurance santé","Marine Shipping":"Transport maritime","Medical Care Facilities":"Établissements de soins","Medical Devices":"Dispositifs médicaux","Medical Distribution":"Distribution médicale","Medical Instruments & Supplies":"Instruments et fournitures médicales","Metal Fabrication":"Transformation des métaux","Metal, Glass & Plastic Containers":"Emballages en métal, verre et plastique","Movies & Entertainment":"Cinéma et divertissement","Multi-Family Residential REITs":"Foncières résidentielles collectives","Multi-Sector Holdings":"Holdings diversifiées","Multi-Utilities":"Services aux collectivités diversifiés","Multi-line Insurance":"Assurance multibranche","Office REITs":"Foncières de bureaux","Oil & Gas E&P":"Exploration et production pétrolières","Oil & Gas Equipment & Services":"Équipements et services pétroliers","Oil & Gas Exploration & Production":"Exploration et production pétrolières","Oil & Gas Integrated":"Pétrole et gaz intégrés","Oil & Gas Midstream":"Transport et stockage d'hydrocarbures","Oil & Gas Refining & Marketing":"Raffinage et distribution de produits pétroliers","Oil & Gas Storage & Transportation":"Stockage et transport d'hydrocarbures","Other Industrial Metals & Mining":"Autres métaux industriels et mines","Other Precious Metals & Mining":"Autres métaux précieux et mines","Other Specialized REITs":"Autres foncières spécialisées","Other Specialty Retail":"Autres commerces spécialisés","Packaged Foods":"Produits alimentaires transformés","Packaged Foods & Meats":"Produits alimentaires transformés et viandes","Packaging & Containers":"Emballages","Paper & Paper Products":"Papier et produits papetiers","Paper & Plastic Packaging Products & Materials":"Emballages en papier et en plastique","Passenger Airlines":"Compagnies aériennes","Passenger Ground Transportation":"Transport terrestre de voyageurs","Personal Care Products":"Produits d'hygiène et de soin","Pharmaceuticals":"Pharmacie","Property & Casualty Insurance":"Assurance dommages","Publishing":"Édition","REIT - Diversified":"Foncières diversifiées","REIT - Healthcare Facilities":"Foncières de santé","REIT - Industrial":"Foncières logistiques et industrielles","REIT - Office":"Foncières de bureaux","REIT - Retail":"Foncières commerciales","Rail Transportation":"Transport ferroviaire","Railroads":"Chemins de fer","Real Estate - Development":"Promotion immobilière","Real Estate - Diversified":"Immobilier diversifié","Real Estate Services":"Services immobiliers","Regional Banks":"Banques régionales","Reinsurance":"Réassurance","Rental & Leasing Services":"Location et crédit-bail","Research & Consulting Services":"Études et conseil","Residential Construction":"Construction résidentielle","Restaurants":"Restauration","Retail REITs":"Foncières commerciales","Scientific & Technical Instruments":"Instruments scientifiques et techniques","Security & Protection Services":"Sécurité et protection","Self-Storage REITs":"Foncières de garde-meubles","Semiconductor Equipment & Materials":"Équipements et matériaux pour semi-conducteurs","Semiconductor Materials & Equipment":"Matériaux et équipements pour semi-conducteurs","Semiconductors":"Semi-conducteurs","Single-Family Residential REITs":"Foncières de maisons individuelles","Soft Drinks & Non-alcoholic Beverages":"Boissons sans alcool","Software - Application":"Logiciels applicatifs","Software - Infrastructure":"Logiciels d'infrastructure","Specialized Consumer Services":"Services aux particuliers spécialisés","Specialty Business Services":"Services aux entreprises spécialisés","Specialty Chemicals":"Chimie de spécialité","Specialty Industrial Machinery":"Machines industrielles spécialisées","Specialty Retail":"Commerce spécialisé","Staffing & Employment Services":"Intérim et services de l'emploi","Steel":"Acier","Systems Software":"Logiciels systèmes","Technology Distributors":"Distribution de produits technologiques","Technology Hardware, Storage & Peripherals":"Matériel informatique, stockage et périphériques","Telecom Services":"Services de télécommunications","Telecom Tower REITs":"Foncières de tours de télécommunications","Timber REITs":"Foncières forestières","Tobacco":"Tabac","Tools & Accessories":"Outillage et accessoires","Trading Companies & Distributors":"Négoce et distribution","Transaction & Payment Processing Services":"Traitement des paiements","Travel Services":"Services de voyage","Utilities - Diversified":"Services aux collectivités diversifiés","Utilities - Independent Power Producers":"Producteurs indépendants d'électricité","Utilities - Regulated Electric":"Électricité réglementée","Utilities - Regulated Gas":"Gaz réglementé","Utilities - Regulated Water":"Eau réglementée","Utilities - Renewable":"Énergies renouvelables","Waste Management":"Gestion des déchets","Water Utilities":"Distribution d'eau","Wireless Telecommunication Services":"Opérateurs de téléphonie mobile"};
+const IND_FR={"Advertising":"Publicité","Advertising Agencies":"Agences de publicité","Aerospace & Defense":"Aéronautique et défense","Agricultural & Farm Machinery":"Machines agricoles","Agricultural Inputs":"Intrants agricoles","Agricultural Products & Services":"Produits et services agricoles","Air Freight & Logistics":"Fret aérien et logistique","Airlines":"Compagnies aériennes","Airports & Air Services":"Aéroports et services aériens","Aluminum":"Aluminium","Apparel Manufacturing":"Fabrication de vêtements","Apparel Retail":"Distribution de vêtements","Apparel, Accessories & Luxury Goods":"Habillement, accessoires et luxe","Application Software":"Logiciels applicatifs","Asset Management":"Gestion d'actifs","Asset Management & Custody Banks":"Gestion d'actifs et conservation","Auto & Truck Dealerships":"Concessionnaires automobiles et poids lourds","Auto Manufacturers":"Constructeurs automobiles","Auto Parts":"Équipementiers automobiles","Automobile Manufacturers":"Constructeurs automobiles","Automotive Parts & Equipment":"Équipementiers automobiles","Automotive Retail":"Distribution automobile","Banks - Diversified":"Banques diversifiées","Banks - Regional":"Banques régionales","Beverages - Brewers":"Brasseurs","Beverages - Non-Alcoholic":"Boissons sans alcool","Beverages - Wineries & Distilleries":"Vins et spiritueux","Biotechnology":"Biotechnologies","Broadcasting":"Radiodiffusion et télévision","Broadline Retail":"Distribution généraliste","Building Materials":"Matériaux de construction","Building Products":"Produits pour le bâtiment","Building Products & Equipment":"Produits et équipements pour le bâtiment","Cable & Satellite":"Câble et satellite","Capital Markets":"Marchés de capitaux","Cargo Ground Transportation":"Transport routier de marchandises","Casinos & Gaming":"Casinos et jeux","Chemicals":"Chimie","Commercial & Residential Mortgage Finance":"Crédit immobilier","Commodity Chemicals":"Chimie de base","Communication Equipment":"Équipements de communication","Communications Equipment":"Équipements de communication","Computer & Electronics Retail":"Distribution informatique et électronique","Computer Hardware":"Matériel informatique","Confectioners":"Confiserie","Conglomerates":"Conglomérats","Construction & Engineering":"Construction et ingénierie","Construction Machinery & Heavy Transportation Equipment":"Engins de chantier et véhicules lourds","Construction Materials":"Matériaux de construction","Consulting Services":"Services de conseil","Consumer Electronics":"Électronique grand public","Consumer Finance":"Crédit à la consommation","Consumer Staples Merchandise Retail":"Distribution de biens de consommation courante","Copper":"Cuivre","Credit Services":"Services de crédit","Data Center REITs":"Foncières de centres de données","Data Processing & Outsourced Services":"Traitement de données et services externalisés","Department Stores":"Grands magasins","Diagnostics & Research":"Diagnostic et recherche","Discount Stores":"Magasins discount","Distillers & Vintners":"Vins et spiritueux","Distributors":"Distributeurs","Diversified Banks":"Banques diversifiées","Diversified Support Services":"Services aux entreprises diversifiés","Drug Manufacturers - General":"Laboratoires pharmaceutiques","Drug Manufacturers - Specialty & Generic":"Pharmacie spécialisée et génériques","Electric Utilities":"Électricité","Electrical Components & Equipment":"Composants et équipements électriques","Electrical Equipment & Parts":"Équipements et composants électriques","Electronic Components":"Composants électroniques","Electronic Equipment & Instruments":"Équipements et instruments électroniques","Electronic Gaming & Multimedia":"Jeux vidéo et multimédia","Electronic Manufacturing Services":"Sous-traitance électronique","Electronics & Computer Distribution":"Distribution électronique et informatique","Engineering & Construction":"Ingénierie et construction","Entertainment":"Divertissement","Environmental & Facilities Services":"Services environnementaux et gestion d'installations","Farm & Heavy Construction Machinery":"Machines agricoles et engins de chantier","Farm Products":"Produits agricoles","Fertilizers & Agricultural Chemicals":"Engrais et agrochimie","Financial Conglomerates":"Conglomérats financiers","Financial Data & Stock Exchanges":"Données financières et Bourses","Financial Exchanges & Data":"Bourses et données financières","Food Distribution":"Distribution alimentaire","Food Distributors":"Distributeurs alimentaires","Food Retail":"Commerce alimentaire","Footwear":"Chaussures","Footwear & Accessories":"Chaussures et accessoires","Furnishings, Fixtures & Appliances":"Ameublement, aménagement et électroménager","Gambling":"Jeux d'argent","Gas Utilities":"Distribution de gaz","Gold":"Or","Grocery Stores":"Supermarchés","Health Care Distributors":"Distribution de produits de santé","Health Care Equipment":"Équipements médicaux","Health Care Facilities":"Établissements de santé","Health Care REITs":"Foncières de santé","Health Care Services":"Services de santé","Health Care Supplies":"Fournitures médicales","Health Care Technology":"Technologies de santé","Heavy Electrical Equipment":"Équipements électriques lourds","Home Improvement Retail":"Bricolage","Homebuilding":"Construction de logements","Homefurnishing Retail":"Distribution d'ameublement","Hotel & Resort REITs":"Foncières hôtelières","Hotels, Resorts & Cruise Lines":"Hôtels, villages de vacances et croisières","Household & Personal Products":"Produits ménagers et d'hygiène","Household Appliances":"Électroménager","Household Products":"Produits ménagers","Human Resource & Employment Services":"Ressources humaines et emploi","IT Consulting & Other Services":"Conseil et services informatiques","Independent Power Producers & Energy Traders":"Producteurs indépendants et négoce d'énergie","Industrial Conglomerates":"Conglomérats industriels","Industrial Distribution":"Distribution industrielle","Industrial Gases":"Gaz industriels","Industrial Machinery & Supplies & Components":"Machines, fournitures et composants industriels","Industrial REITs":"Foncières logistiques et industrielles","Information Technology Services":"Services informatiques","Insurance - Diversified":"Assurance diversifiée","Insurance - Life":"Assurance vie","Insurance - Property & Casualty":"Assurance dommages","Insurance - Reinsurance":"Réassurance","Insurance Brokers":"Courtage d'assurance","Integrated Freight & Logistics":"Fret et logistique intégrés","Integrated Oil & Gas":"Pétrole et gaz intégrés","Integrated Telecommunication Services":"Opérateurs télécoms intégrés","Interactive Home Entertainment":"Jeux vidéo","Interactive Media & Services":"Médias et services interactifs","Internet Content & Information":"Contenus et informations en ligne","Internet Retail":"Commerce en ligne","Internet Services & Infrastructure":"Services et infrastructures internet","Investment Banking & Brokerage":"Banque d'investissement et courtage","Leisure":"Loisirs","Leisure Products":"Produits de loisirs","Life & Health Insurance":"Assurance vie et santé","Life Sciences Tools & Services":"Outils et services pour les sciences de la vie","Lodging":"Hébergement","Luxury Goods":"Luxe","Managed Health Care":"Assurance santé","Marine Shipping":"Transport maritime","Medical Care Facilities":"Établissements de soins","Medical Devices":"Dispositifs médicaux","Medical Distribution":"Distribution médicale","Medical Instruments & Supplies":"Instruments et fournitures médicales","Metal Fabrication":"Transformation des métaux","Metal, Glass & Plastic Containers":"Emballages en métal, verre et plastique","Movies & Entertainment":"Cinéma et divertissement","Multi-Family Residential REITs":"Foncières résidentielles collectives","Multi-Sector Holdings":"Holdings diversifiées","Multi-Utilities":"Services aux collectivités diversifiés","Multi-line Insurance":"Assurance multibranche","Office REITs":"Foncières de bureaux","Oil & Gas E&P":"Exploration et production pétrolières","Oil & Gas Equipment & Services":"Équipements et services pétroliers","Oil & Gas Exploration & Production":"Exploration et production pétrolières","Oil & Gas Integrated":"Pétrole et gaz intégrés","Oil & Gas Midstream":"Transport et stockage d'hydrocarbures","Oil & Gas Refining & Marketing":"Raffinage et distribution de produits pétroliers","Oil & Gas Storage & Transportation":"Stockage et transport d'hydrocarbures","Other Industrial Metals & Mining":"Autres métaux industriels et mines","Other Precious Metals & Mining":"Autres métaux précieux et mines","Other Specialized REITs":"Autres foncières spécialisées","Other Specialty Retail":"Autres commerces spécialisés","Packaged Foods":"Produits alimentaires transformés","Packaged Foods & Meats":"Produits alimentaires transformés et viandes","Packaging & Containers":"Emballages","Paper & Paper Products":"Papier et produits papetiers","Paper & Plastic Packaging Products & Materials":"Emballages en papier et en plastique","Passenger Airlines":"Compagnies aériennes","Passenger Ground Transportation":"Transport terrestre de voyageurs","Personal Care Products":"Produits d'hygiène et de soin","Pharmaceuticals":"Pharmacie","Property & Casualty Insurance":"Assurance dommages","Publishing":"Édition","REIT - Diversified":"Foncières diversifiées","REIT - Healthcare Facilities":"Foncières de santé","REIT - Industrial":"Foncières logistiques et industrielles","REIT - Office":"Foncières de bureaux","REIT - Retail":"Foncières commerciales","REIT - Hotel & Motel":"Foncières hôtelières","REIT - Residential":"Foncières résidentielles","Recreational Vehicles":"Véhicules de loisirs","Rail Transportation":"Transport ferroviaire","Railroads":"Chemins de fer","Real Estate - Development":"Promotion immobilière","Real Estate - Diversified":"Immobilier diversifié","Real Estate Services":"Services immobiliers","Regional Banks":"Banques régionales","Reinsurance":"Réassurance","Rental & Leasing Services":"Location et crédit-bail","Research & Consulting Services":"Études et conseil","Residential Construction":"Construction résidentielle","Restaurants":"Restauration","Retail REITs":"Foncières commerciales","Scientific & Technical Instruments":"Instruments scientifiques et techniques","Security & Protection Services":"Sécurité et protection","Self-Storage REITs":"Foncières de garde-meubles","Semiconductor Equipment & Materials":"Équipements et matériaux pour semi-conducteurs","Semiconductor Materials & Equipment":"Matériaux et équipements pour semi-conducteurs","Semiconductors":"Semi-conducteurs","Single-Family Residential REITs":"Foncières de maisons individuelles","Soft Drinks & Non-alcoholic Beverages":"Boissons sans alcool","Software - Application":"Logiciels applicatifs","Software - Infrastructure":"Logiciels d'infrastructure","Specialized Consumer Services":"Services aux particuliers spécialisés","Specialty Business Services":"Services aux entreprises spécialisés","Specialty Chemicals":"Chimie de spécialité","Specialty Industrial Machinery":"Machines industrielles spécialisées","Specialty Retail":"Commerce spécialisé","Staffing & Employment Services":"Intérim et services de l'emploi","Steel":"Acier","Systems Software":"Logiciels systèmes","Technology Distributors":"Distribution de produits technologiques","Technology Hardware, Storage & Peripherals":"Matériel informatique, stockage et périphériques","Telecom Services":"Services de télécommunications","Telecom Tower REITs":"Foncières de tours de télécommunications","Timber REITs":"Foncières forestières","Tobacco":"Tabac","Tools & Accessories":"Outillage et accessoires","Trading Companies & Distributors":"Négoce et distribution","Transaction & Payment Processing Services":"Traitement des paiements","Travel Services":"Services de voyage","Utilities - Diversified":"Services aux collectivités diversifiés","Utilities - Independent Power Producers":"Producteurs indépendants d'électricité","Utilities - Regulated Electric":"Électricité réglementée","Utilities - Regulated Gas":"Gaz réglementé","Utilities - Regulated Water":"Eau réglementée","Utilities - Renewable":"Énergies renouvelables","Waste Management":"Gestion des déchets","Water Utilities":"Distribution d'eau","Wireless Telecommunication Services":"Opérateurs de téléphonie mobile"};
 const US_STATE_FR={"California":"Californie","Florida":"Floride","Georgia":"Géorgie","Louisiana":"Louisiane","North Carolina":"Caroline du Nord","South Carolina":"Caroline du Sud","Pennsylvania":"Pennsylvanie","Virginia":"Virginie","West Virginia":"Virginie-Occidentale","New Mexico":"Nouveau-Mexique","D.C.":"D.C.","Alabama":"Alabama","Arizona":"Arizona","Arkansas":"Arkansas","Colorado":"Colorado","Connecticut":"Connecticut","Delaware":"Delaware","Idaho":"Idaho","Illinois":"Illinois","Indiana":"Indiana","Iowa":"Iowa","Kentucky":"Kentucky","Maine":"Maine","Maryland":"Maryland","Massachusetts":"Massachusetts","Michigan":"Michigan","Minnesota":"Minnesota","Missouri":"Missouri","Montana":"Montana","Nebraska":"Nebraska","Nevada":"Nevada","New Hampshire":"New Hampshire","New Jersey":"New Jersey","New York":"New York","Ohio":"Ohio","Oklahoma":"Oklahoma","Oregon":"Oregon","Rhode Island":"Rhode Island","Tennessee":"Tennessee","Texas":"Texas","Utah":"Utah","Washington":"Washington","Wisconsin":"Wisconsin","Kansas":"Kansas","Mississippi":"Mississippi","Vermont":"Vermont","Wyoming":"Wyoming","North Dakota":"North Dakota","South Dakota":"South Dakota","Hawaii":"Hawaii","Alaska":"Alaska"};
-const COUNTRY_EN={"Allemagne":"Germany","Australie":"Australia","Autriche":"Austria","Belgique":"Belgium","Bermudes":"Bermuda","Brésil":"Brazil","Chili":"Chile","Chine":"China","Danemark":"Denmark","Espagne":"Spain","Finlande":"Finland","France":"France","Grèce":"Greece","Géorgie":"Georgia","Hong Kong":"Hong Kong","Irlande":"Ireland","Israël":"Israel","Italie":"Italy","Jersey":"Jersey","Jordanie":"Jordan","Luxembourg":"Luxembourg","Norvège":"Norway","Pays-Bas":"Netherlands","Pologne":"Poland","Portugal":"Portugal","Royaume-Uni":"United Kingdom","Singapour":"Singapore","Suisse":"Switzerland","Suède":"Sweden","Ukraine":"Ukraine","États-Unis":"United States","Islande":"Iceland","Liechtenstein":"Liechtenstein","Canada":"Canada","Japon":"Japan","Mexique":"Mexico","République tchèque":"Czech Republic","Hongrie":"Hungary","Afrique du Sud":"South Africa","Inde":"India","Taïwan":"Taiwan","Corée du Sud":"South Korea","Chypre":"Cyprus","Malte":"Malta","Guernesey":"Guernsey","Île de Man":"Isle of Man","Curaçao":"Curaçao","Panama":"Panama","Uruguay":"Uruguay","Argentine":"Argentina"};
+const COUNTRY_EN={"Allemagne":"Germany","Australie":"Australia","Autriche":"Austria","Belgique":"Belgium","Bermudes":"Bermuda","Brésil":"Brazil","Chili":"Chile","Chine":"China","Danemark":"Denmark","Espagne":"Spain","Finlande":"Finland","France":"France","Grèce":"Greece","Géorgie":"Georgia","Hong Kong":"Hong Kong","Irlande":"Ireland","Israël":"Israel","Italie":"Italy","Jersey":"Jersey","Jordanie":"Jordan","Luxembourg":"Luxembourg","Norvège":"Norway","Pays-Bas":"Netherlands","Pologne":"Poland","Rép. tchèque":"Czech Republic","Portugal":"Portugal","Royaume-Uni":"United Kingdom","Singapour":"Singapore","Suisse":"Switzerland","Suède":"Sweden","Ukraine":"Ukraine","États-Unis":"United States","Islande":"Iceland","Liechtenstein":"Liechtenstein","Canada":"Canada","Japon":"Japan","Mexique":"Mexico","République tchèque":"Czech Republic","Hongrie":"Hungary","Afrique du Sud":"South Africa","Inde":"India","Taïwan":"Taiwan","Corée du Sud":"South Korea","Chypre":"Cyprus","Malte":"Malta","Guernesey":"Guernsey","Île de Man":"Isle of Man","Curaçao":"Curaçao","Panama":"Panama","Uruguay":"Uruguay","Argentine":"Argentina"};
 const COUNTRY_FR=Object.fromEntries(Object.entries(COUNTRY_EN).map(([f,e])=>[e,f]));
 const SECTOR_EN={"Autre":"Other","Communication":"Communication Services","Conso. de base":"Consumer Staples","Conso. discrétionnaire":"Consumer Discretionary","Finance":"Financials","Immobilier":"Real Estate","Industrie":"Industrials","Matériaux":"Materials","Santé":"Health Care","Services publics":"Utilities","Technologie":"Technology","Énergie":"Energy"};
 const cleanPlace=s=>{s=String(s==null?'':s).replace(/\[\d+\]/g,'').trim();return /^(none|null|n\/a|nan)?$/i.test(s)?'':s;};
@@ -1219,6 +1228,8 @@ const G = {
   quick_ratio:{n:"Quick ratio",d:"Comme le ratio de liquidité mais sans les stocks.",f:"(Actifs courants − stocks) / passifs courants",r:"> 1 : sain.",dir:1},
   piotroski:{n:"Piotroski F-score",d:"Score de solidité financière de 0 à 9 (Joseph Piotroski, 2000) : 9 tests binaires sur la rentabilité, l'endettement et l'efficacité.",f:"Somme de 9 critères (1 point chacun)",r:"8-9 : excellente dynamique ; 5-7 : correct ; 0-3 : fragilité.",dir:1,i:v=>lvl(v,[4,6,8],["Fragilité financière","Moyen","Bon","Excellent"])},
   altman_z:{n:"Altman Z-score",d:"Probabilité de faillite à 2 ans (Edward Altman, 1968), combinant 5 ratios. Non applicable aux banques et assurances.",f:"1,2·BFR/A + 1,4·RN cumulés/A + 3,3·EBIT/A + 0,6·Capi/Passif + 1,0·CA/A",r:"> 3 : zone sûre ; 1,8-3 : zone grise ; < 1,8 : risque de détresse.",dir:1,i:v=>lvl(v,[1.8,3],["Zone de détresse","Zone grise","Zone sûre"])},
+  div_net:{n:"Rendement après retenue étrangère",d:"Rendement du dividende une fois déduit l'impôt prélevé par le pays de la société, pour un résident fiscal français.",f:"Rendement × (1 − retenue à la source)",r:"Estimation, hors situation personnelle. La part au-dessus du taux de la convention se récupère sur demande auprès du pays concerné."},
+  div_fr:{n:"Rendement après impôt français",d:"Rendement restant après la retenue étrangère et le prélèvement forfaitaire unique, sur un compte-titres.",f:"Rendement × (1 − retenue − prélèvements sociaux − impôt restant après crédit d'impôt)",r:"Estimation, hors situation personnelle : sans option pour le barème, crédit d'impôt imputé sur la seule part d'impôt sur le revenu."},
   div_yield:{n:"Rendement du dividende",d:"Dividende annuel en % du cours.",f:"Dividende annuel / cours",r:"Un rendement très élevé (> 7 %) peut signaler un risque de baisse du dividende.",dir:1},
   payout:{n:"Taux de distribution",d:"Part du bénéfice versée en dividendes.",f:"Dividendes / bénéfice net",r:"30-60 % : équilibré ; > 90 % : peu de marge de sécurité (normal pour les foncières).",dir:-1},
   buyback_yield:{n:"Rendement des rachats",d:"Rachats d'actions nets des émissions, en % de la capitalisation.",f:"(Rachats − émissions) / capitalisation",r:"Retour à l'actionnaire équivalent à un dividende.",dir:1},
@@ -1366,7 +1377,7 @@ const MET = {
   op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
   debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
   current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${fr(v,1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
   beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
   rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
   pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
@@ -1384,7 +1395,7 @@ const VIEWS = {
   quality:["Qualité & rentabilité",["ticker","sector","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
   growth:["Croissance",["ticker","sector","rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40","revenue"]],
   health:["Solidité du bilan",["ticker","sector","net_debt_ebitda","debt_eq","interest_cov","current_ratio","piotroski","altman_z"]],
-  yield:["Rendement actionnaire",["ticker","sector","div_yield","payout","buyback_yield","shareholder_yield","shares_cagr3","fcf_yield"]],
+  yield:["Rendement actionnaire",["ticker","sector","div_yield",...(FEATURES.divnet?["div_net","div_fr"]:[]),"payout","buyback_yield","shareholder_yield","shares_cagr3","fcf_yield"]],
   technical:["Analyse technique",["ticker","sector","chg_1d","trend","rsi","macd","adx","dist_sma50","dist_sma200","sma_cross","ichimoku","pct_b","obv_trend"]],
   risk:["Momentum & risque",["ticker","sector","spark","chg_1d","perf_1w","perf_1m","perf_ytd","perf_1y","mom_12_1","rs_6m","from_high","beta","volatility","sharpe","max_dd"]],
 };
@@ -1455,6 +1466,7 @@ function filtered(){
     if(th && !(c.id in th.members)) return false;
     if(st.sector && c.sector!==st.sector) return false;
     if(st.country && c.country!==st.country) return false;
+    if(st.pea && !peaOK(c)) return false;
     if(st.moat==='any' && !c.moat) return false;
     if(st.moat==='none' && c.moat_eval!=='Aucun') return false;
     if(st.moat==='ne' && (c.moat||c.moat_eval)) return false;
@@ -1585,14 +1597,35 @@ function segTip(head,items,k,total,totName,fmt){
 
 /* ============ secteurs ============ */
 function median(a){a=a.filter(v=>!nul(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+/*TAX>*/
+// Lot 4.2 : rendement net pour un résident fiscal français. Taux : retenue_source.json (DATA.tax), jamais dans le code.
+function divNet(c,tax){
+  const r=tax&&c.txc?tax.pays[c.txc]:null,y=c.div_yield;
+  if(!r||r.w==null||!(y>0)) return null;
+  const after=y*(1-r.w);
+  if(r.cap==null&&r.w>0) return {r,after,fr:null};
+  const credit=Math.min(r.w,r.cap||0,tax.pfu.ir); // crédit d'impôt : plafonné par la convention, puis par l'impôt français
+  return {r,after,fr:y*(1-r.w-tax.pfu.ps-(tax.pfu.ir-credit))};
+}
+/*<TAX*/
+if(featOn('divnet')) ALL.forEach(c=>{const d=divNet(c,DATA.tax);c.div_net=d?d.after:null;c.div_fr=d?d.fr:null;});
+const peaOK = c => featOn('pea')&&c.pea===true, PEA_T = 'Éligible PEA (indicatif), à vérifier auprès de votre courtier';
+const peaTag = c => peaOK(c)?`<span class="tag aiG" title="${PEA_T}">PEA</span>`:'';
+function netTiles(c){
+  const d=featOn('divnet')?divNet(c,DATA.tax):null;if(!d)return '';
+  const P=v=>{const x=+(v*100).toFixed(2);return pct(v,(String(x).split('.')[1]||'').length);},r=d.r;
+  const t=(k,l,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${l} ${qi(k,c)}</div><div class="kv2">${pct(v,2)}</div><div class="ks"><span>${sub}</span></div></div>`;
+  return (r.w>0?t('div_net','Après retenue étrangère',d.after,`<span>Retenue ${P(r.w)}</span>${r.r&&r.cap<r.w?` · <span>${P(r.w-r.cap)} récupérables</span>`:''}`):'')
+    +t('div_fr','Après impôt français',d.fr,'Estimation, hors situation personnelle');
+}
 const SECMED={};
 const GRPMED={};
 function computeGroupMedians(){
-  const by={};ALL.forEach(c=>{if(c.sk_group){const k=c.index+'|'+c.sk_group;(by[k]=by[k]||[]).push(c)}});
+  const by={};ALL.forEach(c=>{if(c.sk_group)ixOf(c).forEach(i=>{const k=i+'|'+c.sk_group;(by[k]=by[k]||[]).push(c)})});
   for(const [g,arr] of Object.entries(by)){GRPMED[g]={};Object.keys(SKD).forEach(id=>GRPMED[g]['k_'+id]=median(arr.map(c=>c['k_'+id])))}
 }
 function computeMedians(){
-  const by={}; ALL.forEach(c=>{const k=c.index+'|'+c.sector;(by[k]=by[k]||[]).push(c)});
+  const by={}; ALL.forEach(c=>ixOf(c).forEach(i=>{const k=i+'|'+c.sector;(by[k]=by[k]||[]).push(c)}));
   for(const [s,arr] of Object.entries(by)){SECARR[s]=arr;SECMED[s]={};const keys=new Set();arr.forEach(c=>Object.keys(c).forEach(k=>{if(typeof c[k]==='number')keys.add(k)}));
     for(const k of keys)SECMED[s][k]=median(arr.map(c=>c[k]).filter(v=>typeof v==='number'))}
 }
@@ -1613,7 +1646,7 @@ function renderSectors(){
 
 /* ============ fiche société ============ */
 function kv(c,rows){
-  const md=SECMED[c.index+'|'+c.sector]||{};
+  const md=SECMED[uni(c)+'|'+c.sector]||{};
   return `<div class="kv">${rows.map(([k,l,f])=>{const v=c[k],m=md[k],d=(G[k]||{}).dir;let dot='';
     if(isND(f(v)))return '';  // valeur indisponible : la ligne n'est pas affichée
     if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
@@ -1651,7 +1684,7 @@ const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
   if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div></div>`;
-  const md=GRPMED[c.index+'|'+c.sk_group]||{};
+  const md=GRPMED[uni(c)+'|'+c.sk_group]||{};
   const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
     let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
     return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p,c)}</span><span class="m">${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
@@ -1699,7 +1732,7 @@ function extLoad(){if(EXT)return Promise.resolve(EXT);
   if(!DATA.split){EXT={idx_w:{},fx:DATA.fx_hist||null};Object.entries(DATA.markets||{}).forEach(([k,m])=>{if(m.chart&&m.chart.w)EXT.idx_w[k]=m.chart.w;});return Promise.resolve(EXT);}
   if(!(DATA.ext||[]).length||!window.__fetchJSON){EXT={};return Promise.resolve(EXT);}
   return EXT_P||(EXT_P=window.__fetchJSON('data/ext.json',DATA.generated).then(d=>EXT=d||{},()=>EXT={}));}
-const IDX_CCY={SP500:'USD',STOXX600:'EUR'};
+const IDX_CCY={SP500:'USD',STOXX600:'EUR',FR1B:'EUR'};
 const smaA=(a,n)=>a.map((_,i)=>{if(i<n-1)return null;let s=0;for(let j=i-n+1;j<=i;j++){if(a[j]==null)return null;s+=a[j]}return s/n});
 const sdA=(a,n,m)=>a.map((_,i)=>{if(m[i]==null)return null;let s=0;for(let j=i-n+1;j<=i;j++)s+=(a[j]-m[i])**2;return Math.sqrt(s/(n-1))});
 const emaA=(a,n)=>{const k=2/(n+1);let e=null;return a.map(v=>{if(v==null)return e;e=e===null?v:e+k*(v-e);return e})};
@@ -1856,7 +1889,7 @@ function drawChart(c){
 const CMP_COL=['#d09a3c','#8e4a74'];
 function cmpSeries(c,S,wk,i0,N,ccy){
   const out=[];CH.cmp.slice(0,2).forEach((k,j)=>{let ch=null,lab='',cur='';
-    if(k==='idx'){lab=DATA.indices[c.index]||c.index;cur=IDX_CCY[c.index]||'';const m=(DATA.markets||{})[c.index];ch=wk?EXT&&EXT.idx_w&&EXT.idx_w[c.index]:m&&m.chart;}
+    if(k==='idx'){lab=benchName(c.index);cur=IDX_CCY[c.index]||'';const m=(DATA.markets||{})[c.index];ch=wk?EXT&&EXT.idx_w&&EXT.idx_w[c.index]:m&&m.chart;}
     else{const o=BYID[k];if(!o||o.id===c.id)return;lab=o.ticker;cur=o.px_ccy||o.currency||'';ch=o.chart?(wk?o.chart.w:o.chart):null;}
     if(!ch||!ch.c||!ch.c.length)return;
     const mode=ccy?fxModeOf(cur,ccy):null, fx=EXT&&EXT.fx;
@@ -1865,7 +1898,7 @@ function cmpSeries(c,S,wk,i0,N,ccy){
     out.push({lab,col:CMP_COL[j],v,chg:last==null?null:last/100-1});});
   return out;}
 function cmpPop(c){
-  const pop=$('#chCmpPop');if(!pop)return;const has=k=>CH.cmp.includes(k),ix=DATA.indices[c.index]||c.index;
+  const pop=$('#chCmpPop');if(!pop)return;const has=k=>CH.cmp.includes(k),ix=benchName(c.index);
   pop.innerHTML=`<div class="cmpp-h">Comparer en base 100</div>
     <button type="button" class="tbtn ${has('idx')?'on':''}" data-cmpk="idx" aria-pressed="${has('idx')}">${esc(ix)} (indice)</button>
     ${CH.cmp.filter(k=>k!=='idx').map(k=>BYID[k]?`<button type="button" class="tbtn on" data-cmpk="${esc(k)}" aria-pressed="true">${esc(BYID[k].ticker)} ✕</button>`:'').join('')}
@@ -2008,7 +2041,7 @@ const MAPLBL={chg_1d:"Variation du jour",score:"Note fondamentale",perf_1w:"Perf
 st.hix='SP500';
 function sessTxt(){
   const F=DATA.freshness||{},M=DATA.markets||{};
-  return ['SP500','STOXX600'].map(k=>{const d=(F[k]&&F[k].last_date)||(M[k]&&M[k].last_date);return d?`${esc((DATA.indices||{})[k]||k)} : séance du ${dfr(d)}`:''}).filter(Boolean).join(' · ');
+  return IXK.map(k=>{const d=(F[k]&&F[k].last_date)||(M[k]&&M[k].last_date);return d?`${esc((DATA.indices||{})[k]||k)} : séance du ${dfr(d)}`:''}).filter(Boolean).join(' · ');
 }
 function freshBanner(){
   const F=DATA.freshness||{};
@@ -2016,12 +2049,12 @@ function freshBanner(){
   if(!al.length) return '';
   return `<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
 }
-function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>c.index==='STOXX600'),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=LIVEAT?liveNote():'';}
+function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=LIVEAT?liveNote():'';}
 function idxCard(k){
-  const m=(DATA.markets||{})[k]||{},C=ALL.filter(c=>c.index===k);
+  const m=(DATA.markets||{})[k]||{},C=ALL.filter(c=>inIx(c,k));
   const up=C.filter(c=>c.chg_1d>0).length,dn=C.filter(c=>c.chg_1d<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
   const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark;
-  return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}</div>
+  return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}${benchName(k)!==DATA.indices[k]?` <small class="mut">${esc(benchName(k))}</small>`:''}</div>
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span></div>
     <div class="meta2"><span>Séance du ${dfr(m.last_date)}</span></div>
     <div class="spk">${spark(sp,150,58)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
@@ -2029,14 +2062,14 @@ function idxCard(k){
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
     <div class="meta2"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus de la MM200</span></div></div>`;
 }
-const hixSeg=()=>`<span class="sbtn hix">${['SP500','STOXX600'].map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${k==='SP500'?'S&P 500':'STOXX 600'}</button>`).join('')}</span>`;
+const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
 function moversHTML(){
-  const C=ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)).sort((a,b)=>b.chg_1d-a.chg_1d);
+  const C=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)).sort((a,b)=>b.chg_1d-a.chg_1d);
   const row=c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(c.chg_1d)}</div>`;
   return `<div class="mv mv1"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
 }
 function sectorsDayHTML(){
-  const by={};ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
+  const by={};ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
   return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
@@ -2045,11 +2078,11 @@ function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
   const L=ALL.filter(c=>c.next_earnings&&c.next_earnings>=today&&c.next_earnings<=lim).sort((a,b)=>a.next_earnings.localeCompare(b.next_earnings)||(b.mcap||0)-(a.mcap||0)).slice(0,12);
   const fresh=ALL.filter(c=>c.sk_new).sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,5);
-  return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)} <small>· ${c.index==='SP500'?'US':'EU'}</small></span><b style="font-size:12px">${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
+  return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)} <small>· ${IDXSHORT[c.index]}</small></span><b style="font-size:12px">${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
     +(fresh.length?`<h4 class="hsub">Résultats publiés cette semaine</h4>`+fresh.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><span class="tag aiG">Nouveau</span></div>`).join(''):'');
 }
 function signalsHTML(){
-  const C=ALL.filter(c=>c.index===st.hix);
+  const C=ALL.filter(c=>inIx(c,st.hix));
   const gc=C.filter(c=>c.sma_cross&&c.sma_cross_days<=5).sort((a,b)=>a.sma_cross_days-b.sma_cross_days).slice(0,6);
   const os=C.filter(c=>!nul(c.rsi)&&c.rsi<30).sort((a,b)=>a.rsi-b.rsi).slice(0,5), ob=C.filter(c=>c.rsi>70).sort((a,b)=>b.rsi-a.rsi).slice(0,5);
   const row=(c,r)=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${r}</div>`;
@@ -2063,7 +2096,7 @@ function renderHome(){
   const upd=(DATA.news||{}).updated;
   $('#tab-home').innerHTML=`
   <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc(dateFR(DATA.generated))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
-  <div class="icards">${idxCard('SP500')}${idxCard('STOXX600')}</div>
+  <div class="icards">${IXK.map(idxCard).join('')}</div>
   <div class="hgrid">
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
     <div class="hcard"><h3>STOXX 600 · variation du jour<span class="r"><a data-gomap="STOXX600">Carte détaillée ›</a></span></h3><div class="hmap" id="hmST"></div></div>
@@ -2113,7 +2146,7 @@ function newsMatch(it,f,co){
   if(f.src&&it.s!==f.src)return false;
   const ks=(it.k||[]).map(co).filter(Boolean);
   if(f.mine&&!ks.some(c=>f.mine.has(c.id)))return false;
-  if(f.idx&&!ks.some(c=>c.index===f.idx))return false;
+  if(f.idx&&!ks.some(c=>(c.ix||[c.index]).includes(f.idx)))return false;
   if(f.sec&&!ks.some(c=>c.sector===f.sec))return false;
   if(f.ctry&&!ks.some(c=>c.country===f.ctry))return false;
   if(f.q){const x=fold((it.t||'')+' '+(it.d||''));if(!fold(f.q).split(' ').every(w=>x.includes(w)))return false;}
@@ -2223,8 +2256,8 @@ function buildSide(){
   const a=(key,label,ic,nb)=>`<a data-nav="${esc(key)}" class="${cur===key?'on':''}"><span class="ic">${ic||''}</span>${label}${nb!==undefined?`<span class="nb">${nb}</span>`:''}</a>`;
   const today=NEWS.filter(it=>Date.now()/1000-it.ts<86400).length;
   let h=a('home','Accueil',ico('home'))+a('news','Actualités',ico('news'),today||undefined);
-  for(const ix of ['SP500','STOXX600']){
-    const L=ALL.filter(c=>c.index===ix),m=(DATA.markets||{})[ix]||{},P=ix+'/';
+  for(const ix of IXK){
+    const L=ALL.filter(c=>inIx(c,ix)),m=(DATA.markets||{})[ix]||{},P=ix+'/';
     const inPreset=cur.startsWith(P+'preset:'),inTheme=cur.startsWith(P+'theme:');
     h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(m.chg_1d)}</span>`
       +a(P+'list:all','Toutes les actions',ico('all'),L.length)
@@ -2255,8 +2288,8 @@ function goWatch(){
 function goList(kind,val){
   st.watch=false;
   st.preset=kind==='preset'?val:'';st.theme='';st.q='';$('#q').value='';
-  st.sector='';st.country='';st.signal='';st.grade='';st.moat='';st.ai='';st.cap='';
-  ['#fSector','#fCountry','#fSignal','#fGrade','#fMoat','#fAI','#fCap'].forEach(s=>$(s).value='');
+  st.sector='';st.country='';st.pea='';st.signal='';st.grade='';st.moat='';st.ai='';st.cap='';
+  ['#fSector','#fCountry','#fPea','#fSignal','#fGrade','#fMoat','#fAI','#fCap'].forEach(s=>$(s).value='');
   if(kind==='theme'){setTheme(val);}else{$('#fTheme').value='';if(st.view==='themes'){st.view='essential';$('#view').value='essential';}}
   document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));
   st.nav=kind==='preset'?'preset:'+val:kind==='theme'?'theme:'+val:'list:all';
@@ -2289,7 +2322,7 @@ function ckFind(q,o){
 /*<CMDK*/
 function ckPages(){
   const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
-  for(const k of ['SP500','STOXX600'])P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
+  for(const k of IXK)P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
   return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},{t:'page',key:'watch',label:'Ma liste'},
     {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
 }
@@ -2327,7 +2360,7 @@ function gsearch(){
   if(!q){box.style.display='none';return;}
   const L=ALL.map(c=>[rankQ(c,q),c])
     .filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mcap||0)-(a[1].mcap||0)).slice(0,8);
-  box.innerHTML=L.map(([_,c],i)=>`<a data-open="${esc(c.id)}" class="${i===0?'on':''}"><b>${esc(c.ticker)}</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><small>${c.index==='SP500'?'S&P 500':'STOXX 600'}</small></a>`).join('')||'<div class="mut" style="padding:10px 12px">Aucune action trouvée.</div>';
+  box.innerHTML=L.map(([_,c],i)=>`<a data-open="${esc(c.id)}" class="${i===0?'on':''}"><b>${esc(c.ticker)}</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><small>${esc(IDXLAB[c.index])}</small></a>`).join('')||'<div class="mut" style="padding:10px 12px">Aucune action trouvée.</div>';
   box.style.display='block';
 }
 
@@ -2335,13 +2368,13 @@ function gsearch(){
 const SECARR={};
 function pctile(c,k,dir){
   if(!dir) return null; const v=c[k]; if(nul(v)) return null;
-  const peers=(SECARR[c.index+'|'+c.sector]||[]).map(x=>x[k]).filter(x=>!nul(x)&&typeof x==='number');
+  const peers=(SECARR[uni(c)+'|'+c.sector]||[]).map(x=>x[k]).filter(x=>!nul(x)&&typeof x==='number');
   if(peers.length<6) return null;
   const worse=peers.filter(x=>dir>0?x<v:x>v).length;
   return worse/(peers.length-1);
 }
 function ktile(c,k,label,fmt,o={}){
-  const v=c[k],md=(SECMED[c.index+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
+  const v=c[k],md=(SECMED[uni(c)+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
   return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
     ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
@@ -2437,7 +2470,7 @@ function perfCard(c){
   const m=(DATA.markets||{})[c.index]||{};
   const P=[['chg_1d','Jour'],['perf_1w','1 semaine'],['perf_1m','1 mois'],['perf_3m','3 mois'],['perf_6m','6 mois'],['perf_ytd','Depuis janv.'],['perf_1y','1 an']];
   const fxa=fxActive()&&(fxModeOf(c.px_ccy||c.currency,st.ccy)||fxModeOf(IDX_CCY[c.index],st.ccy)),mm=Object.assign({last_date:m.last_date},m);
-  return `<div class="card"><h4>Performance vs ${esc(DATA.indices[c.index])} ${qi('perf_cmp')}</h4>${fxa?`<div class="fxnote">En ${st.ccy}, effet de change inclus.</div>`:''}${hbarsCmp(P.map(([k,l])=>[l,pv(c,k),pv(mm,k,IDX_CCY[c.index]),v=>pct(v,1,true)]),{a:c.ticker,b:DATA.indices[c.index]})}</div>`;
+  return `<div class="card"><h4>Performance vs ${esc(benchName(c.index))} ${qi('perf_cmp')}</h4>${fxa?`<div class="fxnote">En ${st.ccy}, effet de change inclus.</div>`:''}${hbarsCmp(P.map(([k,l])=>[l,pv(c,k),pv(mm,k,IDX_CCY[c.index]),v=>pct(v,1,true)]),{a:c.ticker,b:benchName(c.index)})}</div>`;
 }
 function riskCard(c){
   return `<div class="card"><h4>Risque</h4>${kv(c,[["beta","Bêta",v=>n(v,2)],["corr","Corrélation à l'indice",v=>n(v,2)],["volatility","Volatilité annualisée",v=>pct(v,0)],["sharpe","Sharpe (1 an)",v=>n(v,2)],["sortino","Sortino (1 an)",v=>n(v,2)],["max_dd","Drawdown max (1 an)",pctC],["short_float","Vente à découvert",v=>pct(v,1)],["institutions","Détention institutionnelle",v=>pct(v,0)],["mom_12_1","Momentum 12-1",pctC],["rs_6m","Force relative 6 mois",pctC]])}</div>`;
@@ -2783,7 +2816,7 @@ const DT={
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
   valo:c=>`<div class="gtitle">Valorisation</div>${evNote(c)}
     <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
-    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct"><span>Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</span></div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}</div>
+    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct"><span>Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</span></div>${(()=>{const md=SECMED[uni(c)+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}</div>
       <div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div></div>
     ${valHistCard(c)}`,
   health:c=>{const pfin=['Finance','Immobilier'].includes(c.sector),pio=c.piotroski_detail||{};return `<div class="gtitle">Solidité du bilan</div>
@@ -2794,10 +2827,10 @@ const DT={
     <div class="chartc"><div class="ct"><span>Risque de faillite : Altman Z ${qi('altman_z',c)}</span><b>${nul(c.altman_z)?'—':c.altman_z.toFixed(2)}</b></div>
       ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}</div></div>
     <div class="gtitle">Dividende &amp; rachats</div>
-    <div class="ktiles">${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctC)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",pctC)}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div>
+    <div class="ktiles">${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${netTiles(c)}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctC)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",pctC)}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div>
     <div class="charts2" style="margin-top:12px">${featOn('dilution')?dilCard(c):''}${featOn('divs')?divCard(c):''}</div>`;},
   sk:c=>{const g=SKG[c.sk_group];if(!g) return `<div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div>`;
-    const md=GRPMED[c.index+'|'+c.sk_group]||{};
+    const md=GRPMED[uni(c)+'|'+c.sk_group]||{};
     const tiles=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;const better=d&&!nul(v)&&!nul(m)&&v!==m?(d>0?v>m:v<m):null;
       return `<div class="kt"><div class="kl">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</div><div class="kv2">${skFmt(id,v)} ${skDelta(id,v,p,c)}</div>
         <div class="ks"><span>${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span ${better===null?'':`style="color:${better?'var(--good-ink)':'var(--crit-ink)'}"`}>${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span></div></div>`}).join('');
@@ -2840,8 +2873,8 @@ function openDetail(id,tab){
   $('#drawer').innerHTML=`
   <div class="dhead"><div class="dlg">${logoHTML(c,58)}</div>
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
-    <div class="mut" style="font-size:12px"><span class="notr">${esc(DATA.indices[c.index])} · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
+    <div class="mut" style="font-size:12px"><span>${esc(ixNames(c))}</span><span class="notr"> · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)}</div>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button></div>
     <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
@@ -2917,7 +2950,7 @@ function calStep(d,view,n){
   if(view!=='m') return dAdd(d,7*n);
   const y=+d.slice(0,4),m=+d.slice(5,7)-1+n;return new Date(Date.UTC(y,m,1,12)).toISOString().slice(0,10);
 }
-function calMatch(c,f){return !(f.mine&&!f.mine.has(c.id))&&!(f.idx&&c.index!==f.idx)&&!(f.sec&&c.sector!==f.sec);}
+function calMatch(c,f){return !(f.mine&&!f.mine.has(c.id))&&!(f.idx&&!(c.ix||[c.index]).includes(f.idx))&&!(f.sec&&c.sector!==f.sec);}
 // {jour: [{c, s: séance, past, est}]} : prochaine date annoncée et dernière publication connue
 function calItems(all,today){
   const o={},put=(d,x)=>{(o[d]=o[d]||[]).push(x);};
@@ -2956,7 +2989,7 @@ function peerCard(c){
     <div class="help"><span>Industrie : </span><span class="notr">${esc(indName(peerInd(c),LANG))}</span>. ${P.wide?'<span>Moins de 3 concurrents dans cette industrie : la comparaison est élargie au secteur.</span> ':''}</div></div>`;
 }
 function resTab(c){
-  const L=c.res||[],ix=DATA.indices[c.index];
+  const L=c.res||[],ix=benchName(c.index);
   if(!L.length) return `<div class="gtitle">Résultats trimestriels et réaction du cours</div><div class="mut">Aucune date de publication passée disponible pour cette société dans les sources gratuites et officielles utilisées par le site.</div>`;
   const S=resStats(L),cur=(c.hist||{}).cur||c.fin_currency||'USD',fx=(DATA.fx||{})[cur],M=v=>nul(v)||!fx?D:money(v*fx);
   const T=(k,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${k}</div><div class="kv2">${pctC(v)}</div><div class="ks"><span>${sub}</span></div></div>`;
@@ -3044,8 +3077,8 @@ function qualityHTML(){
   const fr=Object.entries(Q.freshness||{}).map(([k,v])=>`<div>${esc(DATA.indices[k]||k)} : séance du <b>${dfr(v.last_date)}</b> (attendue : ${dfr(v.expected)})${v.alert?' <span class="tag cyc">retard</span>':''} · ${v.n_late} titre(s) en retard · ${v.n_missing} sans cours</div>`).join('');
   return `<div class="tcat">Qualité des données (génération du ${esc(String(Q.generated||'').replace(' ',' à '))})</div>
   <div class="dgrid" style="margin-bottom:6px">
-    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:12.5px"><thead><tr><th class="l" style="text-align:left">Champ</th><th>S&amp;P 500</th><th>STOXX 600</th></tr></thead><tbody>
-      ${(Q.fill||[]).filter(r=>!/^(score|rank|s_|signal|tech_raw)/.test(r.k||'')&&!/^Note\b/.test(r.label||'')).map(r=>`<tr><td style="text-align:left">${esc(r.label)}</td><td style="text-align:right">${pc(r.SP500)}</td><td style="text-align:right">${pc(r.STOXX600)}</td></tr>`).join('')}
+    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:12.5px"><thead><tr><th class="l" style="text-align:left">Champ</th>${IXK.map(k=>`<th>${esc(IDXLAB[k])}</th>`).join('')}</tr></thead><tbody>
+      ${(Q.fill||[]).filter(r=>!/^(score|rank|s_|signal|tech_raw)/.test(r.k||'')&&!/^Note\b/.test(r.label||'')).map(r=>`<tr><td style="text-align:left">${esc(r.label)}</td>${IXK.map(k=>`<td style="text-align:right">${pc(r[k])}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>
     <div class="card"><h4>Contrôles du run</h4><div class="summary" style="margin:0">
       <b>Fraîcheur des cours</b>${fr||'<div class="mut">n.d.</div>'}<br>
@@ -3109,13 +3142,13 @@ function csvText(rows,cols,fmt){ // cols : [entête, (c)=>valeur]
 }
 /*<CSV*/
 const CSV_COLS=()=>{const cur=st.ccy==='EUR'?'M€':'M$',P=v=>nul(v)?null:v*100,M=v=>nul(v)?null:v*fxv()/1e6,k=(key,h,f)=>[h,c=>f?f(c[key]):c[key]];
-  return [k('id','Symbole'),k('ticker','Ticker'),k('name','Société'),k('index','Indice'),k('country','Pays'),k('sector','Secteur'),k('industry','Industrie'),
+  return [k('id','Symbole'),k('ticker','Ticker'),k('name','Société'),['Indice',c=>ixNames(c)],k('country','Pays'),k('sector','Secteur'),k('industry','Industrie'),
   k('trend','Tendance (moyennes mobiles)'),
   k('mcap',`Capitalisation (${cur})`,M),k('pe','PER (x)'),k('fpe','PER prévisionnel (x)'),k('peg','PEG'),k('ps','Prix / ventes (x)'),k('ev_ebitda','VE / EBITDA (x)'),k('ev_fcf','VE / FCF (x)'),
   k('fcf_yield','Rendement FCF (%)',P),k('rev_growth','Croissance CA 1 an (%)',P),k('rev_cagr3','Croissance CA 3 ans par an (%)',P),k('eps_growth','Croissance BPA (%)',P),
   k('roic','ROIC (%)',P),k('roe','ROE (%)',P),k('gross_margin','Marge brute (%)',P),k('op_margin','Marge opérationnelle (%)',P),k('net_margin','Marge nette (%)',P),k('fcf_margin','Marge FCF (%)',P),
   k('net_debt_ebitda','Dette nette / EBITDA (x)'),k('interest_cov','Couverture des intérêts (x)'),k('piotroski','Piotroski (0-9)'),k('altman_z','Altman Z'),
-  k('div_yield','Rendement du dividende (%)',P),k('payout','Taux de distribution (%)',P),k('shareholder_yield','Rendement actionnaire (%)',P),k('shares_cagr3','Évolution du nombre d\'actions par an (%)',P),
+  k('div_yield','Rendement du dividende (%)',P),...(featOn('divnet')?[k('div_net','Après retenue étrangère (%)',P),k('div_fr','Après impôt français (%)',P)]:[]),k('payout','Taux de distribution (%)',P),k('shareholder_yield','Rendement actionnaire (%)',P),k('shares_cagr3','Évolution du nombre d\'actions par an (%)',P),
   k('beta','Bêta'),k('volatility','Volatilité (%)',P),k('upside','Potentiel analystes (%)',P),k('rsi','RSI 14'),k('dist_sma200','Écart à la MM200 (%)',P),
   k('perf_1m','Performance 1 mois (%)',P),k('perf_ytd','Performance depuis le 1er janvier (%)',P),k('perf_1y','Performance 1 an (%)',P),
   ['MOAT',c=>c.moat?c.moat.w:''],['Structure de marché',c=>c.mstruct?c.mstruct.t:''],['Exposition IA',c=>c.ai?c.ai.e:''],['Thèmes',c=>(c.themes||[]).map(t=>own(TBYID,t)?TBYID[t].name:t).join(' | ')]];};
@@ -3144,7 +3177,7 @@ function fillSelects(){
   const sel=(id,vals,first)=>{const cur=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');$(id).value=vals.includes(cur)?cur:'';};
   sel('#fSector',[...new Set(U().map(c=>c.sector))].filter(Boolean).sort(),'Tous les secteurs');
   sel('#fCountry',[...new Set(U().map(c=>c.country))].filter(Boolean).sort(),'Tous les pays');
-  st.sector=$('#fSector').value; st.country=$('#fCountry').value;
+  st.sector=$('#fSector').value; st.country=$('#fCountry').value; $('#fPea').hidden=!featOn('pea'); if(!featOn('pea'))st.pea='';
   $('#fTheme').innerHTML='<option value="">Tous les thèmes</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
   $('#fTheme').value=st.theme;
   $('#presets').innerHTML=PRESETS.map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');
@@ -3687,7 +3720,7 @@ function pfImport(file){
 /* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
 /*HASH>*/
 // clé courte dans l'adresse -> champ de l'état ; seules les valeurs non vides et différentes du défaut sont écrites
-const HKEYS = {lv:'cview',ld:'cday',lm:'cmine',li:'cidx',ls:'csec',nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
+const HKEYS = {lv:'cview',ld:'cday',lm:'cmine',li:'cidx',ls:'csec',nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',pea:'pea',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
 const HDEF = {view:'essential',sort:'mcap',dir:-1};
 function encodeState(o){
   const parts=[];
@@ -3716,7 +3749,7 @@ let HASH_LOCK = true; // pas d'écriture pendant l'initialisation et la restaura
 function currentState(){
   const t=st.watch?'watch':st.tab, o={tab:t==='home'?'':t};
   if(!GLOBAL_NAV.includes(t)) o.idx=st.idx;
-  if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,view:st.view,sort:st.sort,dir:st.dir});
+  if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,pea:st.pea,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,view:st.view,sort:st.sort,dir:st.dir});
   if(t==='compare') o.cmp=CMP;
   if(t==='cal') Object.assign(o,{cview:st.cview==='m'?'m':'',cday:st.cday===TODAY?'':st.cday});
   if(t==='cal'||t==='divs') Object.assign(o,{cmine:st.cmine,cidx:st.cidx,csec:st.csec});
@@ -3733,7 +3766,7 @@ function writeHash(){
 function applyState(o){
   HASH_LOCK=true;
   try{
-    if(['SP500','STOXX600'].includes(o.idx)&&o.idx!==st.idx){st.idx=o.idx;refreshAll();}
+    if(IXK.includes(o.idx)&&o.idx!==st.idx){st.idx=o.idx;refreshAll();}
     const t=o.tab||'home', okP=PRESETS.some(p=>p.k===o.preset), okT=own(TBYID,o.theme);
     if(t==='list'||t==='watch'){
       if(t==='watch') goWatch(); else if(okP) goList('preset',o.preset); else if(okT) goList('theme',o.theme); else goList('all');
@@ -3742,7 +3775,7 @@ function applyState(o){
       st.view=own(VIEWS,o.view)?o.view:HDEF.view; $('#view').value=st.view; // vue exacte du lien : défauts si absents
       if(o.q){st.q=o.q;$('#q').value=o.q;}
       fillSelects();
-      [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([sel,k])=>{
+      [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([sel,k])=>{
         const v=k==='signal'?normSig(o[k]):o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
       st.sort=own(COL,o.sort)?o.sort:HDEF.sort; st.dir=o.dir===1||o.dir===-1?o.dir:HDEF.dir;
       renderTable(); $('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
@@ -3948,8 +3981,8 @@ function refreshAll(){
 }
 function init(){
   i18nStart();tbInit();
-  const nI=k=>ALL.filter(c=>c.index===k).length;
-  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
+  const nI=k=>ALL.filter(c=>c.index===k).length,nF=nI('FR1B');
+  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')}${nF?' + '+nF:''} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   $('#view').innerHTML=Object.entries(VIEWS).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('');
   applyWeights(); computeMedians(); computeGroupMedians(); renderWeights();
   $('#wSliders').oninput=e=>{const i=e.target.closest('[data-w]');if(!i)return;WCUR={...WCUR,[i.dataset.w]:+i.value};
@@ -3961,7 +3994,7 @@ function init(){
   const setOpen=o=>{const was=$('#setp').classList.contains('open');$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);
     if(!o&&was&&$('#setp').contains(document.activeElement))$('#setBtn').focus();
     if(o&&!was)setTimeout(()=>{const f=$('#setp').querySelector('button,input,select');if(f)f.focus();},0);
-    if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>c.index===x.dataset.ix).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
+    if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>inIx(c,x.dataset.ix)).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
   const markMode=()=>{const m=pick(store.get('theme'),['light','dark'],'auto');document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();
@@ -3983,11 +4016,11 @@ function init(){
   $('#optMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=document.documentElement,m=b.dataset.v;
     if(m==='auto'){delete r.dataset.theme;store.remove('theme');}else{r.dataset.theme=m;store.set('theme',m);}
     markMode();if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();};
-  $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='watch')exportWatch();else if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>c.index===v),v);});
+  $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='watch')exportWatch();else if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>inIx(c,v)),v);});
   $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();renderTable();};
   $('#q').oninput=e=>{st.q=e.target.value;renderTable()};
   $('#fTheme').onchange=e=>setTheme(e.target.value);
-  [['#fSector','sector'],['#fCountry','country'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
+  [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=st.view==='risk'?'perf_1y':'mcap';st.dir=-1}renderTable()};
   $('#tbl thead').onclick=e=>{if(e.target.closest('.q,.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
   $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};

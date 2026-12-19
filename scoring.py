@@ -79,29 +79,43 @@ def _prepare(df):
 def score(df):
     df = _prepare(df)
     df["s_technical"] = df["tech_raw"].map(timing_score)
-    for idx in df["index"].unique():
-        m_idx = df["index"] == idx
-        sub = df[m_idx]
-        for p, metrics in PILLARS.items():
-            parts = []
-            for k, d in metrics:
-                s = winsorize(sub[k])
-                if p == "health" and k in ("altman_z", "net_debt_ebitda", "interest_cov", "current_ratio"):
-                    s = s.where(~sub["sector"].isin(FIN_SECTORS))
-                grp = sub["sector"] if p in SECTOR_RELATIVE else pd.Series("all", index=sub.index)
-                parts.append(s.groupby(grp).rank(pct=True, ascending=d > 0))
-            m = pd.concat(parts, axis=1)
-            mean = m.mean(axis=1, skipna=True).where(m.notna().sum(axis=1) >= 2)
-            df.loc[m_idx, "s_" + p] = (mean.rank(pct=True) * 100).round(0)
-        no_ret = m_idx & (pd.to_numeric(df["div_yield"], errors="coerce").fillna(0) <= 0) & \
-            (pd.to_numeric(df["buyback_yield"], errors="coerce").fillna(0) <= 0)
-        df.loc[no_ret, "s_dividend"] = 0
-        # U3 : règle unique (identique à reweight() dans la page) — tout se classe sur score_raw, le total
-        # arrondi au millième : les écarts d'arrondi flottant entre Python et JavaScript ne changent aucun rang.
-        tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items()).round(3)
-        df.loc[m_idx, "score_raw"] = tot
-        df.loc[m_idx, "score"] = (tot.rank(pct=True) * 100).round(0)
-        df.loc[m_idx, "rank"] = tot.rank(ascending=False, method="min")
-        df.loc[m_idx, "n_index"] = int(m_idx.sum())
-        df.loc[m_idx, "sector_rank"] = tot.groupby(df.loc[m_idx, "sector"]).rank(ascending=False, method="min")
-    return df.drop(columns=["v_pe", "v_fpe", "v_peg", "g_eps", "g_eps_fwd", "g_rev", "p_net", "p_op"])
+    if "ix" not in df:
+        df["ix"] = [[i] for i in df["index"]]
+    main = list(df["index"].unique())
+    done = {idx: _score_group(df[[idx in ix for ix in df["ix"]]].copy()) for idx in main}
+    # une société présente dans plusieurs univers garde la note de son indice principal
+    out = pd.concat([g[g["index"] == idx] for idx, g in done.items()])
+    # notes de piliers dans ses autres univers : sans elles, la page ne peut pas reclasser un univers avec d'autres pondérations
+    other = [{k: [None if pd.isna(v) else v for v in done[k].loc[i, ["s_" + p for p in WEIGHTS]]] for k in ix if k != main_ix and k in done} or None
+             for i, ix, main_ix in zip(out.index, out["ix"], out["index"])]
+    out["s_ix"] = pd.Series(other, index=out.index, dtype=object)
+    return out.loc[df.index].drop(columns=["v_pe", "v_fpe", "v_peg", "g_eps", "g_eps_fwd", "g_rev", "p_net", "p_op"])
+
+
+def _score_group(df):
+    """Notes et rangs au sein d'un univers (df : tous ses membres)."""
+    m_idx = pd.Series(True, index=df.index)
+    sub = df[m_idx]
+    for p, metrics in PILLARS.items():
+        parts = []
+        for k, d in metrics:
+            s = winsorize(sub[k])
+            if p == "health" and k in ("altman_z", "net_debt_ebitda", "interest_cov", "current_ratio"):
+                s = s.where(~sub["sector"].isin(FIN_SECTORS))
+            grp = sub["sector"] if p in SECTOR_RELATIVE else pd.Series("all", index=sub.index)
+            parts.append(s.groupby(grp).rank(pct=True, ascending=d > 0))
+        m = pd.concat(parts, axis=1)
+        mean = m.mean(axis=1, skipna=True).where(m.notna().sum(axis=1) >= 2)
+        df.loc[m_idx, "s_" + p] = (mean.rank(pct=True) * 100).round(0)
+    no_ret = m_idx & (pd.to_numeric(df["div_yield"], errors="coerce").fillna(0) <= 0) & \
+        (pd.to_numeric(df["buyback_yield"], errors="coerce").fillna(0) <= 0)
+    df.loc[no_ret, "s_dividend"] = 0
+    # U3 : règle unique (identique à reweight() dans la page) — tout se classe sur score_raw, le total
+    # arrondi au millième : les écarts d'arrondi flottant entre Python et JavaScript ne changent aucun rang.
+    tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items()).round(3)
+    df.loc[m_idx, "score_raw"] = tot
+    df.loc[m_idx, "score"] = (tot.rank(pct=True) * 100).round(0)
+    df.loc[m_idx, "rank"] = tot.rank(ascending=False, method="min")
+    df.loc[m_idx, "n_index"] = int(m_idx.sum())
+    df.loc[m_idx, "sector_rank"] = tot.groupby(df.loc[m_idx, "sector"]).rank(ascending=False, method="min")
+    return df

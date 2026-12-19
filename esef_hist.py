@@ -161,30 +161,30 @@ def main(argv):
         budget = float(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     os.makedirs(DIR, exist_ok=True)
-    comps = [c for c in json.load(open("data/screener.json"))["companies"] if c.get("index") == "STOXX600" and c.get("isin")]
+    comps = [c for c in json.load(open("data/screener.json"))["companies"] if c.get("index") != "SP500" and E.key_of(c)]
     if argv:
-        comps = [c for c in comps if c["isin"] in argv or c["id"] in argv]
-    lei = E.lei_for([c["isin"] for c in comps])
+        comps = [c for c in comps if E.key_of(c) in argv or c["id"] in argv]
+    lei = E.leis(comps)
     t0 = time.time()
     E.log(f"Exercices anciens (ESEF 2019-2021) : {len(comps)} sociétés, {budget:.0f} min au plus…")
     res = json.load(open(OUT)) if os.path.exists(OUT) else {}
 
     def one(c):
-        l = lei.get(c["isin"])
+        l = lei.get(E.key_of(c))
         if not l or time.time() - t0 > budget * 60:
-            return c["isin"], None
+            return E.key_of(c), None
         try:
-            return c["isin"], company(l)
+            return E.key_of(c), company(l)
         except Exception as e:
             E.log(c["id"], "erreur", e)
-            return c["isin"], None
+            return E.key_of(c), None
 
     with ThreadPoolExecutor(8) as ex:
         for isin, d in ex.map(one, comps):
             if d and d.get("years"):
                 res[isin] = d
     json.dump(res, open(OUT, "w"), separators=(",", ":"))
-    done = sum(1 for c in comps if lei.get(c["isin"]) and os.path.exists(os.path.join(DIR, lei[c["isin"]] + ".json")))
+    done = sum(1 for c in comps if lei.get(E.key_of(c)) and os.path.exists(os.path.join(DIR, lei[E.key_of(c)] + ".json")))
     E.log(f"  {len(res)} sociétés avec des exercices anciens · {done}/{len(comps)} traitées")
 
 

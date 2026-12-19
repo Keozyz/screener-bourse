@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PREFIXES = [
     ("S&P {0} · ", "S&P {0} · "),
     ("STOXX {0} · ", "STOXX {0} · "),
+    ("France: over {0} · ", "France: over {0} · "),
     ("Thème : ", "Theme: "),
     ("Définition : ", "Definition: "),
     ("KPI sectoriels · ", "Sector KPIs · "),
@@ -66,7 +67,8 @@ def build():
             for fr, _ in PREFIXES[:4]:
                 n = len(re.findall(r"\{\d+\}", fr))
                 keys.add(fr + shift(k, n))
-    for k in keys:
+    fr1b = {"France: over {0} · " + k[len("S&P {0} · "):] for k in harvested if k.startswith("S&P {0} · ")}  # mêmes pages, univers français
+    for k in keys | fr1b:
         if k not in out:
             v = compose(k, base)
             if v is not None:
@@ -77,7 +79,7 @@ def build():
             print(f"repères différents : {k!r} -> {v!r}", file=sys.stderr)
     # clés composées ajoutées sans être affichées nulle part : retirées si le recensement existe
     if harvested:
-        out = {k: v for k, v in out.items() if k in base or k in harvested}
+        out = {k: v for k, v in out.items() if k in base or k in harvested or k in fr1b}
     json.dump(dict(sorted(out.items())), open(os.path.join(HERE, "en.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=0)
     return out, harvested

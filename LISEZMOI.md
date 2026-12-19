@@ -170,6 +170,22 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   interdisent la collecte automatique sans accord écrit. Le consensus n'est donc pas affiché.
 - `data/earn_log.json` archive les dates confirmées une fois passées (conservé d'une exécution à l'autre).
 
+## Lot 4 : investisseurs français
+
+- **Univers « France : plus de 1 Md€ »** (`france.py`, `france_fr1b.json`) : liste officielle des sociétés dont le siège est en
+  France et qui dépassent un milliard d'euros (BOFiP, BOI-ANNX-000467, Licence ouverte Etalab 2.0), relue à chaque collecte
+  complète et republiée par le fisc chaque décembre. Elle ne donne que des noms : un nom nouveau est signalé dans le journal
+  (« noms à relier à un symbole ») et s'ajoute à la main dans `france_fr1b.json`. Repère de marché : CAC 40.
+- **Une société = une fiche** : `index` est l'univers principal, `ix` la liste des univers. Percentiles et médianes sont
+  ceux de l'univers affiché.
+- **Sièges** (`seats.py`, `sieges.json`) : registre mondial des LEI (GLEIF, CC0) et SEC, jamais le préfixe de l'ISIN.
+  `.venv/bin/python seats.py` ne demande que les sociétés absentes : à lancer après un changement de composition des indices.
+- **PEA** (`fiscal.py`, `pea_overrides.csv`) : règle du BOI-RPPM-RCM-40-50-20-20. Drapeau `pea` coupé tant que la liste n'est
+  pas validée. Chaque ligne de `pea_overrides.csv` doit avoir une source, sinon la construction échoue.
+- **Dividende net** (`retenue_source.json`, tenu à la main) : retenue prélevée, plafond de la convention, récupération,
+  prélèvement forfaitaire, avec source et date. Un taux sans source vaut `null` et rien ne s'affiche. À revérifier chaque
+  janvier (tableau du BZSt, notice 2047, service-public.fr).
+
 ## Police
 
 IBM Plex Sans (licence SIL OFL 1.1, `fonts/OFL.txt`), fichiers issus de Google Fonts et servis avec le site : aucune requête

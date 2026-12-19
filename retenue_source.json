@@ -1,0 +1,384 @@
+{
+ "lisezmoi": "Fichier tenu à la main. Taux en fraction du dividende brut, pour un particulier résident fiscal français détenant quelques titres. retenue : taux prélevé à l'étranger ; convention : plafond fixé par la convention avec la France (la notice 2047 donne les taux sur le net : 17,6 % du net = 15 % du brut, 11,1 % = 10 %) ; null : pas de source officielle fiable, rien n'est affiché.",
+ "pfu": {
+  "impot_revenu": 0.128,
+  "prelevements_sociaux": 0.186,
+  "total": 0.314,
+  "source": "https://www.service-public.fr/particuliers/vosdroits/F34913",
+  "verifie": "2026-12-19",
+  "credit_impot": "Le crédit d'impôt étranger est plafonné par la convention et limité ici à la part impôt sur le revenu.",
+  "source_credit": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf"
+ },
+ "pays": {
+  "FR": {
+   "pays": "France",
+   "retenue": 0,
+   "convention": 0,
+   "remboursement": null,
+   "source_retenue": "https://www.service-public.fr/particuliers/vosdroits/F34913",
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de retenue étrangère."
+  },
+  "US": {
+   "pays": "États-Unis",
+   "retenue": 0.15,
+   "convention": 0.15,
+   "remboursement": false,
+   "source_retenue": "https://www.irs.gov/publications/p519",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19",
+   "note": "15 % avec le formulaire W-8BEN remis au courtier, 30 % sans."
+  },
+  "CH": {
+   "pays": "Suisse",
+   "retenue": 0.35,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "DE": {
+   "pays": "Allemagne",
+   "retenue": 0.26375,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.gesetze-im-internet.de/estg/__43a.html ; https://www.gesetze-im-internet.de/solzg_1995/__4.html",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19",
+   "note": "25 % plus 5,5 % de cet impôt (solidarité)."
+  },
+  "GB": {
+   "pays": "Royaume-Uni",
+   "retenue": 0,
+   "convention": 0.15,
+   "remboursement": null,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "NL": {
+   "pays": "Pays-Bas",
+   "retenue": 0.15,
+   "convention": 0.15,
+   "remboursement": false,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "BE": {
+   "pays": "Belgique",
+   "retenue": 0.3,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "IT": {
+   "pays": "Italie",
+   "retenue": 0.26,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "ES": {
+   "pays": "Espagne",
+   "retenue": 0.19,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "PT": {
+   "pays": "Portugal",
+   "retenue": 0.28,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "AT": {
+   "pays": "Autriche",
+   "retenue": 0.275,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "DK": {
+   "pays": "Danemark",
+   "retenue": 0.27,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "SE": {
+   "pays": "Suède",
+   "retenue": 0.3,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "FI": {
+   "pays": "Finlande",
+   "retenue": 0.3,
+   "convention": 0,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19",
+   "note": "35 % si le dépositaire ne transmet pas l'identité du bénéficiaire."
+  },
+  "NO": {
+   "pays": "Norvège",
+   "retenue": 0.25,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "IE": {
+   "pays": "Irlande",
+   "retenue": 0.25,
+   "convention": 0,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19",
+   "note": "0 % si l'exonération est demandée avant le paiement."
+  },
+  "LU": {
+   "pays": "Luxembourg",
+   "retenue": 0.15,
+   "convention": 0.15,
+   "remboursement": false,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "PL": {
+   "pays": "Pologne",
+   "retenue": 0.19,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "CZ": {
+   "pays": "Rép. tchèque",
+   "retenue": 0.15,
+   "convention": 0.1,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "GR": {
+   "pays": "Grèce",
+   "retenue": 0.05,
+   "convention": 0.15,
+   "remboursement": false,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "IS": {
+   "pays": "Islande",
+   "retenue": 0.22,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "CY": {
+   "pays": "Chypre",
+   "retenue": 0,
+   "convention": 0.15,
+   "remboursement": null,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "SG": {
+   "pays": "Singapour",
+   "retenue": 0,
+   "convention": 0.15,
+   "remboursement": null,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "LI": {
+   "pays": "Liechtenstein",
+   "retenue": 0,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": null,
+   "verifie": "2026-12-19"
+  },
+  "CA": {
+   "pays": "Canada",
+   "retenue": 0.25,
+   "convention": 0.15,
+   "remboursement": true,
+   "source_retenue": "https://www.bzst.de/SharedDocs/Downloads/DE/EU_OECD/anrechenbare_ausl_quellensteuer_2026.pdf",
+   "source_convention": "https://www.impots.gouv.fr/sites/default/files/formulaires/2047/2026/2047_5490.pdf",
+   "verifie": "2026-12-19"
+  },
+  "JE": {
+   "pays": "Jersey",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "GG": {
+   "pays": "Guernesey",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "IM": {
+   "pays": "Île de Man",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "BM": {
+   "pays": "Bermudes",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "KY": {
+   "pays": "Îles Caïmans",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "PA": {
+   "pays": "Panama",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "LR": {
+   "pays": "Liberia",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "CW": {
+   "pays": "Curaçao",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "AU": {
+   "pays": "Australie",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "IL": {
+   "pays": "Israël",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "FO": {
+   "pays": "Îles Féroé",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "MT": {
+   "pays": "Malte",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "GE": {
+   "pays": "Géorgie",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  },
+  "HU": {
+   "pays": "Hongrie",
+   "retenue": null,
+   "convention": null,
+   "remboursement": null,
+   "source_retenue": null,
+   "source_convention": null,
+   "verifie": "2026-12-19",
+   "note": "Pas de taux unique trouvé dans une source officielle."
+  }
+ }
+}

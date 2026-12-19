@@ -26,8 +26,8 @@ def main(path="data/screener.json"):
     print(f"Données générées le {d.get('generated')} · version {d.get('data_version')} · {len(C)} sociétés")
 
     print("\n2. Sociétés par last_date et par indice")
-    for ix in ("SP500", "STOXX600"):
-        cnt = Counter(c.get("last_date") for c in C if c.get("index") == ix)
+    for ix in d.get("indices") or ("SP500", "STOXX600"):
+        cnt = Counter(c.get("last_date") for c in C if ix in (c.get("ix") or [c.get("index")]))
         print(f"   {ix}: " + ", ".join(f"{k}: {v}" for k, v in sorted(cnt.items(), key=lambda x: str(x[0]), reverse=True)[:4]))
     fr = d.get("freshness") or {}
     print(f"   Retards signalés (freshness) : {json.dumps({k: v for k, v in fr.items() if k != 'by_index'}, ensure_ascii=False)[:300]}")
@@ -71,7 +71,7 @@ def main(path="data/screener.json"):
     print("\n6. reweight(ALL, W0) contre les notes publiées")
     try:
         from jsengine import block, run
-        cols = ["id", "index", "sector", "s_valuation", "s_growth", "s_profitability", "s_health", "s_dividend", "s_technical"]
+        cols = ["id", "index", "ix", "s_ix", "sector", "s_valuation", "s_growth", "s_profitability", "s_health", "s_dividend", "s_technical"]
         recs = [{k: c.get(k) for k in cols} for c in C]
         w = {k: round(v * 100) for k, v in (d.get("weights") or {}).items()}  # comme W0 dans la page
         w.setdefault("technical", 0)

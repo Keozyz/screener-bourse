@@ -50,6 +50,8 @@ import score_perf as SPF
 import snapshots as SN
 import valhist as VH
 import events as EV
+import fiscal as FI
+import france as FRA
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
@@ -77,6 +79,7 @@ FIN_TTL_DAYS = 28
 INDICES = {
     "SP500": {"name": "S&P 500", "bench": "^GSPC"},
     "STOXX600": {"name": "STOXX 600", "bench": "^STOXX"},
+    "FR1B": {"name": "France : plus de 1 Md€", "bench": "^FCHI", "bench_name": "CAC 40"},  # france.py ; repère : CAC 40
 }
 
 GICS_FR = {
@@ -103,7 +106,7 @@ COUNTRY_FR = {
     "China": "Chine", "Singapur": "Singapour", "Chile": "Chili", "Brasilien": "Brésil", "Jordanien": "Jordanie",
     "Georgien": "Géorgie", "Hongkong": "Hong Kong", "Kanada": "Canada", "Mexiko": "Mexique", "Japan": "Japon",
     "Indien": "Inde", "Russland": "Russie", "Türkei": "Turquie", "Kasachstan": "Kazakhstan", "Island": "Islande",
-    "Litauen": "Lituanie", "Lettland": "Lettonie", "Estland": "Estonie", "Rumänien": "Roumanie", "Kroatien": "Croatie",
+    "Ukraine": "Ukraine", "Litauen": "Lituanie", "Lettland": "Lettonie", "Estland": "Estonie", "Rumänien": "Roumanie", "Kroatien": "Croatie",
     "Slowenien": "Slovénie", "Slowakei": "Slovaquie", "Bulgarien": "Bulgarie", "Malta": "Malte",
     "Vereinigte Arabische Emirate": "Émirats arabes unis", "Neuseeland": "Nouvelle-Zélande", "Marokko": "Maroc",
     "Ägypten": "Égypte", "Argentinien": "Argentine", "Kolumbien": "Colombie", "Peru": "Pérou",
@@ -942,6 +945,9 @@ def attach_news(payload):
     hist = load_json(os.path.join(DATA_DIR, "history.json"), {}).get("items", {})
     if hist:  # historique long des comptes (history.py)
         out["companies"] = [dict(c, hist=hist[c["id"]]) if c["id"] in hist else c for c in out.get("companies", [])]
+    rules = FI.load("retenue_source.json")  # lot 4 : siège légal, PEA indicatif, retenue à la source
+    out["tax"] = FI.compact(rules)
+    out["companies"] = FI.attach(out.get("companies", []), FI.load("sieges.json"), {k: v["pays"] for k, v in rules["pays"].items()}, FI.overrides())
     return out
 
 
@@ -1061,8 +1067,9 @@ def main():
         unknown = want - {u["id"] for u in sp + st}
         if unknown:
             log(f"Symboles absents de l'univers ignorés : {sorted(unknown)}")
-    universe = sp + st
-    log(f"Univers : {len(sp)} S&P 500 + {len(st)} STOXX 600")
+    fr = FRA.members(log=log)
+    universe = FRA.merge(sp + st, {k: v for k, v in fr.items() if not args.tickers or k in want})
+    log(f"Univers : {len(sp)} S&P 500 + {len(st)} STOXX 600 + {len(universe) - len(sp) - len(st)} sociétés françaises de plus ({len(fr)} dans la liste)")
     syms = [u["id"] for u in universe]
 
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
@@ -1152,7 +1159,7 @@ def main():
                 row["val_hist"] = ys
         elif s in prev and prev[s].get("val_hist"):
             row["val_hist"] = prev[s]["val_hist"]
-        if u["index"] == "STOXX600":
+        if u["index"] != "SP500":
             row["sector"] = YAHOO_FR.get(row.get("yahoo_sector"), row.get("yahoo_sector") or "Autre")
             row["industry"] = row.get("yahoo_industry") or ""
             if row.get("long_name"):
@@ -1217,7 +1224,7 @@ def main():
         "data_version": BC.DATA_VERSION,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev_payload),
-        "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
+        "indices": {k: v["name"] for k, v in INDICES.items()}, "bench": {k: v.get("bench_name") or v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
         "themes": themes, "companies": companies,
     })

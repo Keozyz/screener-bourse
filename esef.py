@@ -24,6 +24,11 @@ from lxml import html as LH
 
 CACHE = "data/cache/esef"
 OUT = "data/segments_eu.json"
+try:
+    with open("sieges.json", encoding="utf-8") as _f:
+        SEATS = json.load(_f)
+except (OSError, ValueError):
+    SEATS = {}
 S = requests.Session()
 S.headers.update({"User-Agent": "screener-bourse research script"})
 
@@ -376,6 +381,17 @@ def lei_for(isins):
     return lei
 
 
+def key_of(c):
+    """Identifiant d'une société européenne : ISIN, ou symbole si seul son LEI est connu (sieges.json)."""
+    return c.get("isin") or (c["id"] if (SEATS.get(c["id"]) or {}).get("lei") else None)
+
+
+def leis(comps):
+    out = {c["id"]: SEATS[c["id"]]["lei"] for c in comps if not c.get("isin")}
+    out.update(lei_for([c["isin"] for c in comps if c.get("isin")]))
+    return out
+
+
 def company(lei):
     path = os.path.join(CACHE, f"{lei}.json")
     old = json.load(open(path)) if os.path.exists(path) else {}
@@ -418,18 +434,18 @@ REANALYSE = True
 
 def main(only=None):
     os.makedirs(CACHE, exist_ok=True)
-    comps = [c for c in json.load(open("data/screener.json"))["companies"] if c.get("index") == "STOXX600" and c.get("isin")]
+    comps = [c for c in json.load(open("data/screener.json"))["companies"] if c.get("index") != "SP500" and key_of(c)]
     if only:
-        comps = [c for c in comps if c["isin"] in only or c["id"] in only]
+        comps = [c for c in comps if key_of(c) in only or c["id"] in only]
     fx = json.load(open("data/screener.json")).get("fx", {})
-    lei = lei_for([c["isin"] for c in comps])
+    lei = leis(comps)
     log(f"Ventilation du CA (rapports ESEF) : {len(comps)} sociétés…")
     res = {}
 
     t0 = time.time()
 
     def one(c):
-        l = lei.get(c["isin"])
+        l = lei.get(key_of(c))
         if not l:
             return c["id"], None
         if time.time() - t0 > BUDGET * 60:  # temps écoulé : on garde le dernier résultat connu, sans réseau

@@ -153,6 +153,12 @@ def row_rules(row, hist=None):
         for k in NEEDS_REVENUE:
             if _num(row.get(k)) == 0:
                 drop(k, "sans CA")
+    # Lot 4 : dividende exceptionnel compté comme récurrent (Argan : 11 € versés en plus des 3,45 € habituels)
+    d, y, px = row.get("dvh") or {}, _num(row.get("div_yield")), _num(row.get("last_px"))
+    last = _num((d.get("v") or [None])[-1])
+    if y and px and last and d.get("freq") == "annuel" and y > 0.08 and y * px > 4 * last:
+        for k in ("div_yield", "shareholder_yield"):
+            drop(k, "versement exceptionnel inclus")
     # D5
     if row.get("sector") in NO_EV_SECTORS:
         for k in EV_FIELDS + ("eve_avg", "eve_n", "eve_vs_avg"):
