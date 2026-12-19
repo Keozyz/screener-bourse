@@ -33,7 +33,7 @@ PAGE = r"""<!DOCTYPE html>
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#5b636e;--border:#dfe3e8;--accent:#2f5590;--err:#b5473f}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16181c;--text:#eceff3;--muted:#a3abb6;--border:#2a2e35;--accent:#4a6fa5;--err:#e08a80}}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;width:min(380px,92vw);display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}h1 svg{flex:none}
 p{margin:0;color:var(--muted);font-size:13.5px}
@@ -244,7 +244,7 @@ def encrypt_site(src_dir, dst_dir, pw):
             src = os.path.join(root, name)
             rel = os.path.relpath(src, src_dir)
             if rel.replace(os.sep, "/").startswith(SB.PLAIN):
-                continue  # manifeste et icônes : publiés en clair ci-dessous
+                continue  # manifeste, icônes et police : publiés en clair ci-dessous
             data = open(src, "rb").read()
             if rel == "index.html":
                 rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true").replace(SUPA_MARK, supa_config(), 1)

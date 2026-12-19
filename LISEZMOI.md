@@ -170,6 +170,11 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   interdisent la collecte automatique sans accord écrit. Le consensus n'est donc pas affiché.
 - `data/earn_log.json` archive les dates confirmées une fois passées (conservé d'une exécution à l'autre).
 
+## Police
+
+IBM Plex Sans (licence SIL OFL 1.1, `fonts/OFL.txt`), fichiers issus de Google Fonts et servis avec le site : aucune requête
+vers un tiers. `latin-ext` n'est chargé que pour les lettres d'Europe centrale.
+
 ## Version anglaise
 
 **Paramètres → Langue** : Français ou English. À la première visite, la langue suit celle du navigateur (français si le

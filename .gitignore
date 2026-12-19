@@ -41,6 +41,9 @@
 !hist_rules.py
 !price_clean.py
 !logos.py
+!fonts/
+!fonts/*.woff2
+!fonts/OFL.txt
 !icons/
 !icons/*.png
 !i18n/

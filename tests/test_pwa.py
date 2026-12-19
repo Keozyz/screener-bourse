@@ -61,7 +61,8 @@ def _encrypted_site(tmp_path):
 def test_chiffrement_garde_manifeste_et_icones_en_clair(tmp_path):
     site = _encrypted_site(tmp_path)
     files = sorted(str(p.relative_to(site)) for p in site.rglob("*") if p.is_file())
-    assert files == ["app.bin", "data/main.json.bin", "icons/apple-touch-icon.png", "icons/icon-192.png",
+    assert files == ["app.bin", "data/main.json.bin", "fonts/OFL.txt", "fonts/ibm-plex-sans-latin-ext.woff2",
+                     "fonts/ibm-plex-sans-latin.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png",
                      "icons/icon-512.png", "index.html", "manifest.webmanifest"]
     assert json.loads((site / "manifest.webmanifest").read_text())["short_name"] == "ScreenX"
 
@@ -77,3 +78,15 @@ def test_chrome_reconnait_une_appli_installable(tmp_path):
         assert json.loads(m["data"])["name"].startswith("ScreenX")
         errs = ch.cmd("Page.getInstallabilityErrors").get("installabilityErrors", [])
         assert errs == [], errs
+
+
+@need_chrome
+def test_police_hebergee_chargee_sur_la_page_de_connexion(tmp_path):
+    site = _encrypted_site(tmp_path)
+    page = (site / "index.html").read_text()
+    assert "fonts.googleapis.com" not in page and "fonts.gstatic.com" not in page
+    with served(str(site)) as base, Chrome() as ch:
+        ch.goto(base + "/index.html")
+        ch.js("window.__n=-1;document.fonts.load('600 14px \"IBM Plex Sans\"','Aé0€').then(a=>{window.__n=a.length});true")
+        ch.wait("window.__n>0", 10)
+        assert "IBM Plex Sans" in ch.js("getComputedStyle(document.body).fontFamily")

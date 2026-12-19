@@ -1,0 +1,20 @@
+{
+"Sources et calculs": "Sources and calculations",
+"Cours et comptes": "Prices and accounts",
+"Résultats et réaction du cours": "Earnings and price reaction",
+"Sources des dates": "Date sources",
+"Rachats et dilution": "Buybacks and dilution",
+"Devises": "Currencies",
+"Comptes trimestriels : 4 derniers trimestres publiés, recalculés à chaque nouveau bilan. Sociétés semestrielles : dernier exercice complet. « Pairs » : médiane des sociétés du même modèle dans l'indice.": "Quarterly accounts: last 4 reported quarters, recalculated with each new report. Companies reporting half-yearly: last full fiscal year. “Peers”: median of companies with the same model in the index.",
+"J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. Variations cumulées depuis la dernière clôture avant l'annonce. Sans heure certaine, la réaction n'est pas calculée.": "D is the first session that reacts: the same day if the release comes before the open, the next session if it comes after the close. Changes are cumulative from the last close before the release. Without a certain time, the reaction is not calculated.",
+"États-Unis : dépôts à la SEC. Europe : pages officielles des sociétés. Prochaines dates : Yahoo Finance. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.": "United States: SEC filings. Europe: companies' official pages. Upcoming dates: Yahoo Finance. Consensus and surprise are not shown: no authorized free source provides them.",
+"Années civiles complètes, corrigées des divisions d'actions. Aucune croissance n'est calculée à travers une année sans dividende. Le prochain montant peut être différent du dernier versement.": "Full calendar years, adjusted for share splits. No growth is calculated across a year without a dividend. The next amount may differ from the last payment.",
+"Montants convertis au cours du jour : l'évolution reflète l'activité, pas le change. Seules les performances en dollars et en euros peuvent être converties.": "Amounts converted at today's rate: changes reflect the business, not the exchange rate. Only performance in dollars and euros can be converted.",
+"Titres, extraits et liens repris des flux RSS publics des éditeurs. Type d'article et sociétés citées : reconnus automatiquement.": "Headlines, excerpts and links taken from publishers' public RSS feeds. Article type and companies mentioned: detected automatically.",
+"J : première séance après l'annonce. En petit : écart avec l'indice.": "D: first session after the release. In small print: gap with the index.",
+"Performances à composition actuelle, hors dividendes.": "Performance at current composition, excluding dividends.",
+"Estimation avant impôts. Les dividendes futurs ne sont pas garantis.": "Estimate before tax. Future dividends are not guaranteed.",
+"cette société ne publie pas de comptes trimestriels.": "this company does not publish quarterly accounts.",
+"Indicateurs fournis à titre d'information, sans recommandation d'investissement.": "Indicators provided for information only, not investment advice.",
+"mieux que {0} % du secteur": "better than {0}% of the sector"
+}

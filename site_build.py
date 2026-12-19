@@ -56,7 +56,8 @@ BOOT = r"""<script>
 # Appli installable (écran d'accueil du téléphone) : manifeste et icônes servis en clair, sans aucune donnée
 # (seulement le nom et le logo, déjà visibles sur la page de mot de passe). Le contenu reste chiffré.
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PLAIN = ("manifest.webmanifest", "icons/")  # fichiers du site jamais chiffrés
+PLAIN = ("manifest.webmanifest", "icons/", "fonts/")  # fichiers du site jamais chiffrés
+FONTS = ("ibm-plex-sans-latin.woff2", "ibm-plex-sans-latin-ext.woff2", "OFL.txt")  # police IBM Plex Sans, licence OFL
 ICONS = ("icon-192.png", "icon-512.png", "apple-touch-icon.png")
 MANIFEST = {
     "name": "ScreenX — S&P 500 · STOXX 600", "short_name": "ScreenX", "lang": "fr", "dir": "ltr",
@@ -66,7 +67,16 @@ MANIFEST = {
               {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
               {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
 }
-PWA_HEAD = ('<link rel="manifest" href="manifest.webmanifest">'
+# Police hébergée avec le site : aucune requête vers un tiers. latin-ext n'est chargé que si une page contient ces lettres.
+FONT_CSS = "".join(
+    '@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400 700;font-display:swap;'
+    f'src:url(fonts/{f}) format("woff2");unicode-range:{r}}}' for f, r in (
+        (FONTS[0], "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,"
+                   "U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"),
+        (FONTS[1], "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,"
+                   "U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF")))
+PWA_HEAD = (f'<style>{FONT_CSS}</style>'
+            '<link rel="manifest" href="manifest.webmanifest">'
             '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
             '<meta name="theme-color" content="#10151c">'
             '<meta name="mobile-web-app-capable" content="yes">'
@@ -88,7 +98,10 @@ def i18n_en():
 
 
 def write_pwa(out_dir):
-    """Manifeste et icônes de l'appli installable dans out_dir."""
+    """Manifeste, icônes et police dans out_dir."""
+    os.makedirs(os.path.join(out_dir, "fonts"), exist_ok=True)
+    for n in FONTS:
+        shutil.copyfile(os.path.join(ROOT, "fonts", n), os.path.join(out_dir, "fonts", n))
     os.makedirs(os.path.join(out_dir, "icons"), exist_ok=True)
     for n in ICONS:
         shutil.copyfile(os.path.join(ROOT, "icons", n), os.path.join(out_dir, "icons", n))

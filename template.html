@@ -48,7 +48,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font:13.5px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+body{font:13.5px/1.45 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit;color:inherit}
 a{color:var(--accent)}
 .num{font-variant-numeric:tabular-nums}
@@ -213,6 +213,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 .src{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .mini .lbl{font-size:11px;color:var(--text-2);text-transform:none;letter-spacing:0;font-weight:600;margin-bottom:4px}
+.help:empty{display:none}
 .help{font-size:11.5px;color:var(--text-3);margin-top:8px}
 .num,.dprice .px,.lv,.chgpill{white-space:nowrap}
 .dnote{margin:8px 0 12px;padding:9px 12px;border-radius:4px;background:var(--warn-bg,rgba(234,179,8,.12));border:1px solid rgba(234,179,8,.35);font-size:12.5px;line-height:1.5;color:var(--text)}.dnote div+div{margin-top:4px}
@@ -806,25 +807,25 @@ body.beg .adv{display:none!important}
     <div id="setp" role="dialog" aria-label="Paramètres">
       <div class="sg"><div class="sl">Apparence</div><div class="sopt" id="optMode"><button data-v="auto">Auto</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div></div>
       <div class="sg" id="sgLang" hidden><div class="sl" id="lLang">Langue</div><div class="sopt" id="optLang" role="group" aria-labelledby="lLang"><button data-v="fr" lang="fr" translate="no">Français</button><button data-v="en" lang="en" translate="no">English</button></div></div>
-      <div class="sg" id="sgLevel" hidden><div class="sl" id="lLevel">Niveau</div><div class="sopt" id="optLevel" role="group" aria-labelledby="lLevel"><button data-v="beg">Débutant</button><button data-v="adv">Avancé</button></div><div class="sh">Débutant : vue essentielle et 6 indicateurs clés expliqués. Avancé : tous les indicateurs.</div></div>
-      <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div><div class="sh">Capitalisations, chiffres d'affaires, bénéfices… Les cours restent dans la devise de cotation.</div>
-        <label class="swl" id="fxpL" hidden><input type="checkbox" id="fxp"> Afficher les performances dans ma devise</label><div class="sh" id="fxpH" hidden>Variations (jour, semaine, depuis janvier, 1 an…) et graphiques des actions cotées en dollars ou en euros, convertis au taux EUR/USD de chaque jour : en EUR, effet de change inclus. Les autres devises (livre, franc suisse…) ne sont pas converties.</div></div>
+      <div class="sg" id="sgLevel" hidden><div class="sl" id="lLevel">Niveau</div><div class="sopt" id="optLevel" role="group" aria-labelledby="lLevel"><button data-v="beg">Débutant</button><button data-v="adv">Avancé</button></div></div>
+      <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div>
+        <label class="swl" id="fxpL" hidden><input type="checkbox" id="fxp"> Afficher les performances dans ma devise</label></div>
       <div class="sg" hidden><div class="sl">Pondérations de la note</div>
         <div id="wSliders"></div><div class="sh" id="wSum"></div>
         <button class="sdl" id="wReset"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></svg> <span>Réinitialiser<small>pondérations par défaut</small></span></button></div>
       <div class="sg"><div class="sl">Partager cette vue</div>
         <button class="sdl" id="shareBtn"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> <span>Copier le lien<small>page, indice, filtres, tri, fiche ouverte</small></span></button>
-        <div class="sh">L'adresse de la page suit ce que vous affichez : la copier suffit pour retrouver ou partager exactement cette vue (le mot de passe du site reste demandé).</div></div>
+        </div>
       <div class="sg"><div class="sl">Accès au site</div>
         <button class="sdl" id="forgetBtn" type="button"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> <span>Oublier cet appareil<small>le mot de passe du site sera redemandé</small></span></button>
-        <div class="sh">« Se souvenir sur cet appareil » garde l'accès 30 jours au plus. Ce bouton l'efface tout de suite.</div></div>
+        </div>
       <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
         <button class="sdl" data-csv="list"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>La liste affichée<small id="csvListN"></small></span></button>
         <button class="sdl" data-csv="watch"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Ma liste<small id="csvWatchN"></small></span></button>
         <button class="sdl" data-csv="SP500"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
         <button class="sdl" data-csv="STOXX600"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
         <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
-        <div class="sh">Excel français : séparateur « ; », décimales à virgule. International : séparateur « , », décimales à point. Pourcentages exprimés en %, montants en millions de la devise choisie.</div></div>
+        </div>
     </div>
     <button class="setbtn acctbtn" id="acctBtn" title="Se connecter ou créer un compte" aria-label="Se connecter ou créer un compte"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><b>Se connecter</b></button></div>
 </div></div>
@@ -869,7 +870,7 @@ body.beg .adv{display:none!important}
         <option value="perf_ytd">Performance depuis le 1er janvier</option><option value="perf_1y">Performance 1 an</option><option value="rsi">RSI 14</option>
         <option value="upside">Potentiel analystes</option>
       </select>
-      <span class="lbl">Taille = capitalisation</span><span class="lbl" id="mapLive"></span>
+      <span class="lbl" id="mapLive"></span>
       <span class="count"><span class="legend" id="mapLegend"></span></span>
     </div>
     <div id="treemap"></div>
@@ -1659,7 +1660,7 @@ function sectorKpiCard(c){
       <div class="kv" style="grid-template-columns:1fr auto auto auto">${rows}</div>
       <div>${qBars(c)}</div>
     </div>
-    <div class="help">${isAnn(c)?`<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels (publication semestrielle, fréquente en Europe). Les KPI portent donc sur le dernier exercice complet, et les croissances comparent cet exercice au précédent. ▲▼ : évolution par rapport à l'exercice précédent (vert = amélioration). Ils sont recalculés dès la publication du rapport annuel suivant. « Pairs » : médiane des sociétés du même modèle dans l'indice.`:`KPI calculés sur les comptes trimestriels publiés (4 derniers trimestres glissants, ou trimestre comparé au même trimestre de l'an dernier). Ils sont recalculés automatiquement dès qu'une société publie un nouveau bilan. ▲▼ : évolution par rapport au trimestre précédent (vert = amélioration). « Pairs » : médiane des sociétés du même modèle dans l'indice.`}</div></div>`;
+    ${isAnn(c)?'<div class="help"><b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels.</div>':''}</div>`;
 }
 function qBars(c){
   const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';const A=isAnn(c),lb=d=>A?d.slice(0,4):qDate(d);
@@ -1671,7 +1672,7 @@ function qBars(c){
     if(!nul(q.opm[i]))pts.push([X+bw/2,top+bh-(q.opm[i]-olo)/((ohi-olo)||1)*bh*.9]);});
   if(pts.length>1) g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#d09a3c" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#d09a3c" stroke="var(--surface)" stroke-width="1.5"/>`).join('');
   const last=N-1,L=A?1:4,yoy=N>L&&q.rev[last-L]?q.rev[last]/q.rev[last-L]-1:null;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="help" style="margin-top:2px">${A?'Dernier exercice':'Dernier trimestre'} : CA <b>${plain(money(q.rev[last]))}</b>${nul(yoy)?'':` (${plain(pct(yoy,1,true))} sur un an)`}, marge op. <b>${plain(pct(q.opm[last]))}</b>. Survolez une barre pour le détail.</div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="help" style="margin-top:2px">${A?'Dernier exercice':'Dernier trimestre'} : CA <b>${plain(money(q.rev[last]))}</b>${nul(yoy)?'':` (${plain(pct(yoy,1,true))} sur un an)`}, marge op. <b>${plain(pct(q.opm[last]))}</b>.</div>`;
 }
 /*CANDLE>*/
 // Graphique de la fiche : bougies quotidiennes (jusqu'à 1 an) ou hebdomadaires (2 à 10 ans).
@@ -1848,7 +1849,7 @@ function drawChart(c){
       let bi=CH.ki==null?N-1:CH.ki;bi=k==='Home'?i0:k==='End'?N-1:bi+(k==='ArrowLeft'?-1:1)*(e.shiftKey?10:1);bi=Math.max(i0,Math.min(N-1,bi));
       const r=hit.getBoundingClientRect(),sx=r.left+(X(bi)-L)*(r.width/PW),yv=b100?M100[bi]:S.c[bi],sy=r.top+(nul(yv)?P.price[1]/2:YP(yv))*(r.height/H);showAt(bi,sx,sy);};
     box.onblur=()=>{hideTip();$('#chX')&&$('#chX').setAttribute('visibility','hidden');$('#chD')&&$('#chD').setAttribute('visibility','hidden');CH.ki=null;};}
-  $('#chartHelp').innerHTML=`${wk?'Une bougie par semaine (cours ajustés des dividendes et divisions), sur 10 ans au plus. Moyennes mobiles 10 et 40 semaines (≈ 50 et 200 séances) ; Bollinger, RSI et MACD calculés sur les semaines.':'Une bougie par séance (cours ajustés des dividendes et divisions).'} ${cdl?'Corps vert : clôture au-dessus de l\'ouverture ; rouge : en dessous ; les mèches vont du plus bas au plus haut. ':''}Mis à jour chaque soir de semaine. <b>${l50} / ${l200}</b> : moyennes mobiles ${qi('dist_sma200')} · <b>RSI</b> : zone 30-70 grisée ${qi('rsi')} · <b>MACD</b> : ligne bleue = MACD, orange = signal, barres = écart ${qi('macd')}.${fxOk?` <b>Cours en ${st.ccy}, effet de change inclus</b> : chaque séance convertie au taux EUR/USD du jour ; moyennes mobiles et Bollinger masquées dans ce mode.`:fxk&&EXT?' Taux de change historiques indisponibles : cours en devise de cotation.':''}${b100?' <b>Base 100</b> : chaque courbe vaut 100 au premier jour de la période ; l\'écart entre les courbes est la différence de performance (hors dividendes).':''}`;
+  $('#chartHelp').innerHTML=`${fxOk?` <b>Cours en ${st.ccy}, effet de change inclus</b> : chaque séance convertie au taux EUR/USD du jour ; moyennes mobiles et Bollinger masquées dans ce mode.`:fxk&&EXT?' Taux de change historiques indisponibles : cours en devise de cotation.':''}${b100?' <b>Base 100</b> : chaque courbe vaut 100 au premier jour de la période ; l\'écart entre les courbes est la différence de performance (hors dividendes).':''}`;
 }
 // Lot 2.2 : séries comparées (indice de la société, puis une société au choix), en base 100 sur la période affichée,
 // alignées date par date sur la société ; converties dans la devise affichée si l'option est active
@@ -2015,7 +2016,7 @@ function freshBanner(){
   if(!al.length) return '';
   return `<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
 }
-function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>c.index==='STOXX600'),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=liveNote();}
+function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>c.index==='STOXX600'),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=LIVEAT?liveNote():'';}
 function idxCard(k){
   const m=(DATA.markets||{})[k]||{},C=ALL.filter(c=>c.index===k);
   const up=C.filter(c=>c.chg_1d>0).length,dn=C.filter(c=>c.chg_1d<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
@@ -2038,7 +2039,7 @@ function sectorsDayHTML(){
   const by={};ALL.filter(c=>c.index===st.hix&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
-  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div><div class="help">Variation moyenne pondérée par la capitalisation. Cliquez un secteur pour voir ses sociétés.</div>`;
+  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
 }
 function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
@@ -2067,7 +2068,7 @@ function renderHome(){
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
     <div class="hcard"><h3>STOXX 600 · variation du jour<span class="r"><a data-gomap="STOXX600">Carte détaillée ›</a></span></h3><div class="hmap" id="hmST"></div></div>
   </div>
-  <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span>Taille = capitalisation · couleur = <span id="hmNote">${liveNote()}</span> · cliquez une case pour ouvrir la fiche</span></div>
+  <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span id="hmNote">${LIVEAT?liveNote():''}</span></div>
   <div class="hdash">
     <div class="hcol">
       <div class="hcard"><h3>Macro-économie<span class="r"><a data-gonews="macro">Tout voir ›</a></span></h3><div class="nlist">${mac.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
@@ -2148,10 +2149,10 @@ function renderNews2(){
     <select id="nsrc" aria-label="Source des actualités">${opt('','Toutes les sources',st.nsrc)}${Object.keys(srcs).sort().map(x=>`<option value="${esc(x)}" class="notr" ${st.nsrc===x?'selected':''}>${esc(tl(x))}</option>`).join('')}</select>
     <input type="search" id="nq" placeholder="Rechercher dans les titres…" aria-label="Rechercher dans les actualités" value="${esc(st.nq)}"><span class="count">${L.length} article${L.length>1?'s':''}</span>
     ${st.nmine||st.ntype||st.nidx||st.nsec||st.nctry||st.nsrc||st.nq?'<button class="chip" id="nreset">Effacer les filtres</button>':''}</div>
-  ${st.nidx||st.nsec||st.nctry?'<div class="help" style="margin:0 0 8px">Indice, secteur et pays : seulement les articles qui citent une société.</div>':''}
+
   <div class="ncols"><div class="nfeed">${feed||'<div class="mut">Aucun article ne correspond.</div>'}</div>
     <div class="nside"><div class="hcard"><h3>Sociétés les plus citées</h3>${top.map(([id,k])=>{const c=BYID[id];return `<div class="mvr" data-open="${esc(id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><b class="num">${k}</b></div>`}).join('')||'<div class="mut">—</div>'}</div>
-    <div class="hcard"><h3>À propos</h3><div class="help" style="margin:0">Type d'article déterminé par des mots-clés du titre et de l'extrait (résultats, acquisitions, dirigeants, macro, réglementation) : un article peut en avoir plusieurs, ou aucun. Les titres quasi identiques de plusieurs sources sont regroupés.</div></div></div></div>`;
+    </div></div>`;
   const T=$('#tab-news'),go=()=>{renderNews2();writeHash();};
   if($('#nmine'))$('#nmine').onclick=()=>{st.nmine=st.nmine?'':'1';go();};
   [['#ntype','ntype'],['#nidx','nidx'],['#nsec','nsec'],['#nctry','nctry'],['#nsrc','nsrc']].forEach(([sel,k])=>$(sel).onchange=e=>{st[k]=e.target.value;go();});
@@ -2174,7 +2175,7 @@ function renderNews1(){
     <input type="search" id="nq" placeholder="Rechercher dans les titres…" value="${esc(st.nq)}"><span class="count">${L.length} article${L.length>1?'s':''}</span></div>
   <div class="ncols"><div class="nfeed">${feed||'<div class="mut">Aucun article ne correspond.</div>'}</div>
     <div class="nside"><div class="hcard"><h3>Sociétés les plus citées</h3>${top.map(([id,k])=>{const c=BYID[id];return `<div class="mvr" data-open="${esc(id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><b class="num">${k}</b></div>`}).join('')||'<div class="mut">—</div>'}</div>
-    <div class="hcard"><h3>À propos</h3><div class="help" style="margin:0">Titres, extraits et liens repris des flux RSS publics des éditeurs (Fed, BCE, CNBC, MarketWatch, Financial Times, Investing.com, Le Monde, Le Figaro, BFM Business). Relus toutes les 30 minutes et conservés 7 jours ; les articles se lisent sur le site de l'éditeur. Les sociétés citées sont reconnues automatiquement à partir de leur nom.</div></div></div></div>`;
+    </div></div>`;
   const T=$('#tab-news');
   T.querySelectorAll('[data-ncat]').forEach(b=>b.onclick=()=>{st.ncat=b.dataset.ncat;renderNews();});
   $('#nsrc').onchange=e=>{st.nsrc=e.target.value;renderNews();};
@@ -2343,8 +2344,8 @@ function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[c.index+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
   return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
-    ${p===null?'':`<div class="pb" title="Position dans le secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
-    <div class="ks"><span>${p===null?(o.sub||''):`mieux que ${Math.round(p*100)} % du secteur`}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
+    ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
+    <div class="ks"><span>${p===null?(o.sub||''):''}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
 }
 // Lot 2.4 : mode Débutant, 6 indicateurs clés expliqués chacun en une phrase
 const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice annuel : plus il est bas, moins l'action est chère par rapport à ses profits."],
@@ -2355,7 +2356,7 @@ const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice 
   ['net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v,1),"Années de résultat d'exploitation qu'il faudrait pour rembourser la dette nette ; « Tréso. nette » : plus de cash que de dettes."]];
 function keyCard(c){
   const t=KEY6.map(([k,l,f,why])=>{const h=ktile(c,k,l,f,{nomed:true});return h?h.replace(/<\/div>$/,`<div class="kwhy">${why}</div></div>`):'';}).join('');
-  return t?`<div class="card full"><h4>L'essentiel</h4><div class="ktiles key6">${t}</div><div class="help">Mode Débutant : MACD, Bollinger, Piotroski, Altman et KPI sectoriels sont masqués. Paramètres → Niveau → Avancé pour tout afficher.</div></div>`:'';
+  return t?`<div class="card full"><h4>L'essentiel</h4><div class="ktiles key6">${t}</div></div>`:'';
 }
 function bigBars(labels,vals,fmt,title){
   if(!vals||!vals.length||vals.every(nul)) return `<div class="chartc"><div class="ct">${title}</div><div class="mut">Données indisponibles.</div></div>`;
@@ -2430,7 +2431,7 @@ function techCard(c){
         ${indRow(c,'obv_trend','OBV (1 mois)',nul(c.obv_trend)?D:`<span class="${c.obv_trend>0?'pos':'neg'}">${c.obv_trend>0?'▲':'▼'}</span>`)}
         ${indRow(c,'vol_ratio','Volume relatif',xx(c.vol_ratio,2))}
       </div></div>
-      <div class="help">Indicateurs calculés sur les cours quotidiens ajustés (2 ans d'historique), recalculés à chaque séance.</div></div>`;
+      </div>`;
 }
 function perfCard(c){
   const m=(DATA.markets||{})[c.index]||{};
@@ -2475,7 +2476,7 @@ function qYoY(Q,key,member){
   if(!dp) return null; const j=ax.names.findIndex(x=>x[0]===member); if(j<0) return null;
   const a=ax.data[dl][j],b=ax.data[dp][j]; return a>0&&b>0?a/b-1:null;
 }
-function bizCard(c,key,title,help){
+function bizCard(c,key,title){
   const S=c.seg||{},A=S.A&&S.A[key]?S.A:null,Q=S.Q,src=A||(Q&&Q[key]?Q:null); if(!src) return '';
   const ax=src[key],f=bizFold(ax),P=Object.keys(f.data).sort(),dl=P[P.length-1],dp=P.length>1?P[P.length-2]:null;
   const isA=!!A,lbl=isA?fyLbl:qLbl,row=f.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
@@ -2490,7 +2491,7 @@ function bizCard(c,key,title,help){
   return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
     <div class="bizg"><div class="zoomable" data-ztitle="${esc(title)}">${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${NM(nm)}</span>`).join('')}</div>${geo?'':` <span class="olang">${esc(tl('libellés tels que publiés par la société'))}</span>`}</div>
     <div style="min-width:0;overflow-x:auto">${shareBar(f,dl)}<table class="biztab"><thead><tr><th class="l">${key==='geo'?'Zone':key==='segments'?'Division':'Activité'}</th><th>CA ${isA?fyLbl(dl).toLowerCase():'trim.'}</th><th>Part</th><th>${isA?'Croiss. annuelle':''}</th>${hasQ?`<th title="Dernier trimestre comparé au même trimestre de l'an dernier">Dernier trim.</th>`:''}${opRow?'<th title="Résultat opérationnel de la division / son chiffre d\'affaires">Marge op.</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></div>
-    <div class="help">${help}</div></div>`;
+    </div>`;
 }
 function bizKpis(c){
   const S=c.seg||{},A=S.A||{},Q=S.Q||{},tiles=[];
@@ -2524,9 +2525,9 @@ function opsSection(c){
       dp=P.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-365)<25),yo=dp&&sr.data[dp]>0&&!sr.pct?sr.data[dl]/sr.data[dp]-1:null;
     const h=hcols({labels:P.map(qLbl),vals:v,fmt:f,title:orig(esc(sr.label),'en',1),tth:orig(esc(sr.label),'en',1),nocagr:true,color:'var(--bar-2)'});
     return yo===null?h:h.replace('</span></div><svg',`</span><span class="mut">${plain(pct(yo,1,true))} sur un an</span></div><svg`);}).join('');
-  return `<div class="gtitle">Indicateurs d'activité <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· par trimestre, d'après les communiqués de résultats déposés à la SEC</span></div>
+  return `<div class="gtitle">Indicateurs d'activité</div>
     <div class="charts2">${cards}</div>
-    <div class="help">Indicateurs opérationnels publiés par la société chaque trimestre (utilisateurs, abonnés, commandes, livraisons, fréquentation…), lus automatiquement dans ses communiqués de résultats. Libellés d'origine, en anglais ; chaque société définit ses propres indicateurs (voir ses communiqués pour les définitions exactes). Survolez une barre pour la valeur.</div>`;
+    `;
 }
 function bizTab(c){
   if(!c.seg) return `<div class="card"><h4>Activités &amp; ventes</h4><p class="mut" style="margin:0">${c.index==='SP500'?
@@ -2539,10 +2540,10 @@ function bizTab(c){
     ${bizKpis(c)}
     ${opsSection(c)}
     <div class="dgrid" style="margin-top:12px">
-    ${bizCard(c,'products','Chiffre d\'affaires par produit et service',"Ventilation publiée par la société. « Croiss. annuelle » : dernier exercice comparé au précédent. « Dernier trim. » : dernier trimestre publié comparé au même trimestre de l'année précédente.")}
-    ${bizCard(c,'segments','Chiffre d\'affaires par division',"Divisions (« segments ») telles que la direction les pilote. La marge opérationnelle est le résultat opérationnel de la division rapporté à son chiffre d'affaires, avant frais centraux non répartis.")}
-    ${bizCard(c,'geo','Chiffre d\'affaires par zone géographique',"Selon la localisation des clients, telle que publiée. Certaines sociétés ne détaillent que les principaux pays.")}
-    </div><div class="help">${S.src==='esef'?"Tableaux lus automatiquement dans la note « information sectorielle » du rapport annuel : seuls ceux dont la somme retombe sur le chiffre d'affaires consolidé publié sont retenus. Les libellés sont ceux du rapport. ":''}Montants en ${st.ccy==='EUR'?'euros':'dollars'}${S.cur&&S.cur!==(st.ccy==='EUR'?'EUR':'USD')?' (convertis au cours du jour)':''}. Les sous-totaux en double sont retirés automatiquement ; « ventilation partielle » signale que la somme des lignes ne reconstitue pas exactement le total publié.</div>`;
+    ${bizCard(c,'products','Chiffre d\'affaires par produit et service')}
+    ${bizCard(c,'segments','Chiffre d\'affaires par division')}
+    ${bizCard(c,'geo','Chiffre d\'affaires par zone géographique')}
+    </div>`;
 }
 
 /* ============ historique long (10 ans) & dépenses ============ */
@@ -2664,7 +2665,7 @@ function histNotes(c){ // D2 / D3 / D4 : avertissements de comparabilité
 const evNote=c=>c.sector==='Finance'?`<div class="dnote"><div>Valeur d'entreprise et multiples VE non calculés pour les financières : la dette et la trésorerie font partie de leur activité (dépôts, prêts), la VE n'a pas de sens. La valorisation se lit au PER et au cours / actif net.</div></div>`:'';
 function growthKpis(c){ // indicateurs actuels (ex-onglet « Croissance & rentabilité »)
   const sub=t=>`<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">${t}</span>`;
-  return `<div class="gtitle">Croissance ${sub('· comparée aux sociétés du même secteur')}</div>
+  return `<div class="gtitle">Croissance</div>
     <div class="ktiles">${ktile(c,'rev_growth','Croissance du CA (1 an)',pctC)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctC)}${ktile(c,'eps_growth','Croissance du BPA',pctC)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctC)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctC)}${ktile(c,'rule40','Règle des 40',pctC)}</div>
     <div class="gtitle">Rentabilité</div>
     <div class="ktiles">${ktile(c,'roic','ROIC',v=>pct(v))}${ktile(c,'roe','ROE',v=>pct(v))}${ktile(c,'roa','ROA',v=>pct(v))}${ktile(c,'gross_margin','Marge brute',v=>pct(v))}${ktile(c,'op_margin','Marge opérationnelle',v=>pct(v))}${ktile(c,'net_margin','Marge nette',v=>pct(v))}${ktile(c,'fcf_margin','Marge FCF',v=>pct(v))}${ktile(c,'fcf_conv','Conversion FCF / bénéfice',v=>pct(v,0))}${ktile(c,'rd_intensity','Intensité R&D',v=>pct(v))}</div>`;
@@ -2692,14 +2693,14 @@ function hAvailTxt(V,span,H){ // ce qui manque par rapport à l'horizon demandé
 function histPart(k,c){ // un graphique (ou le tableau) de l'onglet, avec ses propres réglages
   const H=c.hist,A=hDerive(H),nq=(H.Q&&H.Q.end||[]).length,cfg=hvGet(st.hv,k);
   const V=hView(A,H.Q,cfg.p,cfg.s,qLbl),ys=V.y,g=x=>V[x]||ys.map(()=>null),Q=V.q,s0=Q?0:histStart(ys,H.flags);
-  const av=hAvailTxt(V,cfg.s,H),hp=t=>[t,av].filter(Boolean).join(' ')||'',o={labels:ys,from:s0,nocagr:Q,hk:k,ctl:hCtl(k,cfg,nq)};
+  const hp=t=>t||'',o={labels:ys,from:s0,nocagr:Q,hk:k,ctl:hCtl(k,cfg,nq)};
   switch(k){
     case 'rev': return hcols({...o,g:'h_rev',vals:g('rev'),fmt:money,title:"Chiffre d'affaires"+(Q?' trimestriel':''),help:hp()});
     case 'ni': return hcols({...o,g:'h_ni',vals:g('ni'),fmt:money,title:'Bénéfice net (part du groupe)'+(Q?' trimestriel':''),help:hp()});
-    case 'eps': return hcols({...o,g:'h_eps',vals:g('eps'),fmt:epsF,title:'Bénéfice par action dilué',help:hp(H.src==='sec'?(Q?'Trimestres antérieurs à la dernière division d\'actions non affichés (non retraités dans les dépôts SEC).':'Ajusté des divisions d\'actions.'):'')});
-    case 'fcf': return hcols({...o,g:'h_fcf',vals:g('fcf'),fmt:money,title:'Free cash-flow',help:hp('Flux de trésorerie opérationnel moins investissements corporels (capex).')});
+    case 'eps': return hcols({...o,g:'h_eps',vals:g('eps'),fmt:epsF,title:'Bénéfice par action dilué',help:hp(H.src==='sec'?(Q?'Trimestres antérieurs à la dernière division d\'actions non affichés (non retraités dans les dépôts SEC).':''):'')});
+    case 'fcf': return hcols({...o,g:'h_fcf',vals:g('fcf'),fmt:money,title:'Free cash-flow',help:hp()});
     case 'mrg': return hlines({...o,g:'h_mrg',title:'Marges',fmt:(v,d=1)=>pct(v,d),clip:1.5,series:[{n:'Brute',v:V.gm,c:HC.gm},{n:'Opérationnelle',v:V.om,c:HC.om},{n:'Nette',v:V.nm,c:HC.nm},{n:'FCF',v:V.fm,c:HC.fm}],help:hp()});
-    case 'roe': return hlines({...o,g:'h_roe',title:'Rentabilité du capital',fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'ROE',v:V.roe,c:HC.roe},{n:'ROIC',v:V.roic,c:HC.roic}],help:hp('ROE : bénéfice net / fonds propres moyens. ROIC : résultat opérationnel après impôt / (fonds propres + dette − trésorerie).')});
+    case 'roe': return hlines({...o,g:'h_roe',title:'Rentabilité du capital',fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'ROE',v:V.roe,c:HC.roe},{n:'ROIC',v:V.roic,c:HC.roic}],help:hp()});
     case 'bil': return hlines({...o,g:'h_bil',title:'Bilan',fmt:(v)=>money(v),axis:moneyS,series:[{n:'Fonds propres',v:g('eq'),c:HC.eq},{n:'Dette financière',v:g('debt'),c:HC.debt},{n:'Trésorerie',v:g('cash'),c:HC.cash}],help:hp()});
     case 'sh': return hcols({...o,g:'h_sh',vals:g('sh'),fmt:shF,title:"Nombre d'actions (dilué, moyen)",nocagr:true,color:'var(--bar-2)',help:hp()});
     case 'ret': return hstack({...o,g:'h_ret',title:'Rendu aux actionnaires',fmt:money,parts:[{n:'Dividendes',v:g('div'),c:HC.div},{n:'Rachats d\'actions',v:g('buyback'),c:HC.buyback}],line:{n:'Free cash-flow',v:g('fcf')},help:hp()});
@@ -2712,7 +2713,7 @@ function histPart(k,c){ // un graphique (ou le tableau) de l'onglet, avec ses pr
       if(!Q) rows.push(['Total actif',g('assets'),money,1],['Fonds propres',g('eq'),money],['Dette financière',g('debt'),money],['Trésorerie',g('cash'),money],['Goodwill',g('gw'),money],
         ['ROE',V.roe,v=>pct(v,1),1],['ROIC',V.roic,v=>pct(v,1)],["Nombre d'actions",g('sh'),shF]);
       return `<div data-hk="tab"><div class="gtitle hgt"><span>Tableau détaillé</span>${o.ctl}</div>${htable(ys,rows)}
-        <div class="help">${av?av+' ':''}${Q?'Trimestres nommés d\'après leur mois de clôture ; le quatrième trimestre est déduit de l\'exercice annuel moins les trois premiers quand il n\'est pas publié seul.':'Exercices nommés d\'après leur année de clôture.'} Montants en ${st.ccy==='EUR'?'euros':'dollars'}${H.cur!==(st.ccy==='EUR'?'EUR':'USD')?', convertis au cours de change du jour (l\'évolution reflète donc l\'activité, pas les variations de change)':''}. Une case vide signifie que la donnée n'est pas publiée sous une forme lisible pour ce ${unit}.</div></div>`;}
+        </div>`;}
   }
   return '';
 }
@@ -2730,7 +2731,7 @@ function histTab(c){
   return `${growthKpis(c)}
     <div class="gtitle">Historique des comptes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>
     ${histNotes(c)}<div class="ktiles">${t.join('')}</div>
-    <div class="help" style="margin-top:6px">Chiffres clés sur les 10 derniers exercices. Chaque graphique a ses propres réglages : années ou trimestres à gauche, horizon à droite.</div>
+
     <div class="charts2" style="margin-top:12px">${hchKeys().filter(k=>k!=='tab').map(k=>histPart(k,c)).join('')}</div>
     ${histPart('tab',c)}`;
 }
@@ -2755,13 +2756,12 @@ function expTab(c){
   return `<div class="gtitle">Dépenses &amp; investissements <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>${histNotes(c)}
     <div class="ktiles">${t.join('')}</div>
     <div class="charts2" style="margin-top:12px">
-      ${hasCost?hstack({opt:1,labels:ys,title:"Où va le chiffre d'affaires",g:'h_cost',fmt:money,pctOf:rev,parts:[{n:'Coût des ventes',v:g('cogs'),c:HC.cogs},{n:'R&D',v:rd,c:HC.rd},...opx,{n:'Autres charges',v:oth,c:HC.oth},{n:'Résultat opérationnel',v:g('op').map(v=>v>0?v:null),c:HC.op}],
-        help:"Chaque colonne décompose le chiffre d'affaires de l'exercice : coûts de production, dépenses d'exploitation et ce qui reste en résultat opérationnel. Survolez pour la part du CA."}):''}
+      ${hasCost?hstack({opt:1,labels:ys,title:"Où va le chiffre d'affaires",g:'h_cost',fmt:money,pctOf:rev,parts:[{n:'Coût des ventes',v:g('cogs'),c:HC.cogs},{n:'R&D',v:rd,c:HC.rd},...opx,{n:'Autres charges',v:oth,c:HC.oth},{n:'Résultat opérationnel',v:g('op').map(v=>v>0?v:null),c:HC.op}]}):''}
       ${hlines({opt:1,labels:ys,title:"Dépenses en % du chiffre d'affaires",g:'h_opxp',fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'R&D',v:pr(rd),c:HC.rd},{n:useSplit?'Marketing & ventes':'Commerciaux & généraux',v:pr(useSplit?A._sm:A._sga),c:HC.sm},...(useSplit?[{n:'Généraux & admin.',v:pr(A._ga),c:HC.ga}]:[]),{n:'Capex',v:pr(g('capex')),c:HC.capex},{n:'Rém. en actions',v:pr(g('sbc')),c:HC.sbc}]})}
       ${hcols({opt:1,labels:ys,vals:rd,fmt:money,title:'Recherche & développement',g:'h_rd',color:HC.rd})}
-      ${hstack({opt:1,labels:ys,title:"Investissements",g:'h_inv',fmt:money,parts:[{n:'R&D',v:rd,c:HC.rd},{n:'Capex',v:g('capex'),c:HC.capex},{n:'Acquisitions',v:g('acq'),c:HC.acq}],help:"R&D passée en charges, investissements corporels et rachats de sociétés (net de la trésorerie acquise)."})}
+      ${hstack({opt:1,labels:ys,title:"Investissements",g:'h_inv',fmt:money,parts:[{n:'R&D',v:rd,c:HC.rd},{n:'Capex',v:g('capex'),c:HC.capex},{n:'Acquisitions',v:g('acq'),c:HC.acq}]})}
       ${hstack({opt:1,labels:ys,title:'Utilisation de la trésorerie',g:'h_cash',fmt:money,parts:[{n:'Capex',v:g('capex'),c:HC.capex},{n:'Acquisitions',v:g('acq'),c:HC.acq},{n:'Dividendes',v:g('div'),c:HC.div},{n:'Rachats d\'actions',v:g('buyback'),c:HC.buyback}],line:{n:'Flux de trésorerie opérationnel',v:g('ocf')},help:"Ce que la société fait du cash généré par son activité (ligne pointillée)."})}
-      ${hlines({opt:1,labels:ys,title:'Capex et amortissements',g:'h_capex',fmt:v=>money(v),axis:moneyS,series:[{n:'Capex',v:g('capex'),c:HC.capex},{n:'Amortissements',v:g('da'),c:HC.cogs}],help:'Un capex durablement supérieur aux amortissements signale une phase d\'expansion.'})}
+      ${hlines({opt:1,labels:ys,title:'Capex et amortissements',g:'h_capex',fmt:v=>money(v),axis:moneyS,series:[{n:'Capex',v:g('capex'),c:HC.capex},{n:'Amortissements',v:g('da'),c:HC.cogs}]})}
       ${qx.length>3&&(Q.rd||Q.sga||Q.sm)?hstack({labels:qL,title:'Dépenses d\'exploitation par trimestre',g:'h_opxq',fmt:money,parts:[{n:'R&D',v:Q.rd||[],c:HC.rd},...(Q.sm&&Q.ga?[{n:'Marketing & ventes',v:Q.sm,c:HC.sm},{n:'Généraux & admin.',v:Q.ga,c:HC.ga}]:[{n:'Commerciaux & généraux',v:Q.sga||Q.sm||[],c:HC.sga}])]}):''}
     </div>
     <div class="gtitle">Tableau des dépenses</div>
@@ -2769,7 +2769,7 @@ function expTab(c){
       ...(useSplit?[['Marketing & ventes',A._sm,money],['Frais généraux & administratifs',A._ga,money]]:[['Frais commerciaux, généraux & admin.',A._sga,money]]),
       ['Rémunération en actions',g('sbc'),money],['Amortissements',g('da'),money],['Charges d\'intérêts',g('int'),money],['Impôt sur les sociétés',g('tax'),money],
       ['Capex',g('capex'),money,1],['  en % du CA',pr(g('capex')),v=>pct(v,1)],['Acquisitions',g('acq'),money],['Dividendes',g('div'),money],['Rachats d\'actions',g('buyback'),money]])}
-    <div class="help">Rubriques telles que publiées dans le compte de résultat et le tableau de flux de trésorerie. Toutes les sociétés ne détaillent pas les mêmes postes (par exemple, beaucoup ne publient pas leur R&D séparément). Montants en ${st.ccy==='EUR'?'euros':'dollars'}${H.cur!==(st.ccy==='EUR'?'EUR':'USD')?', convertis au cours de change du jour':''}.</div>`;
+    `;
 }
 
 /* ============ fiche société : onglets ============ */
@@ -2781,9 +2781,9 @@ const DT={
   exp:c=>expTab(c),
   gen:c=>`<div class="dgrid">${BEG?keyCard(c):''}${chartCard(c)}${techCard(c)}${perfCard(c)}${featOn('peers')?peerCard(c):''}<div class="card"><h4>Analystes ${qi('upside',c)}</h4>${analystBox(c)}</div>${riskCard(c)}
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
-  valo:c=>`<div class="gtitle">Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· comparée aux sociétés du même secteur</span></div>${evNote(c)}
+  valo:c=>`<div class="gtitle">Valorisation</div>${evNote(c)}
     <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
-    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct">Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}<div class="help">Plus la barre est courte, moins l'action est chère par rapport à ses bénéfices, ventes ou actifs.</div></div>
+    <div class="charts2" style="margin-top:12px"><div class="chartc"><div class="ct"><span>Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</span></div>${(()=>{const md=SECMED[c.index+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}</div>
       <div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div></div>
     ${valHistCard(c)}`,
   health:c=>{const pfin=['Finance','Immobilier'].includes(c.sector),pio=c.piotroski_detail||{};return `<div class="gtitle">Solidité du bilan</div>
@@ -2803,7 +2803,7 @@ const DT={
         <div class="ks"><span>${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span ${better===null?'':`style="color:${better?'var(--good-ink)':'var(--crit-ink)'}"`}>${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span></div></div>`}).join('');
     return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
       <div class="ktiles">${tiles}</div>
-      <div class="help">${isAnn(c)?"<b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels. Les KPI portent sur le dernier exercice complet ; ▲▼ = évolution par rapport à l'exercice précédent.":"KPI calculés sur les 4 derniers trimestres publiés (ou le trimestre comparé au même trimestre de l'an dernier), recalculés dès qu'un nouveau bilan est publié. ▲▼ = évolution par rapport au trimestre précédent."} « Pairs » : médiane des sociétés du même modèle dans l'indice (bleu = meilleur, rouge = moins bon).</div>`;},
+      ${isAnn(c)?'<div class="help"><b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels.</div>':''}`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
     <div class="card full"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
       ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v||D]])}
@@ -2814,7 +2814,7 @@ const DT={
       ${c.ai?`<div>${aiTag(c)} ${orig(esc(c.ai.why),'fr')}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
       ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
-  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div><div class="help">Sources : Yahoo Finance (actualités liées au titre) et flux d'actualités du site où la société est citée.</div>`;},
+  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
 };
 /* logos : téléchargés pendant la collecte (logos.py) et intégrés à la fiche ; sinon tuile aux initiales.
    Aucune requête vers un site tiers (U4). Seules des images data: en PNG/JPEG/GIF/WebP/ICO sont acceptées. */
@@ -2843,7 +2843,7 @@ function openDetail(id,tab){
     <div class="mut" style="font-size:12px"><span class="notr">${esc(DATA.indices[c.index])} · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)}</div>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button></div>
-    <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement. Touchez un « ? » pour la définition d'une métrique.</div></div>
+    <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
   <div class="dtabs" id="dtabs">${DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
@@ -2953,7 +2953,7 @@ function peerCard(c){
   const row=(x,me)=>`<tr class="${me?'me':''}"><td class="l">${me?`<span class="notr">${esc(x.ticker)}</span>`:`<a data-open="${esc(x.id)}" class="wntk notr">${esc(x.ticker)}</a>`} <span class="mut notr">${esc(x.name)}</span></td>${C.map(([,k,f])=>`<td class="num">${f(val(x,k))}</td>`).join('')}</tr>`;
   return `<div class="card full"><h4>Concurrents directs</h4><div class="tscroll"><table class="biztab peert"><thead><tr><th class="l">Société</th>${C.map(([t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${row(c,true)}${P.list.map(x=>row(x)).join('')}
     <tr class="med"><td class="l">Médiane du groupe</td>${C.map(([,k,f])=>`<td class="num">${f(medOf(G6.map(x=>val(x,k))))}</td>`).join('')}</tr></tbody></table></div>
-    <div class="help"><span>Industrie : </span><span class="notr">${esc(indName(peerInd(c),LANG))}</span>. ${P.wide?'<span>Moins de 3 concurrents dans cette industrie : la comparaison est élargie au secteur.</span> ':''}<span>Sociétés des deux indices dont la capitalisation est la plus proche.</span></div></div>`;
+    <div class="help"><span>Industrie : </span><span class="notr">${esc(indName(peerInd(c),LANG))}</span>. ${P.wide?'<span>Moins de 3 concurrents dans cette industrie : la comparaison est élargie au secteur.</span> ':''}</div></div>`;
 }
 function resTab(c){
   const L=c.res||[],ix=DATA.indices[c.index];
@@ -2967,8 +2967,7 @@ function resTab(c){
     <div class="ktiles">${T('Réaction moyenne à J+1',S.avg,`${S.n} publications mesurées`)}${T('Réaction médiane à J+1',S.med,`${S.up} hausses, ${S.down} baisses`)}${T('Moyenne à J+1, indice déduit',S.aavg,'rendement anormal moyen')}${T('Médiane à J+1, indice déduit',S.amed,'rendement anormal médian')}</div>
     <div class="card full" style="margin-top:12px"><div class="tscroll" tabindex="0" role="region" aria-label="Publications de résultats"><table class="biztab rest"><thead><tr><th class="l">Publication</th>${num?'<th>CA</th><th>sur un an</th><th>BPA</th><th>sur un an</th>':''}<th>J-5 à J-1</th><th>J</th><th>J+1</th><th>J+2</th><th>J+5</th></tr></thead><tbody>${
       L.map(e=>{const u=safeUrl(e.url||'');return `<tr><td class="l">${u&&u!=='#'?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(day(e.d))}</a>`:esc(day(e.d))}<small>${e.lab?`<span>${esc(e.lab)}</span> · `:''}<span>${SESS[e.s]||'heure inconnue'}</span></small></td>${num?`<td class="num">${M(e.rev)}</td><td class="num">${pctC(e.rev_g)}</td><td class="num">${nul(e.eps)?D:`<span class="notr">${fr(e.eps,2)} ${esc(cur)}</span>`}</td><td class="num">${pctC(e.eps_g)}</td>`:''}${['pre','r0','r1','r2','r5'].map(k=>R(e,k)).join('')}</tr>`;}).join('')}</tbody></table></div>
-      <div class="help">J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. J, J+1, J+2 et J+5 sont cumulés depuis la dernière clôture avant l'annonce. En petit : rendement anormal, c'est-à-dire l'écart avec l'indice <span class="notr">${esc(ix)}</span> sur les mêmes dates. Cours ajustés des dividendes, dans la devise de cotation.</div>
-      <div class="help"><span>${c.index==='SP500'?'Dates et heures : dépôt du communiqué à la SEC (formulaire 8-K). CA et BPA dilué : comptes déposés à la SEC ; le BPA du dernier trimestre de l\'exercice n\'y figure pas toujours.':'Dates : pages officielles de la société.'}</span> <span>Sans heure certaine, la réaction n'est pas calculée. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.</span></div></div>`;
+      <div class="help"><span>J : première séance après l'annonce. En petit : écart avec l'indice.</span></div></div>`;
 }
 function dilCard(c){
   const H=c.hist||{},A=H.A,sec=H.src==='sec'&&A&&A.sh&&A.sh.some(v=>v>0);
@@ -2978,7 +2977,7 @@ function dilCard(c){
   let sb='';if(H.src==='sec'&&A&&A.sbc){let i=A.y.length-1;while(i>=0&&nul(A.sbc[i]))i--;if(i>=0&&A.rev&&A.rev[i]>0)sb=`<span>Rémunération en actions : ${plain(pct(A.sbc[i]/A.rev[i],1))} du CA en ${A.y[i]}.</span> `;}
   return hcols({labels:R.y,vals:R.s,fmt:shF,title:"Rachats d'actions et dilution",nocagr:true,color:'var(--bar-2)',
     ctl:R.tag?`<div style="margin:2px 0 8px"><span class="tag">${tag}</span> <span>${plain(pct(R.rate,1,true))} par an de ${R.y[0]} à ${R.y[R.y.length-1]}</span></div>`:'<div class="mut" style="margin:2px 0 8px">Moins de 3 exercices comparables : pas de taux annuel.</div>',
-    help:`${sb}<span>${sec?"Nombre d'actions dilué moyen par exercice.":"Nombre d'actions à la clôture par exercice."}</span> <span>« Rachète ses actions » : baisse de plus de 1 % par an ; « Dilue » : hausse de plus de 1 % par an.</span>${c.break_year?` <span>Rupture de périmètre en ${c.break_year} : les exercices antérieurs sont écartés.</span>`:''}`});
+    help:`${sb}${c.break_year?`<span>Rupture de périmètre en ${c.break_year} : les exercices antérieurs sont écartés.</span>`:''}`});
 }
 function divCard(c){
   const V=c.dvh,R=c.dvr||[];if(!V&&!R.length&&!c.ex_div)return '';
@@ -2991,7 +2990,7 @@ function divCard(c){
   if(V&&!nul(V.up))L.push(['Années consécutives de hausse',`${V.up}${V.up_min&&V.up?' <span class="mut">au moins (limite des données)</span>':''}`]);
   const info=L.map(([k,v])=>`<div class="dvl"><span class="mut">${k}</span> <b>${v}</b></div>`).join('');
   const note=V&&V.odd&&V.odd.length?` <span>Versement inhabituel ou changement de rythme :</span> <span class="notr">${V.odd.join(', ')}</span>. <span>La croissance n'est calculée qu'après la dernière de ces années.</span>`:'';
-  const help=`<span>Dividendes détachés par année civile complète, corrigés des divisions d'actions.</span>${note} <span>Aucune croissance n'est calculée à travers une année sans dividende.</span>`;
+  const help=note.trim();
   return V?hcols({labels:V.y,vals:V.v,fmt:px,title:'Historique du dividende',nocagr:true,color:HC.div,ctl:info,help}):`<div class="chartc"><div class="ct">Dividende</div>${info}</div>`;
 }
 /* ---- pages Calendrier des résultats et Dividendes à venir ---- */
@@ -3019,7 +3018,7 @@ function renderCal(){
     <div class="ntool"><span class="sbtn" role="group" aria-label="Vue"><button data-cview="w" class="${m?'':'on'}" aria-pressed="${!m}">Semaine</button><button data-cview="m" class="${m?'on':''}" aria-pressed="${m}">Mois</button></span>
     <button class="chip" data-cstep="-1" aria-label="Période précédente">‹</button><b class="notr" aria-live="polite">${esc(ti)}</b><button class="chip" data-cstep="1" aria-label="Période suivante">›</button><button class="chip" data-cstep="0">Aujourd'hui</button>${calTools()}</div>
     ${N?'':'<div class="mut" style="margin:8px 0">Aucune publication sur cette période.</div>'}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
-    <div class="help">Prochaines dates : Yahoo Finance ; « date estimée » quand la société ne l'a pas confirmée. Publications passées : SEC et pages officielles des sociétés. Les sociétés de votre liste et de votre portefeuille sont en tête et marquées d'un trait. Le consensus n'est pas affiché, faute de source gratuite autorisée.</div>`;
+    `;
   const T=$('#tab-cal'),go=()=>{renderCal();writeHash();};
   T.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{st.cview=b.dataset.cview;go();T.querySelector(`[data-cview=${st.cview}]`).focus();});
   T.querySelectorAll('[data-cstep]').forEach(b=>b.onclick=()=>{const n=+b.dataset.cstep;st.cday=n?calStep(st.cday,st.cview,n):TODAY;go();T.querySelector(`[data-cstep="${n}"]`).focus();});
@@ -3032,7 +3031,7 @@ function renderDivs(){
   $('#tab-divs').innerHTML=`<div class="hhead"><h1>Dividendes à venir</h1><span class="mut">${L.length} détachements annoncés dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
     ${L.length?`<div class="card tscroll" tabindex="0" role="region" aria-label="Dividendes à venir"><table class="biztab"><thead><tr><th class="l">Société</th><th>Détachement</th><th>Paiement</th><th>Dernier versement</th><th>Fréquence</th><th>Rendement</th></tr></thead><tbody>${
       L.map(c=>`<tr class="${my.has(c.id)?'mine':''}"><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span></td><td>${dfr(c.ex_div)}</td><td>${c.pay_div?dfr(c.pay_div):D}</td><td class="num">${nul(c.div_last)?D:pxFmt(c.div_last,c)}</td><td>${c.div_freq||D}</td><td class="num">${c.div_yield>0?pct(c.div_yield,2):D}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Aucun détachement annoncé ne correspond.</div>'}
-    <div class="help">Seulement les dates de détachement déjà annoncées (Yahoo Finance, relevées à chaque collecte complète). Pour toucher le dividende, il faut détenir l'action avant le jour du détachement. Le montant est celui du dernier versement : le prochain peut être différent.</div>`;
+    `;
   dropND($('#tab-divs'));calWire(renderDivs);
 }
 
@@ -3089,6 +3088,7 @@ function renderMethod(){
     h+=`<div class="tcat">${t}</div><div class="glo">${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<div class="card"><h4>${g.n}</h4><p>${g.d}</p>${g.f?`<span class="f">${g.f}</span>`:''}<p><b>Lecture :</b> ${g.r||''}</p></div>`}).join('')}</div>`;
   }
   h+=`<div class="tcat">KPI sectoriels (recalculés à chaque bilan trimestriel ; sur les comptes annuels pour les sociétés à publication semestrielle)</div><div class="glo">${Object.values(SKG).map(g=>`<div class="card"><h4>${esc(g.name)}</h4>${g.kpis.map(id=>{const k=SKD[id]||{};return `<p><b>${esc(k.n)}</b> : ${esc(k.d)} <span class="f">${esc(k.f)}</span><br><span class="mut">${esc(k.r)}</span></p>`}).join('')}</div>`).join('')}</div>`;
+  h+=`<div class="tcat">Sources et calculs</div><div class="glo"><div class="card"><h4>Cours et comptes</h4><p>Comptes trimestriels : 4 derniers trimestres publiés, recalculés à chaque nouveau bilan. Sociétés semestrielles : dernier exercice complet. « Pairs » : médiane des sociétés du même modèle dans l'indice.</p></div><div class="card"><h4>Résultats et réaction du cours</h4><p>J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. Variations cumulées depuis la dernière clôture avant l'annonce. Sans heure certaine, la réaction n'est pas calculée.</p></div><div class="card"><h4>Sources des dates</h4><p>États-Unis : dépôts à la SEC. Europe : pages officielles des sociétés. Prochaines dates : Yahoo Finance. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.</p></div><div class="card"><h4>Dividendes</h4><p>Années civiles complètes, corrigées des divisions d'actions. Aucune croissance n'est calculée à travers une année sans dividende. Le prochain montant peut être différent du dernier versement.</p></div><div class="card"><h4>Rachats et dilution</h4><p>« Rachète ses actions » : baisse de plus de 1 % par an ; « Dilue » : hausse de plus de 1 % par an.</p></div><div class="card"><h4>Devises</h4><p>Montants convertis au cours du jour : l'évolution reflète l'activité, pas le change. Seules les performances en dollars et en euros peuvent être converties.</p></div><div class="card"><h4>Actualités</h4><p>Titres, extraits et liens repris des flux RSS publics des éditeurs. Type d'article et sociétés citées : reconnus automatiquement.</p></div></div>`;
   $('#method').innerHTML=h;
 }
 
@@ -3592,7 +3592,7 @@ function pfHistHTML(h){
   const mo=pts.map(p=>p.d.slice(0,7)),step=Math.max(1,Math.ceil(new Set(mo).size/6)); // une étiquette par début de mois, 6 au plus
   let k=0;const lab=pts.map((p,i)=>{if(i&&mo[i]===mo[i-1])return '';return (k++%step)?'':new Date(p.d+'T12:00:00').toLocaleDateString(LOC,{month:'short',year:'2-digit'});});
   return hlines({labels:pts.map(p=>dfr(p.d)),lab,nozero:1,title:'Valeur du portefeuille et capital investi',g:'pf_hist',fmt:v=>money(v),axis:moneyS,series:[{n:'Valeur',v:pts.map(p=>p.val),c:'var(--accent)'},{n:'Capital investi',v:pts.map(p=>p.inv),c:'#a7adb7'}],
-    help:'Cours de clôture de la dernière année, au taux de change du jour (l\'évolution reflète donc les cours, pas les variations de change). Capital investi : coût des positions détenues à chaque date.'});
+    help:''});
 }
 const PFV={
   ov:(rows,tot)=>{const open=rows.filter(r=>r.open),dy=pfWavg(rows,r=>r.c&&r.c.div_yield),rc=pfWavg(rows,r=>r.c&&r.c.roic);
@@ -3613,11 +3613,11 @@ const PFV={
       ${pfTile('Poids des 5 premières lignes',plain(pct(cc.top5,1)),cc.top5>.6?'portefeuille concentré':'')}</div>
       <div class="charts2" style="margin-top:12px">${ch('Secteurs',r=>r.c&&r.c.sector)}${ch('Pays',r=>r.c&&r.c.country)}${ch('Devises de cotation',r=>r.c&&(r.c.px_ccy==='GBp'?'GBP':r.c.px_ccy||r.c.currency))}
       ${ch('Indice',r=>r.c&&DATA.indices[r.c.index])}${ch('Taille des sociétés',cap)}${ch('Avantage concurrentiel (MOAT)',r=>r.c&&r.c.moat&&r.c.moat.w?'MOAT '+r.c.moat.w.toLowerCase():'Non évalué ou aucun')}</div>
-      <div class="help">Survolez une couleur pour le montant et la part du portefeuille. Les sociétés européennes cotées dans une autre devise que l'euro exposent au change.</div>`;},
+      `;},
   perf:(rows,tot)=>{const open=rows.filter(r=>r.open),H=[['Séance','chg_1d'],['1 semaine','perf_1w'],['1 mois','perf_1m'],['3 mois','perf_3m'],['Depuis le 1er janvier','perf_ytd'],['1 an','perf_1y']];
     const wp=H.map(([l,k])=>[l,pfWavg(rows,r=>r.c&&r.c[k])]);
     return `<div class="ktiles">${wp.map(([l,x])=>pfTile(l,nul(x.v)?D:`<span class="${x.v>=0?'pos':'neg'}">${plain(pct(x.v,1,true))}</span>`,x.cover<.999&&x.v!=null?`${fr(x.cover*100,0)} % de la valeur couverte`:'composition actuelle')).join('')}</div>
-      <div class="help" style="margin-top:4px">Performances à composition actuelle : ce qu'aurait fait le portefeuille d'aujourd'hui sur chaque période (moyenne des performances pondérée par la valeur, devise de cotation, hors dividendes).</div>
+      <div class="help" style="margin-top:4px">Performances à composition actuelle, hors dividendes.</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Plus-value latente par position</div>${pfBars(open,{v:r=>r.pl,fmt:v=>plain(money(v)),signed:1,sub:r=>nul(r.plp)?'':plain(pct(r.plp,1,true))})}</div>
       <div class="chartc nozoom"><div class="ct">Contribution à la plus-value totale</div>${pfBars(open,{v:r=>r.pl!=null&&tot.pl?r.pl/Math.abs(tot.pl):null,fmt:v=>plain(pct(v,1,true)),signed:1,empty:'Pas de plus-value à répartir.'})}</div>
       <div class="chartc nozoom"><div class="ct">Performance depuis l'achat (prix de revient)</div>${pfBars(open,{v:r=>r.plp,fmt:v=>plain(pct(v,1,true)),signed:1})}</div>
@@ -3628,7 +3628,7 @@ const PFV={
     const sg=pfGroup(rows,r=>r.c&&r.c.trend);
     return `<div class="gtitle">Indicateurs pondérés</div><div class="ktiles">${F.map(([l,k,f])=>{const x=W(k);return pfTile(l,nul(x.v)?D:f(x.v),cov(x),'',k);}).join('')}</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Tendance des cours ${qi('trend')}</div>${pfDonut(sg.map(g=>({n:g.k,v:g.v})),{title:'Tendance'})}</div></div>
-      <div class="help">Moyennes pondérées par la valeur de chaque ligne ; une donnée absente n'est pas comptée (la part de la valeur couverte est indiquée).</div>`;},
+      `;},
   div:(rows,tot)=>{const open=rows.filter(r=>r.open),inc=r=>r.val>0&&r.c&&r.c.div_yield!=null?r.val*r.c.div_yield:null,I=open.reduce((s,r)=>s+(inc(r)||0),0);
     const yoc=tot.cost>0?I/tot.cost:null,payers=open.filter(r=>inc(r)>0).length;
     return `<div class="ktiles">${pfTile('Dividendes attendus / an',plain(money(I)),'au rendement actuel de chaque titre')}${pfTile('Par mois en moyenne',plain(money(I/12)),'')}
@@ -3636,7 +3636,7 @@ const PFV={
       ${pfTile('Lignes qui versent un dividende',`${payers} / ${open.length}`,'')}</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Dividendes attendus par ligne</div>${pfBars(open.filter(r=>inc(r)>0).sort((a,b)=>inc(b)-inc(a)),{v:inc,fmt:v=>plain(money(v)),color:'#d09a3c',sub:r=>plain(pct(r.c.div_yield,2))})}</div>
       <div class="chartc nozoom"><div class="ct">D'où viennent les dividendes</div>${pfDonut(open.filter(r=>inc(r)>0).map(r=>({n:r.c.ticker+' · '+r.c.name,v:inc(r)})),{title:'Dividendes',center:'Par an'})}</div></div>
-      <div class="help">Estimation : rendement du dividende des 12 derniers mois de chaque titre appliqué à la valeur détenue, avant impôts et retenues à la source. Les dividendes futurs ne sont pas garantis.</div>`;},
+      <div class="help">Estimation avant impôts. Les dividendes futurs ne sont pas garantis.</div>`;},
   ops:()=>pfOpsHTML()
 };
 function pfOpsHTML(){
@@ -3975,7 +3975,7 @@ function init(){
   if(featOn('level')){$('#sgLevel').hidden=false;document.body.classList.toggle('beg',BEG);if(BEG){$('#view').classList.add('adv');st.view='essential';$('#view').value='essential';}
     $('#optLevel').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===LEVEL);b.setAttribute('aria-pressed',b.dataset.v===LEVEL);});
     $('#optLevel').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==LEVEL){store.set('level',b.dataset.v);location.reload();}};}
-  if(featOn('fxperf')){$('#fxpL').hidden=$('#fxpH').hidden=false;$('#fxp').checked=fxOn();
+  if(featOn('fxperf')){$('#fxpL').hidden=false;$('#fxp').checked=fxOn();
     const fxRefresh=()=>{refreshAll();if(st.tab==='home')renderHome();if(window._dc&&$('#drawer').classList.contains('open'))renderDTab(window._dc);};
     $('#fxp').onchange=e=>{store.set('fxp',e.target.checked?'1':'0');if(e.target.checked)extLoad().then(fxRefresh);else fxRefresh();};
     if(fxOn())extLoad().then(fxRefresh);}
