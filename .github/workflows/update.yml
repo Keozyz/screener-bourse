@@ -95,6 +95,10 @@ jobs:
         if: steps.plan.outputs.mode != 'news'
         run: python -W ignore funds13f.py || echo "::warning::positions des fonds indisponibles"
 
+      - name: ETF (cours, compositions N-PORT de la SEC, séries mensuelles)
+        if: steps.plan.outputs.mode != 'news'
+        run: python -W ignore etf.py --budget 15 || echo "::warning::ETF indisponibles"
+
       - name: Logos des sociétés (servis avec les fiches)
         if: steps.plan.outputs.mode != 'news'
         run: python -W ignore logos.py --budget 5 || echo "::warning::logos indisponibles"

@@ -198,6 +198,19 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
 - **Europe** : pas de collecte. Les déclarations de l'AMF sont des PDF sans interface documentée : simple lien vers sa base.
 - Drapeaux : `insiders` et `funds` dans `FEATURES`.
 
+## Lot 6 : ETF
+
+- **Liste et caractéristiques** (`etf.json`) : 100 ETF cotés aux États-Unis, 100 cotés en Europe. Frais, encours, réplication, éligibilité au
+  PEA : relevés à la main dans les documents des émetteurs, avec leur source et leur date. Une donnée introuvable est absente, donc
+  masquée. À relire une ou deux fois par an. `twin` : ETF américain qui suit le même indice, dont la composition sert d'estimation.
+- **Collecte** (`etf.py`) : cours et dividendes (Yahoo Finance), compositions complètes des fonds américains (formulaires N-PORT de la
+  SEC, publiés 2 à 5 mois après leur date), clôtures de fin de mois sur 20 ans de tous les titres (simulateur). Les compositions sont
+  gardées en cache ; les séries mensuelles sont relues tous les 6 jours. 8 requêtes par seconde au plus vers la SEC.
+- **Cours européens** : la source donne parfois quelques séances dans une autre devise. Elles sont écartées (`mixed`), jamais recalculées.
+- **Calculs dans la page** : blocs `ETF` (filtres, chevauchement, transparence) et `SIM` (simulateur) de `template.html`, testés par
+  `tests/test_lot6.py` sur des exemples calculés à la main. Compositions complètes chargées à la demande (`data/etf/`).
+- Drapeaux : `etf`, `etfx` (chevauchement) et `sim` (simulateur) dans `FEATURES`.
+
 ## Police
 
 IBM Plex Sans (licence SIL OFL 1.1, `fonts/OFL.txt`), fichiers issus de Google Fonts et servis avec le site : aucune requête

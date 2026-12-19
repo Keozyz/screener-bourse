@@ -15,7 +15,8 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo")
+ETF_DETAIL = ("chart", "mo", "sec", "top", "dvr", "hs", "logo")  # lot 6 : fiche ETF
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
 
@@ -122,6 +123,14 @@ def split_payload(payload):
         details[c["id"]] = {k: c[k] for k in DETAIL_KEYS if k in c}
         comps.append({k: v for k, v in c.items() if k not in DETAIL_KEYS})
     main["companies"] = comps
+    if payload.get("etfs"):  # lot 6 : une ligne par ETF dans la page ; graphique, répartition et positions à l'ouverture de la fiche
+        main["etfs"] = [{k: v for k, v in e.items() if k not in ETF_DETAIL} for e in payload["etfs"]]
+        for e in payload["etfs"]:
+            assert e["id"] not in details, f"ETF et société de même code : {e['id']}"
+            details[e["id"]] = {k: e[k] for k in ETF_DETAIL if k in e}
+    hold = main.pop("ehold", None)
+    if hold:
+        details["__ehold__"] = hold
     main["split"] = True
     # Lot 2.2 / 2.5 : séries longues chargées à la demande (graphiques 5 ans et Max, comparaison, performances en euros)
     ext = {}
@@ -138,6 +147,9 @@ def split_payload(payload):
     if payload.get("fx_hist"):
         ext["fx"] = payload["fx_hist"]
     main.pop("fx_hist", None)
+    if payload.get("fx_m"):
+        ext["fx_m"] = payload["fx_m"]
+    main.pop("fx_m", None)
     pages = main.pop("fpages", None)  # lot 5.2 : pages des fonds, lues seulement à leur ouverture
     if pages:
         details["__funds__"] = pages
@@ -189,6 +201,11 @@ def write_site(payload, template, out_dir, live=None):
     pages = details.pop("__funds__", None)
     if pages:
         put("data/funds.json", dumps(pages))
+    hold = details.pop("__ehold__", None)
+    if hold:  # compositions complètes : chevauchement et transparence du portefeuille, un fichier par ETF
+        os.makedirs(os.path.join(tmp, "data", "etf"))
+        for k, h in hold.items():
+            put(f"data/etf/{file_id(k)}.json", dumps(h))
     for cid, d in details.items():
         n = file_id(cid)
         assert n not in names, f"nom de fichier en double : {n}"

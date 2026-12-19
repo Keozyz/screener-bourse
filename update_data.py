@@ -49,6 +49,7 @@ import site_build as SB
 import score_perf as SPF
 import snapshots as SN
 import valhist as VH
+import etf as ETF
 import events as EV
 import fiscal as FI
 import france as FRA
@@ -953,6 +954,8 @@ def attach_news(payload):
     today = datetime.now().date()  # lot 5 : transactions des dirigeants et positions des fonds suivis (SEC)
     out["companies"] = INS.attach(out["companies"], load_json(os.path.join(DATA_DIR, "insiders.json"), {}), today)
     out["companies"], out["funds"], out["fpages"], out["f13_cov"] = F13.attach(out["companies"], load_json(os.path.join(DATA_DIR, "funds13f.json"), {}))
+    if os.path.exists(ETF.OUT):  # lot 6 : ETF, compositions (N-PORT, SEC) et séries mensuelles du simulateur
+        out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
     for c in out["companies"]:
         c.pop("spl", None)  # ne sert qu'à ces deux calculs
     return out

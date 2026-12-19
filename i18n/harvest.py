@@ -26,7 +26,7 @@ add(document.title);return Object.keys(H).length;})"""
 
 # textes de données à ne pas traduire : noms, tickers, symboles, lieux, industries (déjà dans la langue choisie)
 DATA_TXT = r"""window.__DATA_TXT=[].concat(...ALL.map(c=>[c.name,c.ticker,c.id,placeName(c.hq,c.country,LANG),indName(c.industry,LANG),
-  c.ticker+' · '+c.name,c.long_name]).filter(Boolean),...NEWS.map(it=>[it.t,it.s,it.d]),Object.values(DATA.indices||{}));true"""
+  c.ticker+' · '+c.name,c.long_name]).filter(Boolean),...ETFS.map(c=>[c.name,c.ticker,c.id,c.idx,c.ticker+' · '+c.name,c.id+' — '+c.name].filter(Boolean)),...NEWS.map(it=>[it.t,it.s,it.d]),Object.values(DATA.indices||{}));true"""
 
 
 def main(lang="fr"):
@@ -111,8 +111,21 @@ def main(lang="fr"):
         ch.js("navTo('divs');true"); col("dividendes")
         ch.js("st.fund='';navTo('funds');true"); col("grands fonds")
         ch.js("openFund('viking');true"); ch.wait("document.querySelectorAll('#tab-funds .biztab').length>1"); col("page d'un fonds")
+        ch.js("navTo('etf');true"); col("ETF"); ch.js("st.etq='zzzz';renderEtf();true"); col("ETF vide"); ch.js("st.etq='';true")
+        for cid in ("CSPX.L", "CW8.PA", "VWCE.DE", "PE500.PA", "SGLN.L", "BND", "SPY", "ESE.PA", "JEPI", "IBIT", "EMB"):
+            for tb in ("gen", "hold"):
+                ch.js(f"openDetail('{cid}','{tb}');true"); ch.wait(f"window._dc&&_dc.id==='{cid}'&&st.dtab"); time.sleep(0.3); col(f"ETF {cid} {tb}")
+        ch.js("closeDetail();ovSet([]);navTo('etfx');true"); col("chevauchement vide")
+        ch.js("ovSet(['CSPX.L','CW8.PA','VT']);true"); ch.wait("document.querySelector('.ovm')"); col("chevauchement"); ch.js("ovSet([]);true")
+        ch.js("st.simid='';navTo('sim');true"); col("simulateur vide")
+        ch.js("openSim('AAPL');true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur")
+        ch.js("SIMF.reinv=false;SIMF.pct=1;renderSim();true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur frais")
+        ch.js("SIMF.init=SIMF.monthly=0;renderSim();true"); col("simulateur sans montant"); ch.js("SIMF.init=1000;true")
+        ch.js("CMP=['CSPX.L','CW8.PA'];switchTab('compare');true"); time.sleep(0.5); col("comparateur ETF")
+        ch.js("CMP=['CSPX.L','AAPL'];renderCompare();true"); time.sleep(0.5); col("comparateur mixte"); ch.js("CMP=['AAPL','MSFT'];true")
+        ch.js("toggleWL('CSPX.L');goWatch();true"); settle(); col("ma liste avec ETF")
         ch.js("st.cmine='pf';renderDivs();true"); col("dividendes vides"); ch.js("st.cmine='';true")
-        ch.js("""PF.data=pfNorm({v:1,u:1,ops:[{t:'B',sid:'AAPL',q:10,p:150,f:1,d:'2025-03-03'},{t:'B',sid:'MC.PA',q:5,p:600,f:2,d:'2025-06-02'},
+        ch.js("""PF.data=pfNorm({v:1,u:1,ops:[{t:'B',sid:'AAPL',q:10,p:150,f:1,d:'2025-03-03'},{t:'B',sid:'MC.PA',q:5,p:600,f:2,d:'2025-06-02'},{t:'B',sid:'CW8.PA',q:3,p:500,f:0,d:'2025-07-01'},{t:'B',sid:'VWCE.DE',q:3,p:130,f:0,d:'2025-07-01'},
           {t:'S',sid:'AAPL',q:2,p:200,f:1,d:'2026-02-02'}]});PF.hist=null;switchTab('pf');true""")
         time.sleep(1.5); col("portefeuille")
         for k in ch.js("PFT.map(x=>x[0])"):

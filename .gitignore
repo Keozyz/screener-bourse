@@ -18,6 +18,8 @@
 !plan_run.py
 !live.py
 !events.py
+!etf.py
+!etf.json
 !publications_eu.json
 !segments.py
 !esef.py
