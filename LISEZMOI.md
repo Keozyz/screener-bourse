@@ -156,6 +156,20 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   euros convertis au taux EUR/USD de chaque jour (série quotidienne sur 10 ans, même source Yahoo que le taux du jour).
 - `data/ext.json` (chiffré comme le reste) : séries longues chargées à la demande (indices en hebdomadaire, EUR/USD).
 
+## Lot 3 : fiche enrichie
+
+- **Concurrents directs** : les 5 capitalisations les plus proches (distance en logarithme) dans la même industrie Yahoo, commune
+  aux deux indices ; élargi au secteur, et signalé, s'il y a moins de 3 concurrents.
+- **Onglet Résultats** (`events.py`) : 8 dernières publications. États-Unis : dates et heures des formulaires 8-K (rubrique 2.02)
+  de la SEC, CA et BPA des comptes déposés. Europe : `publications_eu.json`, dates relevées sur les pages officielles, un lien par date.
+  Réaction du cours depuis la dernière clôture avant l'annonce ; rendement anormal = titre moins indice. Heure incertaine : pas de calcul.
+- **Pages** Calendrier des résultats (semaine, mois) et Dividendes à venir (30 jours), avec filtres dans l'adresse.
+- **Rachats et dilution** : 5 ans au plus, jamais à travers une rupture de périmètre (`break_year`) ni un exercice manquant.
+- **Dividendes** : années civiles complètes, aucune croissance à travers une année manquante ou un versement inhabituel.
+- **Non branché** : la page Yahoo des résultats passés (consensus, surprise, dates européennes), car les conditions de Yahoo
+  interdisent la collecte automatique sans accord écrit. Le consensus n'est donc pas affiché.
+- `data/earn_log.json` archive les dates confirmées une fois passées (conservé d'une exécution à l'autre).
+
 ## Version anglaise
 
 **Paramètres → Langue** : Français ou English. À la première visite, la langue suit celle du navigateur (français si le

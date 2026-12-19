@@ -487,6 +487,20 @@ table.cmp td.best{background:var(--accent-soft);font-weight:700}
 .biztab td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
 .biztab .l{text-align:left;white-space:normal}
 .biztab td.l{font-weight:600}
+.tscroll{overflow-x:auto}
+.peert tr.me td{background:var(--surface-2);font-weight:650}.peert tr.med td{border-top:1px solid var(--border-2);color:var(--text-2)}
+.rest td small{display:block;font-size:11px;color:var(--text-3);font-weight:400}
+.dvl{font-size:13px;margin:2px 0}
+.agl{float:right;font-size:12px;font-weight:500;cursor:pointer}
+.calg{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr))}
+.cald{border:1px solid var(--border);border-radius:4px;background:var(--surface);padding:8px;min-width:0}
+.cald.off{opacity:.55}.cald.now{border-color:var(--accent)}
+.cald h4{margin:0 0 6px;font-size:12px;color:var(--text-2)}
+.calb{display:block;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:4px 6px;font:inherit;font-size:12.5px;color:var(--text);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calb:hover{background:var(--surface-2)}.calb.mine{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.calb small{color:var(--text-3);font-size:11px}
+tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+@media (max-width:700px){#tab-cal .ntool select,#tab-cal .ntool button,#tab-divs .ntool select{min-height:44px}.calg{grid-template-columns:1fr}.cald.void{display:none}.calb{min-height:44px;font-size:14px}.calb small{font-size:12px}.rest td small{font-size:12px}}
 .biztab .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
 .biztab td:nth-child(3){min-width:120px}
 .biztab .shr{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--surface-3);margin-right:8px;vertical-align:middle;overflow:hidden}
@@ -820,6 +834,8 @@ body.beg .adv{display:none!important}
   <section id="tab-news" hidden></section>
   <section id="tab-wn" hidden></section>
   <section id="tab-pf" hidden></section>
+  <section id="tab-cal" hidden></section>
+  <section id="tab-divs" hidden></section>
   <section id="tab-list" hidden>
     <div id="wlBanner"></div>
     <div id="wBanner"></div>
@@ -903,7 +919,7 @@ function forgetDevice(){
 // Langues de l'interface (lot 1.2). Le français est la langue source : chaque clé de I18N.en est le texte français affiché,
 // éventuellement avec des repères {0}, {1}… à la place des nombres et des dates (formatés dans la langue active).
 // Tant que FEATURES.i18n est faux, le site reste en français (aperçu : localStorage feat_i18n = 1).
-const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true};
+const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false};
 const featOn=k=>FEATURES[k]||store.get('feat_'+k)==='1'; // drapeau, ou essai local d'une partie inachevée
 /*LEVEL>*/
 // Lot 2.4 : mode Débutant / Avancé. Nouveau visiteur : Débutant. Visiteur qui a déjà des réglages : Avancé (rien ne change pour lui).
@@ -1133,7 +1149,7 @@ const normSig = s => own(SIG_OLD,s)?SIG_OLD[s]:s;
 // filet de sécurité : données anciennes (cache, fichier envoyé) -> nouveaux libellés partout (filtres, badges, CSV)
 ALL.forEach(c=>{c.signal=normSig(c.signal); if('signal_prev' in c) c.signal_prev=normSig(c.signal_prev);});
 const sigCls = {"Très positive":"sig-af","Positive":"sig-a","Neutre":"sig-n","Négative":"sig-v","Très négative":"sig-vf"};
-const ICO={home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
+const ICO={cal:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M8.5 13h2M13.5 13h2M8.5 16.5h2',divs:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.8 9.2c-.6-.9-1.6-1.3-2.8-1.3-1.600 0-2.700.8-2.700 2s1.100 1.700 2.700 2 2.800.900 2.800 2.100-1.200 2.100-2.800 2.100c-1.300 0-2.400-.5-3-1.500M12 6.300v11.400',home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
   map:'M3.5 3.5h7v7h-7zM13.5 3.5h7v4h-7zM13.5 10.5h7v10h-7zM3.5 13.5h7v7h-7z',sectors:'M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11zM14 2.6a8 8 0 0 1 7.4 7.4H14z',
   themes:'M12 3.5l9 5-9 5-9-5zM3 13l9 5 9-5',method:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6M12 16.8v.2',
   all:'M8.5 6h12M8.5 12h12M8.5 18h12M4 6h.5M4 12h.5M4 18h.5',pf:'M3.5 7.5h17v12h-17zM8.5 7.5V4.5h7v3M3.5 12.5h17',
@@ -2059,7 +2075,7 @@ function renderHome(){
     </div>
     <div class="hcol">
       <div class="hcard"><h3>Marchés &amp; sociétés<span class="r"><a data-gonews="marches">Tout voir ›</a></span></h3><div class="nlist">${mar.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
-      <div class="hcard agenda"><h3>Agenda des résultats</h3>${agendaHTML()}</div>
+      <div class="hcard agenda"><h3>Agenda des résultats${featOn('cal')?'<a class="lnk agl" href="#t=cal" data-nav="cal">Calendrier complet ›</a>':''}</h3>${agendaHTML()}</div>
     </div>
     <div class="hcol">
       <div class="hcard"><h3>Hausses &amp; baisses<span class="r">${hixSeg()}</span></h3>${moversHTML()}</div>
@@ -2168,7 +2184,7 @@ function renderNews1(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:ico('home'),news:ico('news'),map:ico('map'),sectors:ico('sectors'),themes:ico('themes'),method:ico('method'),all:ico('all')};
-const GLOBAL_NAV=['home','news','method','compare','watch','wn','pf'];
+const GLOBAL_NAV=['cal','divs','home','news','method','compare','watch','wn','pf'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 /*TABBAR>*/
 // Lot 2.1 : entrée active de la barre du bas (une seule à la fois ; aucune dans les autres pages)
@@ -2215,7 +2231,8 @@ function buildSide(){
       +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
       +`<details ${inTheme?'open':''}><summary><span class="ic">${ico('themes')}</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
-  h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+a('watch','Ma liste',ico('watch'),wlShown().length||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined);
+  h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+a('watch','Ma liste',ico('watch'),wlShown().length||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
+    +(featOn('cal')?a('cal','Calendrier des résultats',ico('cal')):'')+(featOn('divs')?a('divs','Dividendes à venir',ico('divs')):'');
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'))+`<a data-settings="1"><span class="ic">${ico('set')}</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
@@ -2273,7 +2290,7 @@ function ckPages(){
   const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
   for(const k of ['SP500','STOXX600'])P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
   return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},{t:'page',key:'watch',label:'Ma liste'},
-    {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
+    {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
 }
 function ckActs(){
   const c=$('#drawer').classList.contains('open')&&window._dc; if(!c) return [];
@@ -2756,12 +2773,13 @@ function expTab(c){
 }
 
 /* ============ fiche société : onglets ============ */
-const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['hist','Historique & croissance'],['exp','Dépenses'],['valo','Valorisation'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
+const DTABS=[['gen','Cours & technique'],['biz','Activités & ventes'],['hist','Historique & croissance'],['res','Résultats'],['exp','Dépenses'],['valo','Valorisation'],['health','Bilan & dividende'],['sk','KPI sectoriels'],['profile','Profil & MOAT'],['news','Actualités']];
 const DT={
   biz:c=>bizTab(c),
   hist:c=>histTab(c),
+  res:c=>resTab(c),
   exp:c=>expTab(c),
-  gen:c=>`<div class="dgrid">${BEG?keyCard(c):''}${chartCard(c)}${techCard(c)}${perfCard(c)}<div class="card"><h4>Analystes ${qi('upside',c)}</h4>${analystBox(c)}</div>${riskCard(c)}
+  gen:c=>`<div class="dgrid">${BEG?keyCard(c):''}${chartCard(c)}${techCard(c)}${perfCard(c)}${featOn('peers')?peerCard(c):''}<div class="card"><h4>Analystes ${qi('upside',c)}</h4>${analystBox(c)}</div>${riskCard(c)}
     <div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,4).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`,
   valo:c=>`<div class="gtitle">Valorisation <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· comparée aux sociétés du même secteur</span></div>${evNote(c)}
     <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
@@ -2776,7 +2794,8 @@ const DT={
     <div class="chartc"><div class="ct"><span>Risque de faillite : Altman Z ${qi('altman_z',c)}</span><b>${nul(c.altman_z)?'—':c.altman_z.toFixed(2)}</b></div>
       ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}</div></div>
     <div class="gtitle">Dividende &amp; rachats</div>
-    <div class="ktiles">${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctC)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",pctC)}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div>`;},
+    <div class="ktiles">${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctC)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",pctC)}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div>
+    <div class="charts2" style="margin-top:12px">${featOn('dilution')?dilCard(c):''}${featOn('divs')?divCard(c):''}</div>`;},
   sk:c=>{const g=SKG[c.sk_group];if(!g) return `<div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div>`;
     const md=GRPMED[c.index+'|'+c.sk_group]||{};
     const tiles=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;const better=d&&!nul(v)&&!nul(m)&&v!==m?(d>0?v>m:v<m):null;
@@ -2827,7 +2846,7 @@ function openDetail(id,tab){
     <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement. Touchez un « ? » pour la définition d'une métrique.</div></div>
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
-  <div class="dtabs" id="dtabs">${DTABS.filter(([k])=>!(BEG&&k==='sk')).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
+  <div class="dtabs" id="dtabs">${DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div class="dbody" id="dbody"></div>`;
   const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+dv(c.ticker+' — '+c.name));
   dr.classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
@@ -2856,6 +2875,165 @@ function renderDTab(c){
   dr.scrollTop=same?top:0;
   $('#dbody').querySelectorAll('[data-theme]').forEach(a=>a.onclick=e=>{e.preventDefault();closeDetail();goList('theme',a.dataset.theme);});
   if(st.dtab==='gen'){CH.live=false;requestAnimationFrame(()=>wireChart(c));}
+}
+
+
+/* ============ lot 3 : concurrents, résultats, calendriers, dilution, dividendes ============ */
+/*PEERS>*/
+// Classification commune aux deux indices (industrie Yahoo) ; repli sur l'industrie de l'indice si elle manque.
+const peerInd=c=>c.ind||c.industry||'';
+const coRoot=x=>String(x.name||'').toLowerCase().replace(/\(.*?\)|\bclass [a-c]\b|[^a-z0-9]+/g,' ').trim(); // deux catégories d'actions d'une même société
+function peersOf(c,all,nb=5){
+  if(!(c.mcap>0)) return null;
+  const d=x=>Math.abs(Math.log(x.mcap/c.mcap)),me=coRoot(c);
+  const pool=all.filter(x=>x.id!==c.id&&x.mcap>0&&coRoot(x)!==me),near=L=>L.sort((a,b)=>d(a)-d(b));
+  const uniq=L=>{const s=new Set();return L.filter(x=>{const k=coRoot(x);if(s.has(k))return false;s.add(k);return true;});};
+  const ind=uniq(near(pool.filter(x=>peerInd(c)&&peerInd(x)===peerInd(c))));
+  if(ind.length>=3) return {wide:false,n:ind.length,list:ind.slice(0,nb)};
+  const sec=c.ind_sec?x=>x.ind_sec===c.ind_sec:x=>x.sector===c.sector,ids=new Set(ind.map(x=>x.id));
+  return {wide:true,n:ind.length,list:ind.concat(uniq(near(pool.filter(x=>sec(x)&&!ids.has(x.id)))).slice(0,nb-ind.length))};
+}
+const medOf=L=>{const a=L.filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((x,y)=>x-y),n=a.length;return !n?null:n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;};
+/*<PEERS*/
+/*RES>*/
+// Synthèse des réactions : k = 'r1' (J+1) ; moyenne et médiane brutes et anormales, sur les seules publications mesurées
+function resStats(L,k='r1'){
+  const g=i=>L.map(e=>e.r&&e.r[k]?e.r[k][i]:null).filter(v=>typeof v==='number');
+  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,b=g(0),a=g(1);
+  return {n:b.length,avg:avg(b),med:medOf(b),aavg:avg(a),amed:medOf(a),up:b.filter(v=>v>0).length,down:b.filter(v=>v<0).length};
+}
+/*<RES*/
+/*CAL>*/
+const dAdd=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+const dMon=d=>dAdd(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7)); // lundi de la semaine
+// Jours affichés : semaine de d, ou semaines entières couvrant le mois de d
+function calDays(d,view){
+  if(view!=='m'){const m=dMon(d);return Array.from({length:7},(_,i)=>dAdd(m,i));}
+  const a=d.slice(0,8)+'01',o=[];let x=dMon(a);
+  do{for(let i=0;i<7;i++)o.push(dAdd(x,i));x=dAdd(x,7);}while(x.slice(0,7)===a.slice(0,7));
+  return o;
+}
+function calStep(d,view,n){
+  if(view!=='m') return dAdd(d,7*n);
+  const y=+d.slice(0,4),m=+d.slice(5,7)-1+n;return new Date(Date.UTC(y,m,1,12)).toISOString().slice(0,10);
+}
+function calMatch(c,f){return !(f.mine&&!f.mine.has(c.id))&&!(f.idx&&c.index!==f.idx)&&!(f.sec&&c.sector!==f.sec);}
+// {jour: [{c, s: séance, past, est}]} : prochaine date annoncée et dernière publication connue
+function calItems(all,today){
+  const o={},put=(d,x)=>{(o[d]=o[d]||[]).push(x);};
+  for(const c of all){
+    if(c.next_earnings&&c.next_earnings>=today)put(c.next_earnings,{c,s:c.ne_s||null,est:!!c.ne_est});
+    if(c.rl&&c.rl[0]&&c.rl[0]!==c.next_earnings)put(c.rl[0],{c,s:c.rl[1]||null,past:true});
+  }
+  return o;
+}
+function divItems(all,today,days=30){
+  const lim=dAdd(today,days);
+  return all.filter(c=>c.ex_div&&c.ex_div>=today&&c.ex_div<=lim).sort((a,b)=>a.ex_div<b.ex_div?-1:a.ex_div>b.ex_div?1:(b.mcap||0)-(a.mcap||0));
+}
+/*<CAL*/
+/*DIL>*/
+// Nombre d'actions : 5 ans au plus, exercices consécutifs, jamais à travers une rupture de périmètre (brk) ni un saut invraisemblable
+function dilution(ys,v,brk){
+  const n=ys.length;let i=n-1;while(i>=0&&!(v[i]>0))i--;
+  if(i<0)return null;
+  let k=i;
+  while(k>0&&i-k<5&&v[k-1]>0&&ys[k]-ys[k-1]===1&&!(brk&&ys[k-1]<brk)&&v[k]/v[k-1]>.67&&v[k]/v[k-1]<1.5)k--;
+  const y=ys.slice(k,i+1),s=v.slice(k,i+1);
+  if(s.length<3)return {y,s,rate:null,tag:null};
+  const rate=Math.pow(s[s.length-1]/s[0],1/(y[y.length-1]-y[0]))-1;
+  return {y,s,rate,tag:rate<-.01?'buy':rate>.01?'dil':'flat'};
+}
+/*<DIL*/
+const SESS={av:'avant l\'ouverture',se:'pendant la séance',ap:'après la clôture',jm:'le jour même, heure non indiquée'};
+function peerCard(c){
+  const P=peersOf(c,ALL);if(!P||!P.list.length)return '';
+  const C=[['Capitalisation','mcap',money],['Croiss. CA','rev_growth',v=>pct(v)],['Marge op.','op_margin',v=>pct(v)],['PER','pe',xx],['VE/EBITDA','ev_ebitda',xx],['Rdt div.','div_yield',v=>pct(v)],['Perf. 1 an','perf_1y',pctC]];
+  const G6=[c,...P.list],val=(x,k)=>k==='perf_1y'?pv(x,k):x[k];
+  const row=(x,me)=>`<tr class="${me?'me':''}"><td class="l">${me?`<span class="notr">${esc(x.ticker)}</span>`:`<a data-open="${esc(x.id)}" class="wntk notr">${esc(x.ticker)}</a>`} <span class="mut notr">${esc(x.name)}</span></td>${C.map(([,k,f])=>`<td class="num">${f(val(x,k))}</td>`).join('')}</tr>`;
+  return `<div class="card full"><h4>Concurrents directs</h4><div class="tscroll"><table class="biztab peert"><thead><tr><th class="l">Société</th>${C.map(([t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${row(c,true)}${P.list.map(x=>row(x)).join('')}
+    <tr class="med"><td class="l">Médiane du groupe</td>${C.map(([,k,f])=>`<td class="num">${f(medOf(G6.map(x=>val(x,k))))}</td>`).join('')}</tr></tbody></table></div>
+    <div class="help"><span>Industrie : </span><span class="notr">${esc(indName(peerInd(c),LANG))}</span>. ${P.wide?'<span>Moins de 3 concurrents dans cette industrie : la comparaison est élargie au secteur.</span> ':''}<span>Sociétés des deux indices dont la capitalisation est la plus proche.</span></div></div>`;
+}
+function resTab(c){
+  const L=c.res||[],ix=DATA.indices[c.index];
+  if(!L.length) return `<div class="gtitle">Résultats trimestriels et réaction du cours</div><div class="mut">Aucune date de publication passée disponible pour cette société dans les sources gratuites et officielles utilisées par le site.</div>`;
+  const S=resStats(L),cur=(c.hist||{}).cur||c.fin_currency||'USD',fx=(DATA.fx||{})[cur],M=v=>nul(v)||!fx?D:money(v*fx);
+  const T=(k,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${k}</div><div class="kv2">${pctC(v)}</div><div class="ks"><span>${sub}</span></div></div>`;
+  const R=(e,k)=>{const r=e.r&&e.r[k];return `<td class="num">${r?`${pctC(r[0])}${nul(r[1])?'':`<small>${plain(pct(r[1],1,true))}</small>`}`:D}</td>`;};
+  const day=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'});
+  const num=L.some(e=>!nul(e.rev)||!nul(e.eps));
+  return `<div class="gtitle">Résultats trimestriels et réaction du cours</div>
+    <div class="ktiles">${T('Réaction moyenne à J+1',S.avg,`${S.n} publications mesurées`)}${T('Réaction médiane à J+1',S.med,`${S.up} hausses, ${S.down} baisses`)}${T('Moyenne à J+1, indice déduit',S.aavg,'rendement anormal moyen')}${T('Médiane à J+1, indice déduit',S.amed,'rendement anormal médian')}</div>
+    <div class="card full" style="margin-top:12px"><div class="tscroll" tabindex="0" role="region" aria-label="Publications de résultats"><table class="biztab rest"><thead><tr><th class="l">Publication</th>${num?'<th>CA</th><th>sur un an</th><th>BPA</th><th>sur un an</th>':''}<th>J-5 à J-1</th><th>J</th><th>J+1</th><th>J+2</th><th>J+5</th></tr></thead><tbody>${
+      L.map(e=>{const u=safeUrl(e.url||'');return `<tr><td class="l">${u&&u!=='#'?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(day(e.d))}</a>`:esc(day(e.d))}<small>${e.lab?`<span>${esc(e.lab)}</span> · `:''}<span>${SESS[e.s]||'heure inconnue'}</span></small></td>${num?`<td class="num">${M(e.rev)}</td><td class="num">${pctC(e.rev_g)}</td><td class="num">${nul(e.eps)?D:`<span class="notr">${fr(e.eps,2)} ${esc(cur)}</span>`}</td><td class="num">${pctC(e.eps_g)}</td>`:''}${['pre','r0','r1','r2','r5'].map(k=>R(e,k)).join('')}</tr>`;}).join('')}</tbody></table></div>
+      <div class="help">J est la première séance qui réagit : le jour même si l'annonce précède l'ouverture, la séance suivante si elle suit la clôture. J, J+1, J+2 et J+5 sont cumulés depuis la dernière clôture avant l'annonce. En petit : rendement anormal, c'est-à-dire l'écart avec l'indice <span class="notr">${esc(ix)}</span> sur les mêmes dates. Cours ajustés des dividendes, dans la devise de cotation.</div>
+      <div class="help"><span>${c.index==='SP500'?'Dates et heures : dépôt du communiqué à la SEC (formulaire 8-K). CA et BPA dilué : comptes déposés à la SEC ; le BPA du dernier trimestre de l\'exercice n\'y figure pas toujours.':'Dates : pages officielles de la société.'}</span> <span>Sans heure certaine, la réaction n'est pas calculée. Le consensus et la surprise ne sont pas affichés : aucune source gratuite autorisée ne les fournit.</span></div></div>`;
+}
+function dilCard(c){
+  const H=c.hist||{},A=H.A,sec=H.src==='sec'&&A&&A.sh&&A.sh.some(v=>v>0);
+  const ys=sec?A.y:(c.shy||[]).map(x=>+x[0].slice(0,4)),v=sec?A.sh:(c.shy||[]).map(x=>x[1]);
+  const R=ys.length?dilution(ys,v,c.break_year):null;if(!R||!R.s.length)return '';
+  const tag={buy:'Rachète ses actions',flat:'Stable',dil:'Dilue'}[R.tag];
+  let sb='';if(H.src==='sec'&&A&&A.sbc){let i=A.y.length-1;while(i>=0&&nul(A.sbc[i]))i--;if(i>=0&&A.rev&&A.rev[i]>0)sb=`<span>Rémunération en actions : ${plain(pct(A.sbc[i]/A.rev[i],1))} du CA en ${A.y[i]}.</span> `;}
+  return hcols({labels:R.y,vals:R.s,fmt:shF,title:"Rachats d'actions et dilution",nocagr:true,color:'var(--bar-2)',
+    ctl:R.tag?`<div style="margin:2px 0 8px"><span class="tag">${tag}</span> <span>${plain(pct(R.rate,1,true))} par an de ${R.y[0]} à ${R.y[R.y.length-1]}</span></div>`:'<div class="mut" style="margin:2px 0 8px">Moins de 3 exercices comparables : pas de taux annuel.</div>',
+    help:`${sb}<span>${sec?"Nombre d'actions dilué moyen par exercice.":"Nombre d'actions à la clôture par exercice."}</span> <span>« Rachète ses actions » : baisse de plus de 1 % par an ; « Dilue » : hausse de plus de 1 % par an.</span>${c.break_year?` <span>Rupture de périmètre en ${c.break_year} : les exercices antérieurs sont écartés.</span>`:''}`});
+}
+function divCard(c){
+  const V=c.dvh,R=c.dvr||[];if(!V&&!R.length&&!c.ex_div)return '';
+  const px=v=>pxFmt(v,c),L=[];
+  if(c.ex_div)L.push(['Prochain détachement',dfr(c.ex_div)]);
+  if(c.pay_div)L.push(['Paiement',dfr(c.pay_div)]);
+  if(R[0])L.push(['Dernier versement',`${px(R[0][1])} <span class="mut">(détaché le ${dfr(R[0][0])})</span>`]);
+  if(V&&V.freq)L.push(['Fréquence',V.freq]);
+  if(V&&!nul(V.cagr))L.push(['Croissance annuelle moyenne',`${plain(pct(V.cagr,1,true))} <span class="mut">sur ${V.cagr_n} ans</span>`]);
+  if(V&&!nul(V.up))L.push(['Années consécutives de hausse',`${V.up}${V.up_min&&V.up?' <span class="mut">au moins (limite des données)</span>':''}`]);
+  const info=L.map(([k,v])=>`<div class="dvl"><span class="mut">${k}</span> <b>${v}</b></div>`).join('');
+  const note=V&&V.odd&&V.odd.length?` <span>Versement inhabituel ou changement de rythme :</span> <span class="notr">${V.odd.join(', ')}</span>. <span>La croissance n'est calculée qu'après la dernière de ces années.</span>`:'';
+  const help=`<span>Dividendes détachés par année civile complète, corrigés des divisions d'actions.</span>${note} <span>Aucune croissance n'est calculée à travers une année sans dividende.</span>`;
+  return V?hcols({labels:V.y,vals:V.v,fmt:px,title:'Historique du dividende',nocagr:true,color:HC.div,ctl:info,help}):`<div class="chartc"><div class="ct">Dividende</div>${info}</div>`;
+}
+/* ---- pages Calendrier des résultats et Dividendes à venir ---- */
+function pfIds(){return new Set((PF.data.ops||[]).map(o=>o.sid).filter(Boolean));}
+function wlIds(){return new Set(WL.keys?[...WL.keys()]:[...WL]);}
+const calF=()=>({mine:st.cmine==='wl'?wlIds():st.cmine==='pf'?pfIds():st.cmine==='my'?myIds():null,idx:st.cidx,sec:st.csec});
+function calTools(){
+  const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`,secs=[...new Set(ALL.map(c=>c.sector))].filter(Boolean).sort();
+  return `<select id="cmine" aria-label="Sociétés affichées">${opt('','Toutes les sociétés',st.cmine)}${opt('wl','Ma liste',st.cmine)}${opt('pf','Mon portefeuille',st.cmine)}${opt('my','Ma liste et mon portefeuille',st.cmine)}</select>
+    <select id="cidx" aria-label="Indice">${opt('','Tous les indices',st.cidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.cidx)).join('')}</select>
+    <select id="csec" aria-label="Secteur">${opt('','Tous les secteurs',st.csec)}${secs.map(x=>opt(x,x,st.csec)).join('')}</select>`;
+}
+function calWire(go){['cmine','cidx','csec'].forEach(k=>{$('#'+k).onchange=e=>{st[k]=e.target.value;go();writeHash();const n=$('#'+k);if(n)n.focus();};});}
+function renderCal(){
+  if(!st.cday)st.cday=TODAY;if(!st.cview)st.cview='w';
+  const m=st.cview==='m',I=calItems(ALL,TODAY),f=calF(),my=myIds(),mo=st.cday.slice(0,7);
+  const all=calDays(st.cday,st.cview),by={};let N=0;
+  all.forEach(d=>{by[d]=(I[d]||[]).filter(x=>calMatch(x.c,f)).sort((a,b)=>my.has(b.c.id)-my.has(a.c.id)||(b.c.mcap||0)-(a.c.mcap||0));if(!m||d.slice(0,7)===mo)N+=by[d].length;});
+  const we=d=>[0,6].includes(new Date(d+'T12:00:00Z').getUTCDay()),showWe=all.some(d=>we(d)&&by[d].length),days=all.filter(d=>showWe||!we(d));
+  const F=(d,o)=>new Date(d+'T12:00:00').toLocaleDateString(LOC,o),cap=m?6:60;
+  const item=x=>`<button type="button" class="calb ${my.has(x.c.id)?'mine':''}" data-cores="${esc(x.c.id)}"><b class="notr">${esc(x.c.ticker)}</b> ${m?'':`<span class="notr">${esc(x.c.name)}</span> `}<small>${x.past?'publié':x.s?SESS[x.s]:x.est?'date estimée':''}</small></button>`;
+  const cell=d=>`<div class="cald ${d===TODAY?'now':''} ${m&&d.slice(0,7)!==mo?'off':''} ${by[d].length?'':'void'}"><h4>${esc(F(d,m?{weekday:'short',day:'numeric'}:{weekday:'long',day:'numeric',month:'short'}))}</h4>${by[d].slice(0,cap).map(item).join('')}${by[d].length>cap?`<button type="button" class="calb lnk" data-calmore="${d}">+ ${by[d].length-cap} ${by[d].length-cap>1?'autres':'autre'}</button>`:''}</div>`;
+  const ti=m?F(mo+'-01',{month:'long',year:'numeric'}):`${F(all[0],{day:'numeric',month:'short'})} – ${F(all[6],{day:'numeric',month:'short',year:'numeric'})}`;
+  $('#tab-cal').innerHTML=`<div class="hhead"><h1>Calendrier des résultats</h1><span class="mut">${N} publications</span></div>
+    <div class="ntool"><span class="sbtn" role="group" aria-label="Vue"><button data-cview="w" class="${m?'':'on'}" aria-pressed="${!m}">Semaine</button><button data-cview="m" class="${m?'on':''}" aria-pressed="${m}">Mois</button></span>
+    <button class="chip" data-cstep="-1" aria-label="Période précédente">‹</button><b class="notr" aria-live="polite">${esc(ti)}</b><button class="chip" data-cstep="1" aria-label="Période suivante">›</button><button class="chip" data-cstep="0">Aujourd'hui</button>${calTools()}</div>
+    ${N?'':'<div class="mut" style="margin:8px 0">Aucune publication sur cette période.</div>'}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
+    <div class="help">Prochaines dates : Yahoo Finance ; « date estimée » quand la société ne l'a pas confirmée. Publications passées : SEC et pages officielles des sociétés. Les sociétés de votre liste et de votre portefeuille sont en tête et marquées d'un trait. Le consensus n'est pas affiché, faute de source gratuite autorisée.</div>`;
+  const T=$('#tab-cal'),go=()=>{renderCal();writeHash();};
+  T.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{st.cview=b.dataset.cview;go();T.querySelector(`[data-cview=${st.cview}]`).focus();});
+  T.querySelectorAll('[data-cstep]').forEach(b=>b.onclick=()=>{const n=+b.dataset.cstep;st.cday=n?calStep(st.cday,st.cview,n):TODAY;go();T.querySelector(`[data-cstep="${n}"]`).focus();});
+  T.querySelectorAll('[data-calmore]').forEach(b=>b.onclick=()=>{st.cview='w';st.cday=b.dataset.calmore;go();});
+  T.querySelectorAll('[data-cores]').forEach(b=>b.onclick=()=>openDetail(b.dataset.cores,featOn('results')?'res':undefined));
+  calWire(renderCal);
+}
+function renderDivs(){
+  const f=calF(),my=myIds(),L=divItems(ALL,TODAY).filter(c=>calMatch(c,f));
+  $('#tab-divs').innerHTML=`<div class="hhead"><h1>Dividendes à venir</h1><span class="mut">${L.length} détachements annoncés dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
+    ${L.length?`<div class="card tscroll" tabindex="0" role="region" aria-label="Dividendes à venir"><table class="biztab"><thead><tr><th class="l">Société</th><th>Détachement</th><th>Paiement</th><th>Dernier versement</th><th>Fréquence</th><th>Rendement</th></tr></thead><tbody>${
+      L.map(c=>`<tr class="${my.has(c.id)?'mine':''}"><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span></td><td>${dfr(c.ex_div)}</td><td>${c.pay_div?dfr(c.pay_div):D}</td><td class="num">${nul(c.div_last)?D:pxFmt(c.div_last,c)}</td><td>${c.div_freq||D}</td><td class="num">${c.div_yield>0?pct(c.div_yield,2):D}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Aucun détachement annoncé ne correspond.</div>'}
+    <div class="help">Seulement les dates de détachement déjà annoncées (Yahoo Finance, relevées à chaque collecte complète). Pour toucher le dividende, il faut détenir l'action avant le jour du détachement. Le montant est celui du dernier versement : le prochain peut être différent.</div>`;
+  dropND($('#tab-divs'));calWire(renderDivs);
 }
 
 /* ============ méthodologie ============ */
@@ -2948,8 +3126,8 @@ function exportCSV(list,label,more){
 }
 
 /* ============ navigation ============ */
-const TABS=['home','news','list','themes','map','sectors','method','compare','wn','pf'];
-const TTITLE={pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const TABS=['cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
+const TTITLE={cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
@@ -2958,7 +3136,7 @@ function switchTab(t,keepNav){
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
-  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF();
+  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
   cmpTray(); writeHash();
 }
@@ -3509,7 +3687,7 @@ function pfImport(file){
 /* ============ état de la vue dans l'adresse (hash), pour partager une vue précise ============ */
 /*HASH>*/
 // clé courte dans l'adresse -> champ de l'état ; seules les valeurs non vides et différentes du défaut sont écrites
-const HKEYS = {nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
+const HKEYS = {lv:'cview',ld:'cday',lm:'cmine',li:'cidx',ls:'csec',nm:'nmine',nt:'ntype',ni:'nidx',ns:'nsec',nc:'nctry',nr:'nsrc',nq:'nq',t:'tab',ix:'idx',p:'preset',th:'theme',q:'q',sec:'sector',cty:'country',sig:'signal',g:'grade',moat:'moat',ai:'ai',cap:'cap',v:'view',s:'sort',d:'dir',f:'fiche',ft:'dtab',c:'cmp'};
 const HDEF = {view:'essential',sort:'mcap',dir:-1};
 function encodeState(o){
   const parts=[];
@@ -3540,6 +3718,8 @@ function currentState(){
   if(!GLOBAL_NAV.includes(t)) o.idx=st.idx;
   if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,view:st.view,sort:st.sort,dir:st.dir});
   if(t==='compare') o.cmp=CMP;
+  if(t==='cal') Object.assign(o,{cview:st.cview==='m'?'m':'',cday:st.cday===TODAY?'':st.cday});
+  if(t==='cal'||t==='divs') Object.assign(o,{cmine:st.cmine,cidx:st.cidx,csec:st.csec});
   if(t==='news'&&featOn('newsf')) Object.assign(o,{nmine:st.nmine,ntype:st.ntype,nidx:st.nidx,nsec:st.nsec,nctry:st.nctry,nsrc:st.nsrc,nq:st.nq});
   if(window._dc&&$('#drawer').classList.contains('open')){o.fiche=window._dc.id;if(st.dtab&&st.dtab!=='gen')o.dtab=st.dtab;}
   return o;
@@ -3570,6 +3750,8 @@ function applyState(o){
       if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>own(BYID,id));if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
       if(t==='news'){const ok=(v,a)=>a.includes(v)?v:'';st.nmine=o.nmine==='1'?'1':'';st.ntype=ok(o.ntype,NTYPES.map(x=>x[0]));st.nidx=ok(o.nidx,Object.keys(DATA.indices));
         st.nsec=ok(o.nsec,ALL.map(c=>c.sector));st.nctry=ok(o.nctry,ALL.map(c=>c.country));st.nsrc=ok(o.nsrc,NEWS.map(x=>x.s));st.nq=o.nq||'';}
+      if(t==='cal'||t==='divs'){const ok=(v,a)=>a.includes(v)?v:'';st.cview=o.cview==='m'?'m':'w';st.cday=/^20\d\d-\d\d-\d\d$/.test(o.cday||'')&&!isNaN(Date.parse(o.cday))?o.cday:TODAY;
+        st.cmine=ok(o.cmine,['wl','pf','my']);st.cidx=ok(o.cidx,Object.keys(DATA.indices));st.csec=ok(o.csec,ALL.map(c=>c.sector));}
       st.nav=t; switchTab(t);
     }
     if(own(BYID,o.fiche)) {const dt=o.dtab==='growth'?'hist':o.dtab;openDetail(o.fiche, DTABS.some(([k])=>k===dt)?dt:undefined);}
@@ -3846,6 +4028,7 @@ function init(){
     const ng=e.target.closest('[data-nav-go]'); if(ng){e.preventDefault();navTo(ng.dataset.navGo);return;}
     if(e.target.closest('[data-cmp-clear]')){CMP=[];saveCmp();syncCmp();return;}
     const rg=e.target.closest('[data-cmprange]'); if(rg){st.cmpRange=+rg.dataset.cmprange;const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(CMP.map(id=>BYID[id]));return;}
+    const nv=e.target.closest('#tab-home [data-nav]'); if(nv){e.preventDefault();navTo(nv.dataset.nav);return;}
     const o=e.target.closest('[data-open]'); if(o){e.preventDefault();openDetail(o.dataset.open);if(o.closest('#gres')){$('#gq').value='';$('#gres').style.display='none';}return;}
     const hb=e.target.closest('.hseg button'),hk=hb&&hb.closest('[data-hk]'); if(hb&&hk&&!hb.disabled&&window._dc){const k=hk.dataset.hk,cur=hvGet(st.hv,k);st.hv[k]=hb.dataset.hper?{...cur,p:hb.dataset.hper}:{...cur,s:+hb.dataset.hspan};store.set('hv',JSON.stringify(st.hv));
       const h=histPart(k,window._dc);document.querySelectorAll(`#dbody [data-hk="${k}"],#zoom [data-hk="${k}"]`).forEach(x=>x.outerHTML=h);return;}

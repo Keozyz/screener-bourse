@@ -97,6 +97,19 @@ def main(lang="fr"):
         ch.js("CH.cmp=[];closeDetail();localStorage.setItem('fxp','1');localStorage.setItem('ccy','EUR');st.ccy='EUR';extLoad().then(()=>{refreshAll();openDetail('AAPL');});true"); time.sleep(1.5); col("performances en euros")
         ch.js("navTo('SP500/list:all');true"); settle(); col("liste en euros")
         ch.js("closeDetail();localStorage.setItem('fxp','0');true")
+        # lot 3 : résultats, concurrents, dilution, dividendes sur des sociétés variées, calendriers
+        ch.js("localStorage.setItem('ccy','USD');st.ccy='USD';true")
+        for cid in ("NVDA", "NESN.SW", "JPM", "T", "AZN.L", "VOD.L", "SOF.BR", "BNP.PA"):
+            if ch.js(f"!!BYID['{cid}']"):
+                ch.js(f"openDetail('{cid}','res');true"); ch.wait(f"window._dc&&_dc.id==='{cid}'&&st.dtab==='res'"); col("résultats " + cid)
+                for tb in ("gen", "health"):
+                    ch.js(f"st.dtab='{tb}';renderDTab(window._dc);true"); time.sleep(0.4); col(f"lot 3 {cid} {tb}")
+        ch.js("closeDetail();st.cview='w';st.cday=TODAY;navTo('cal');true"); col("calendrier semaine")
+        ch.js("st.cview='m';st.cday='2027-01-28';renderCal();true"); col("calendrier mois")
+        ch.js("st.cview='w';renderCal();true"); col("calendrier semaine de résultats")
+        ch.js("st.cday='2031-01-01';renderCal();st.cday=TODAY;true"); col("calendrier vide")
+        ch.js("navTo('divs');true"); col("dividendes")
+        ch.js("st.cmine='pf';renderDivs();true"); col("dividendes vides"); ch.js("st.cmine='';true")
         ch.js("""PF.data=pfNorm({v:1,u:1,ops:[{t:'B',sid:'AAPL',q:10,p:150,f:1,d:'2025-03-03'},{t:'B',sid:'MC.PA',q:5,p:600,f:2,d:'2025-06-02'},
           {t:'S',sid:'AAPL',q:2,p:200,f:1,d:'2026-02-02'}]});PF.hist=null;switchTab('pf');true""")
         time.sleep(1.5); col("portefeuille")

@@ -12,7 +12,7 @@ Un autre fournisseur doit donc traduire ses champs vers ces noms (adaptateur) :
   « Net Income », « Stockholders Equity », « Operating Cash Flow »…), colonnes = dates de clôture,
   la plus récente en premier.
 - cours : DataFrame par symbole, index = dates de séance (sans fuseau), colonnes
-  Open, High, Low, Close (ajustés des dividendes et divisions), Volume.
+  Open, High, Low, Close (ajustés des dividendes et divisions), Volume ; Dividends (facultatif, corrigé des divisions).
 """
 from abc import ABC, abstractmethod
 

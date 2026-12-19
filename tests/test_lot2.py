@@ -39,7 +39,7 @@ def test_level_new_visitor_beginner_existing_advanced():
 
 def test_beginner_hides_advanced_indicators():
     assert "if(BEG&&(k==='macd'||k==='pct_b'||k==='bb_squeeze'))return ''" in TPL
-    assert "DTABS.filter(([k])=>!(BEG&&k==='sk'))" in TPL
+    assert "DTABS.filter(([k])=>!(BEG&&k==='sk')" in TPL
     assert '<div class="charts2 adv"' in TPL  # Piotroski et Altman
     key6 = re.search(r"const KEY6=\[([\s\S]*?)\]\];", TPL).group(1)
     assert re.findall(r"\['(\w+)',", key6) == ["pe", "rev_growth", "op_margin", "roic", "fcf_yield", "net_debt_ebitda"]

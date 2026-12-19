@@ -49,6 +49,7 @@ import site_build as SB
 import score_perf as SPF
 import snapshots as SN
 import valhist as VH
+import events as EV
 
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
@@ -319,6 +320,7 @@ def fundamentals(info, fx, fin, today=None):
         "yahoo_sector": info.get("sector"), "yahoo_industry": info.get("industry"),
         "long_name": info.get("longName") or info.get("shortName"), "city": info.get("city"),
         "next_earnings": RT.pick_next_earnings(info, today or date.today()),
+        "ind": info.get("industry"), "ind_sec": info.get("sector"),  # lot 3.1 : même classification pour les deux indices
     }
     for k, v in fin.items():
         if k == "series":
@@ -744,21 +746,34 @@ def download_weekly(symbols):
     return out
 
 
+DIV_M = {}  # {symbole: ({"AAAA-MM": dividende}, premier mois coté)}
+
+
 def download_monthly(symbols):
-    """Cours mensuels non ajustés des dividendes sur 5 ans -> {symbole: {"AAAA-MM": cours}}
-    (valorisation par rapport à l'historique de la société)."""
-    log(f"Cours mensuels 5 ans de {len(symbols)} titres…")
+    """Cours mensuels non ajustés des dividendes sur 10 ans -> {symbole: {"AAAA-MM": cours}}
+    (valorisation par rapport à l'historique de la société). DIV_M reçoit les dividendes mensuels de la même réponse."""
+    log(f"Cours mensuels 10 ans de {len(symbols)} titres…")
     out = {}
     for i in range(0, len(symbols), 100):
         chunk = symbols[i:i + 100]
         for k in range(3):
             try:
-                got = P.history(chunk, period="5y", interval="1mo", adjusted=False)
+                got = P.history(chunk, period="10y", interval="1mo", adjusted=False)
                 out.update({s: VH.monthly_closes(df) for s, df in got.items()})
+                DIV_M.update({s: EV.months(df) for s, df in got.items()})
                 break
             except Exception as e:
                 log("  nouvel essai", e)
                 time.sleep(5 * (k + 1))
+    missing = [s for s in symbols if not out.get(s)]
+    for i in range(0, len(missing), 40):  # refus passagers du fournisseur : un nouvel essai, sans parallélisme
+        try:
+            got = P.history(missing[i:i + 40], period="10y", interval="1mo", adjusted=False, threads=False)
+        except Exception as e:
+            log("  échec du nouvel essai", e)
+            continue
+        out.update({s: VH.monthly_closes(df) for s, df in got.items()})
+        DIV_M.update({s: EV.months(df) for s, df in got.items()})
     return {s: v for s, v in out.items() if v}
 
 
@@ -830,6 +845,18 @@ def finalize_rows(rows, today_iso, hist=None):
             r["next_earnings"] = None
         r.update(RT.cyclical_fields(r))
     return fixed
+
+
+def attach_events(rows, hist, prev, today):
+    """Lot 3 : publications de résultats et réaction du cours, dividendes récents (voir events.py). Jamais bloquant."""
+    try:
+        EV.log_passed(prev, today)
+        n = EV.build(rows, hist, load_json(os.path.join(DATA_DIR, "history.json"), {}).get("items", {}),
+                     lambda r: INDICES[r["index"]]["bench"])
+        EV.refresh_dividends(rows, hist, today)
+        log(f"Publications de résultats : {n} sociétés, {sum(bool(r.get('ex_div')) for r in rows)} détachements à venir")
+    except Exception as e:
+        log("Publications de résultats indisponibles :", repr(e))
 
 
 def fetch_calendar_earnings(sym, today):
@@ -978,6 +1005,7 @@ def quick_update():
             row.update(t)
             ok += 1
     now = datetime.now()
+    attach_events(rows, hist, {r["id"]: dict(r) for r in rows}, now.date())
     fixed = finalize_rows(rows, now.strftime("%Y-%m-%d"))
     companies = to_companies(score(pd.DataFrame(rows)))
     markets = dict(prev.get("markets") or {})
@@ -1149,8 +1177,22 @@ def main():
         t = technicals(hist.get(s), bench["Close"] if bench is not None and "Close" in bench else None, weekly.get(s))
         if t:
             row.update(t)
+        if info:
+            row.update(EV.info_dates(info, today, EV.recent(hist.get(s))))
+        dm = DIV_M.get(s)
+        dv = EV.dividends(*dm, today.year) if dm else None
+        if dv:
+            row["dvh"] = dv
+        elif not dm and s in prev and prev[s].get("dvh"):
+            row["dvh"] = prev[s]["dvh"]
+        if u["index"] != "SP500":  # comptes SEC sur 10 ans ailleurs ; ici, nombre d'actions des exercices connus (Yahoo)
+            sy = [[v["end"], v["shares"]] for v in fin.get("vhist") or [] if v.get("shares")]
+            if sy:
+                row["shy"] = sy
+        row["res"] = (prev.get(s) or {}).get("res")
         rows.append(row)
 
+    attach_events(rows, hist, prev, today)
     fixed = finalize_rows(rows, today.isoformat())
     for r in rows:  # après les contrôles : PER / VE-EBITDA actuels déjà nettoyés
         r.update(VH.summary(r.get("val_hist") or [], r.get("pe"), r.get("ev_ebitda")))

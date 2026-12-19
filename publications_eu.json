@@ -1,0 +1,97 @@
+{
+ "_note": "Dates relevées sur les pages officielles des sociétés (url). s : ap = après la clôture (usage constant de LVMH ; la page officielle n'indique pas l'heure) ; jm = le jour même, avant la conférence de 9 h 30 (heure exacte non indiquée par Nestlé).",
+ "MC.PA": [
+  {
+   "d": "2026-10-12",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2026-q3-revenue",
+   "lab": "CA du 3e trimestre 2026"
+  },
+  {
+   "d": "2026-07-27",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2026-first-half-results",
+   "lab": "Résultats du 1er semestre 2026"
+  },
+  {
+   "d": "2026-04-13",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2026-q1-revenue",
+   "lab": "CA du 1er trimestre 2026"
+  },
+  {
+   "d": "2026-01-27",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2025-full-year-results",
+   "lab": "Résultats annuels 2025"
+  },
+  {
+   "d": "2025-10-14",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2025-q3-revenue",
+   "lab": "CA du 3e trimestre 2025"
+  },
+  {
+   "d": "2025-07-24",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2025-first-half-results",
+   "lab": "Résultats du 1er semestre 2025"
+  },
+  {
+   "d": "2025-04-14",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/financial-calendar/2025-q1-revenue",
+   "lab": "CA du 1er trimestre 2025"
+  },
+  {
+   "d": "2025-01-28",
+   "s": "ap",
+   "url": "https://www.lvmh.com/en/publications/lvmh-achieves-a-solid-performance-despite-an-unfavorable-global-economic-environment",
+   "lab": "Résultats annuels 2024"
+  }
+ ],
+ "NESN.SW": [
+  {
+   "d": "2026-10-22",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2026-10/nine-month-sales-press-release-2026-en.pdf",
+   "lab": "CA sur 9 mois 2026"
+  },
+  {
+   "d": "2026-07-23",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2026-07/half-year-results-press-release-2026-en.pdf",
+   "lab": "Résultats du 1er semestre 2026"
+  },
+  {
+   "d": "2026-04-23",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2026-04/three-month-sales-press-release-2026-en.pdf",
+   "lab": "CA du 1er trimestre 2026"
+  },
+  {
+   "d": "2026-02-19",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2026-02/full-year-results-press-release-2025-en.pdf",
+   "lab": "Résultats annuels 2025"
+  },
+  {
+   "d": "2025-10-16",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2025-10/nine-month-sales-press-release-2025-en.pdf",
+   "lab": "CA sur 9 mois 2025"
+  },
+  {
+   "d": "2025-07-24",
+   "s": "jm",
+   "url": "https://www.nestle.com/sites/default/files/2025-07/half-year-results-press-release-2025-en.pdf",
+   "lab": "Résultats du 1er semestre 2025"
+  },
+  {
+   "d": "2025-04-24",
+   "s": "jm",
+   "url": "https://www.nestle.com/investors/results",
+   "lab": "CA du 1er trimestre 2025"
+  }
+ ]
+}

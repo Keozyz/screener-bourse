@@ -18,7 +18,7 @@ class YFinanceProvider(MarketDataProvider):
             return {}
         kw = {"start": start, "end": end} if start else {"period": period or "2y"}
         df = yf.download(symbols, interval=interval, group_by="ticker", auto_adjust=adjusted,
-                         threads=threads, progress=False, **kw)
+                         threads=threads, progress=False, actions=True, **kw)  # actions : dividendes, dans la même réponse
         out = {}
         for s in symbols:
             try:
