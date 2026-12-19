@@ -1174,7 +1174,7 @@ def main():
         "generated": generated, "previous": previous, "freshness": fr, "quality": qa, "score_perf": sperf,
         "data_version": BC.DATA_VERSION,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
-        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev),
+        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev_payload),
         "indices": {k: v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
         "themes": themes, "companies": companies,

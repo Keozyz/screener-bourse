@@ -149,6 +149,21 @@ def test_long_series_are_a_separate_file():
     assert main["ext"] == ["fx", "idx_w"] and det["__ext__"]["idx_w"]["SP500"] == {"c": [1, 2]}
 
 
+def test_fx_history_keeps_previous_series_when_source_fails(monkeypatch):
+    import inspect
+    import update_data as U
+    old = {"d0": "2020-01-01", "dt": [0], "v": [1.1]}
+
+    def down(*a, **k):
+        raise OSError("source indisponible")
+    monkeypatch.setattr(U.P, "history", down)
+    assert U.fx_history({"fx_hist": old}) == old
+    assert U.fx_history({}) is None
+    # collecte complète : « prev » y est un dictionnaire de sociétés, la série est dans prev_payload
+    assert "fx_history(prev_payload)" in inspect.getsource(U.main)
+    assert "fx_history(prev)" in inspect.getsource(U.quick_update)
+
+
 # ---------- navigateur
 def _open(ch, base, extra=""):
     ch.goto(base + "/web/index.html", "true")
