@@ -159,7 +159,7 @@ jobs:
           path: site
 
       - id: deploy
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
 
       # GitHub met parfois quelques secondes à rendre visible le paquet envoyé :
@@ -170,7 +170,7 @@ jobs:
 
       - id: deploy2
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # Les déclenchements programmés de GitHub sont irréguliers (parfois plusieurs heures d'écart) :
   # pendant les séances, chaque exécution en relance une autre une dizaine de minutes plus tard.
