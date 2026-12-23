@@ -49,6 +49,7 @@ nom et couleurs) et les icônes (`icons/`) sont publiés en clair ; tout le rest
                       matériaux, énergie, services publics, foncières, télécoms, médias)
 - `knowledge.py`    : base d'analyse qualitative (MOAT, structures de marché, exposition à l'IA,
                       aristocrates du dividende, thèmes) — modifiable à la main
+- `alerts.py`       : faits du jour pour les alertes (lot 7) ; `vapid_keys.py` crée les clés des notifications
 - `news.py`         : actualités — flux RSS publics (Fed, BCE, CNBC, MarketWatch, Financial Times,
                       Investing.com, Le Monde, Le Figaro, BFM Business) + actualités par société (Yahoo).
                       Seuls titre, court extrait et lien sont conservés (7 jours) ; l'article se lit chez l'éditeur.
@@ -210,6 +211,54 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
 - **Calculs dans la page** : blocs `ETF` (filtres, chevauchement, transparence) et `SIM` (simulateur) de `template.html`, testés par
   `tests/test_lot6.py` sur des exemples calculés à la main. Compositions complètes chargées à la demande (`data/etf/`).
 - Drapeaux : `etf`, `etfx` (chevauchement) et `sim` (simulateur) dans `FEATURES`.
+
+## Lot 7 : notes et alertes
+
+- **Notes** : 500 caractères au plus, une par titre de « Ma liste », datée au moment de la dernière modification avec le cours du jour.
+  Gardées sur l'appareil et, avec un compte, dans `profiles.watchlist` (`n` texte, `nd` date, `np` cours). Entre deux appareils, la plus
+  récente gagne.
+- **Faits du jour** (`alerts.py`, `data/alerts.json`, 14 jours) : calculés à chaque construction de la page, sans donnée personnelle.
+  Résultats publiés et achats de dirigeants : S&P 500 (dépôts à la SEC). Ailleurs : date de résultats attendue, estimée. Variation du jour
+  et moyenne 200 jours : à la clôture. Détachement : deux séances de bourse avant.
+- **Règles** : bloc `AL` de `template.html`, recopié à l'identique dans la fonction d'envoi (vérifié par `tests/test_lot7.py`).
+- **Envoi** : après la publication, GitHub transmet les faits (`python alerts.py send`) à la fonction Supabase `alertes`, qui choisit les
+  destinataires, chiffre et envoie. 5 envois par jour et par personne au plus (la base refuse le sixième), test compris ; le cinquième
+  regroupe le reste. Rien pendant les heures de silence (22 h à 8 h par défaut) : l'alerte part au premier passage suivant.
+- **Réception** : `sw.js`, publié en clair, sans aucune donnée.
+- Drapeaux : `notes`, `alerts` et `push` dans `FEATURES`.
+
+### Mise en service des notifications (à la main, une seule fois)
+
+Les notes et le centre d'alertes fonctionnent sans ces étapes.
+
+1. **SQL** : Supabase → SQL Editor → coller `supabase/alertes.sql` → Run. Puis, dans une nouvelle requête, `supabase/test_rls.sql` → Run :
+   le script se termine toujours par une erreur, et elle doit dire « CONTROLES REUSSIS (15 sur 15) ». « ECHEC » : ne pas continuer.
+2. **Fonction** : Supabase → Edge Functions → Deploy a new function → Via Editor. Nom : `alertes`. Remplacer tout le code par
+   `supabase/functions/alertes/index.ts` → Deploy. Puis, dans les réglages de la fonction, désactiver la vérification du JWT
+   (« Verify JWT ») : la fonction contrôle elle-même le mot de passe de GitHub ou la connexion de la personne.
+3. **Clés** : dans le Terminal, lancer `.venv/bin/python vapid_keys.py` et suivre les trois étapes affichées. Les deux valeurs secrètes passent
+   par le presse-papiers, sans être affichées ni écrites sur le disque.
+
+   | Nom | Supabase (Edge Functions → Secrets) | GitHub (Settings → Secrets and variables → Actions) |
+   |---|---|---|
+   | `VAPID_PUBLIC_KEY` | oui | oui, onglet **Variables** |
+   | `VAPID_PRIVATE_KEY` | oui | **jamais** |
+   | `ALERT_SECRET` | oui | oui, onglet **Secrets** (même valeur) |
+
+4. Relancer la mise à jour du site : la clé publique est placée dans la page au chiffrement.
+
+Changer les clés VAPID annule tous les abonnements : chacun doit alors désactiver puis réactiver les notifications.
+
+### Essai sur téléphone
+
+- **Android** : ouvrir le site dans Chrome, se connecter, menu → Alertes → « Activer sur cet appareil » → Autoriser → « Envoyer une alerte de
+  test ». Verrouiller l'écran : la notification doit arriver en quelques secondes. La toucher ouvre le site.
+- **iPhone** (iOS 16.4 ou plus) : ouvrir le site dans Safari → Partager → Sur l'écran d'accueil. Ouvrir ScreenX **depuis l'icône**, saisir le mot de passe du site,
+  se connecter, puis mêmes étapes.
+- **Plafond** : envoyer 5 tests, le sixième doit répondre « Plafond de 5 notifications atteint pour aujourd'hui. »
+- **Désabonnement** : « Désactiver » sur la page Alertes ; plus rien n'arrive sur cet appareil.
+- Rien ne reçoit ? Vérifier les réglages de notification du téléphone, puis Supabase → Edge Functions → alertes → Logs (nombres et codes
+  seulement).
 
 ## Police
 

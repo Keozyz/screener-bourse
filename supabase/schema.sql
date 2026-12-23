@@ -45,3 +45,5 @@ alter table public.profiles add column if not exists portfolio jsonb not null de
 alter table public.profiles add column if not exists lang text;
 alter table public.profiles drop constraint if exists lang_value;
 alter table public.profiles add constraint lang_value check (lang is null or lang in ('fr', 'en'));
+
+-- Notes, réglages d'alertes et notifications (lot 7) : lancer ensuite supabase/alertes.sql.

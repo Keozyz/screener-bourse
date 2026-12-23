@@ -19,6 +19,12 @@
 !live.py
 !events.py
 !etf.py
+!alerts.py
+!vapid_keys.py
+!sw.js
+!supabase/functions/
+!supabase/functions/alertes/
+!supabase/functions/alertes/index.ts
 !etf.json
 !publications_eu.json
 !segments.py

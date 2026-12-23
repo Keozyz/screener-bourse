@@ -63,7 +63,7 @@ def test_chiffrement_garde_manifeste_et_icones_en_clair(tmp_path):
     files = sorted(str(p.relative_to(site)) for p in site.rglob("*") if p.is_file())
     assert files == ["app.bin", "data/main.json.bin", "fonts/OFL.txt", "fonts/ibm-plex-sans-latin-ext.woff2",
                      "fonts/ibm-plex-sans-latin.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png",
-                     "icons/icon-512.png", "index.html", "manifest.webmanifest"]
+                     "icons/icon-512.png", "index.html", "manifest.webmanifest", "sw.js"]
     assert json.loads((site / "manifest.webmanifest").read_text())["short_name"] == "ScreenX"
 
 

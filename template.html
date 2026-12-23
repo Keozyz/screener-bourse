@@ -307,7 +307,20 @@ body.sidecol #side{margin-left:-252px}
 #acctDlg{position:fixed;inset:0;z-index:58;background:rgba(5,10,20,.6);display:none;align-items:flex-start;justify-content:center;padding:70px 16px 16px;overflow:auto}
 #acctDlg.open{display:flex}
 #acctDlg .abox{position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:4px;width:min(420px,100%);padding:20px 20px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-#acctDlg h3{margin:0 0 10px;font-size:17px}
+#acctDlg h3,#noteDlg h3{margin:0 0 10px;font-size:17px}
+#noteDlg{position:fixed;inset:0;z-index:59;background:rgba(5,10,20,.6);display:none;align-items:flex-start;justify-content:center;padding:70px 16px 16px;overflow:auto}#noteDlg.open{display:flex}
+#noteDlg .abox{position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:4px;width:min(460px,100%);padding:20px 20px 16px}
+#noteDlg .zclose{position:absolute;top:10px;right:12px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:4px;width:34px;height:34px;font-size:16px;cursor:pointer}
+#noteDlg form{display:grid;gap:6px}#noteDlg label{font-size:12.5px;color:var(--text-2)}#noteDlg textarea{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--border-2);border-radius:4px;background:var(--bg);color:var(--text);resize:vertical;width:100%}.nleft{font-size:12px;text-align:right}
+.ncell{font:inherit;font-size:12px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer;padding:2px 4px;max-width:260px}.ncell .nt{display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ncell.add{color:var(--text-2)}
+.ncards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-bottom:12px}.ncard{padding:10px 12px}.ncard p,.fnote p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.ncard .nh{display:flex;gap:6px;align-items:center}.ncard .nh .chip{margin-left:auto}.ncard .nh .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nf,.fnote{font-size:12px}
+.fnote{padding:10px 24px 0}.fnote p{margin:0 0 4px;max-width:900px}.fnote .chip{margin-left:8px}.fnote .chip:first-child{margin-left:0}
+.algrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}.algrid .card{margin-bottom:12px}.algrid p,.algrid li{font-size:13px}.algrid ol{padding-left:20px;margin:6px 0}
+.allist h4{margin:12px 0 4px}.allist h4:first-child{margin-top:0}.alrow{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}.aln{flex:0 1 170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alt{flex:1}.alnew{font-size:11px;color:var(--accent)}
+.alq{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}.alq label{display:inline-flex;gap:6px;align-items:center}.algrid select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--border-2);border-radius:3px;background:var(--bg);color:var(--text)}.aladd{margin-top:10px;max-width:100%}.alinfo{font-size:12px!important;margin:10px 0 0}
+.biztab.altab td:not(.l),.biztab.altab th:not(.l){text-align:center}.biztab.altab th{white-space:normal;vertical-align:bottom}.biztab.altab th,.biztab.altab td{padding-left:5px;padding-right:5px}.biztab.altab td.l{white-space:nowrap}.biztab.altab{min-width:0;width:100%;table-layout:auto}.altab select{max-width:92px}.altab .sm{display:none}.biztab.altab td:nth-child(3){min-width:0}.alck{cursor:pointer;display:inline-flex;gap:6px;align-items:center}.alck input{width:16px;height:16px;accent-color:var(--accent)}
+@media (max-width:1100px){.algrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.fnote{padding:10px 12px 0}.ncell,.fnote .chip,.ncard .chip,.algrid .chip{min-height:44px;font-size:12px}.ncell{min-width:44px}.algrid select,.algrid .abtn{min-height:44px;font-size:14px}.alck{min-height:44px;min-width:44px;justify-content:center}.alck input{width:20px;height:20px}.alrow{flex-wrap:wrap}.alrow .wntk,.ncard .wntk{display:inline-flex;align-items:center;min-height:44px;min-width:44px}.biztab.altab th{font-size:12px}.altab .lg{display:none}.altab .sm{display:inline}.biztab.altab th,.biztab.altab td{padding-left:2px;padding-right:2px}.altab .wntk{display:inline-flex;align-items:center;min-height:44px;min-width:44px}.altab select{padding:5px 4px;max-width:76px}.aln{display:none}.alnew{font-size:12px}#noteDlg .zclose{width:44px;height:44px}#noteDlg textarea{font-size:16px}#noteDlg .abtn{min-height:44px}}
 #acctDlg form{display:grid;gap:9px;margin:10px 0 4px}
 #acctDlg input{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--border-2);border-radius:4px;background:var(--bg);color:var(--text)}
 #acctDlg label{font-size:12.5px;color:var(--text-2)}
@@ -842,6 +855,7 @@ body.beg .adv{display:none!important}
     </div>
     <button class="setbtn acctbtn" id="acctBtn" title="Se connecter ou créer un compte" aria-label="Se connecter ou créer un compte"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><b>Se connecter</b></button></div>
 </div></div>
+<div id="noteDlg" role="dialog" aria-modal="true" aria-label="Ma note"></div>
 <div id="acctDlg" role="dialog" aria-modal="true" aria-label="Compte"></div>
 <div class="wrap">
   <section id="tab-home"></section>
@@ -854,6 +868,7 @@ body.beg .adv{display:none!important}
   <section id="tab-etf" hidden></section>
   <section id="tab-etfx" hidden></section>
   <section id="tab-sim" hidden></section>
+  <section id="tab-al" hidden></section>
   <section id="tab-list" hidden>
     <div id="wlBanner"></div>
     <div id="wlEtf"></div>
@@ -939,7 +954,7 @@ function forgetDevice(){
 // Langues de l'interface (lot 1.2). Le français est la langue source : chaque clé de I18N.en est le texte français affiché,
 // éventuellement avec des repères {0}, {1}… à la place des nombres et des dates (formatés dans la langue active).
 // Tant que FEATURES.i18n est faux, le site reste en français (aperçu : localStorage feat_i18n = 1).
-const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false,divnet:true,pea:false,insiders:true,funds:true,etf:true,etfx:true,sim:true};
+const FEATURES={i18n:true,tabbar:true,level:true,newsf:true,chart2:true,fxperf:true,peers:true,results:true,cal:true,dilution:true,divs:true,pr8k:false,divnet:true,pea:false,insiders:true,funds:true,etf:true,etfx:true,sim:true,notes:true,alerts:true,push:true};
 const featOn=k=>FEATURES[k]||store.get('feat_'+k)==='1'; // drapeau, ou essai local d'une partie inachevée
 /*LEVEL>*/
 // Lot 2.4 : mode Débutant / Avancé. Nouveau visiteur : Débutant. Visiteur qui a déjà des réglages : Avancé (rien ne change pour lui).
@@ -1181,7 +1196,7 @@ const normSig = s => own(SIG_OLD,s)?SIG_OLD[s]:s;
 // filet de sécurité : données anciennes (cache, fichier envoyé) -> nouveaux libellés partout (filtres, badges, CSV)
 ALL.forEach(c=>{c.signal=normSig(c.signal); if('signal_prev' in c) c.signal_prev=normSig(c.signal_prev);});
 const sigCls = {"Très positive":"sig-af","Positive":"sig-a","Neutre":"sig-n","Négative":"sig-v","Très négative":"sig-vf"};
-const ICO={etf:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',etfx:'M9 6a6 6 0 1 0 0 12A6 6 0 0 0 9 6zM15 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',sim:'M4 19h16M5 15l4-4 3 3 7-8M15 6h4v4',funds:'M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z',cal:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M8.5 13h2M13.5 13h2M8.5 16.5h2',divs:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.8 9.2c-.6-.9-1.6-1.3-2.8-1.3-1.600 0-2.700.8-2.700 2s1.100 1.700 2.700 2 2.800.900 2.800 2.100-1.200 2.100-2.800 2.100c-1.300 0-2.400-.5-3-1.500M12 6.300v11.400',home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
+const ICO={al:'M12 4l9 16H3zM12 10v5M12 17.5v.5',etf:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',etfx:'M9 6a6 6 0 1 0 0 12A6 6 0 0 0 9 6zM15 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',sim:'M4 19h16M5 15l4-4 3 3 7-8M15 6h4v4',funds:'M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z',cal:'M5 5h14v15H5zM5 9.5h14M9 3v4M15 3v4M8.5 13h2M13.5 13h2M8.5 16.5h2',divs:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.8 9.2c-.6-.9-1.6-1.3-2.8-1.3-1.600 0-2.700.8-2.700 2s1.100 1.700 2.700 2 2.800.900 2.800 2.100-1.200 2.100-2.800 2.100c-1.300 0-2.400-.5-3-1.500M12 6.300v11.400',home:'M3 11l9-7 9 7M5 9.5V20h14V9.5',news:'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7.5 9h5M7.5 12.5h5M7.5 16h3',
   map:'M3.5 3.5h7v7h-7zM13.5 3.5h7v4h-7zM13.5 10.5h7v10h-7zM3.5 13.5h7v7h-7z',sectors:'M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11zM14 2.6a8 8 0 0 1 7.4 7.4H14z',
   themes:'M12 3.5l9 5-9 5-9-5zM3 13l9 5 9-5',method:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6M12 16.8v.2',
   all:'M8.5 6h12M8.5 12h12M8.5 18h12M4 6h.5M4 12h.5M4 18h.5',pf:'M3.5 7.5h17v12h-17zM8.5 7.5V4.5h7v3M3.5 12.5h17',
@@ -1473,7 +1488,7 @@ function phoneCols(cols){
 }
 function viewCols(){ return phoneCols(viewCols0()); }
 function viewCols0(){
-  if(st.view!=='sector') return st.watch ? [...VIEWS[st.view][1],'wl_d','wl_perf'] : VIEWS[st.view][1];
+  if(st.view!=='sector') return st.watch ? [...VIEWS[st.view][1],'wl_d','wl_perf',...(featOn('notes')?['wl_note']:[])] : VIEWS[st.view][1];
   const base=["ticker","mcap","sk_last_q"];
   if(!st.sector) return ["ticker","sector","sk_group","sk_last_q","k_rev_g","k_opm_t","k_fcfm_t","next_earnings"];
   const cnt={};U().filter(c=>c.sector===st.sector&&c.sk_group).forEach(c=>cnt[c.sk_group]=(cnt[c.sk_group]||0)+1);
@@ -1989,7 +2004,7 @@ function focusBack(o){
   if(el && el.focus) el.focus();
 }
 // Fenêtre ouverte (connexion, graphique agrandi, fiche, paramètres) : Tab et Maj+Tab restent à l'intérieur
-const MODALS = ['#cmdk.open','#acctDlg.open','#zoom.open','#drawer.open','#setp.open'];
+const MODALS = ['#cmdk.open','#noteDlg.open','#acctDlg.open','#zoom.open','#drawer.open','#setp.open'];
 const openModal = () => { for(const q of MODALS){ const m=document.querySelector(q); if(m) return m; } return null; };
 const FOCUSABLE = 'a[href],area[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),iframe,[tabindex]:not([tabindex="-1"])';
 function trapTab(e){
@@ -2263,7 +2278,7 @@ function renderNews1(){
 /* ============ menu latéral ============ */
 st.nav='home';
 const SIDE_ICONS={home:ico('home'),news:ico('news'),map:ico('map'),sectors:ico('sectors'),themes:ico('themes'),method:ico('method'),all:ico('all')};
-const GLOBAL_NAV=['etf','etfx','sim','funds','cal','divs','home','news','method','compare','watch','wn','pf'];
+const GLOBAL_NAV=['al','etf','etfx','sim','funds','cal','divs','home','news','method','compare','watch','wn','pf'];
 const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
 /*TABBAR>*/
 // Lot 2.1 : entrée active de la barre du bas (une seule à la fois ; aucune dans les autres pages)
@@ -2311,7 +2326,7 @@ function buildSide(){
       +`<details ${inTheme?'open':''}><summary><span class="ic">${ico('themes')}</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
   if(ETFS.length)h+=`<span class="sec">ETF</span>`+a('etf','Tous les ETF',ico('etf'),ETFS.length)+(featOn('etfx')?a('etfx','Chevauchement',ico('etfx')):'')+(featOn('sim')?a('sim',"Et si j'avais investi",ico('sim')):'');
-  h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+a('watch','Ma liste',ico('watch'),(wlShown().length+wlEtfs().length)||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
+  h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+(featOn('alerts')?a('al','Alertes',ico('al'),alCount()||undefined):'')+a('watch','Ma liste',ico('watch'),(wlShown().length+wlEtfs().length)||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
     +(featOn('cal')?a('cal','Calendrier des résultats',ico('cal')):'')+(featOn('divs')?a('divs','Dividendes à venir',ico('divs')):'')+(featOn('funds')&&FUNDS.length?a('funds','Grands fonds',ico('funds')):'');
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'))+`<a data-settings="1"><span class="ic">${ico('set')}</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
@@ -2372,7 +2387,7 @@ function ckFind(q,o){
 function ckPages(){
   const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
   for(const k of IXK)P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
-  return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},{t:'page',key:'watch',label:'Ma liste'},
+  return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},...(featOn('alerts')?[{t:'page',key:'al',label:'Alertes'}]:[]),{t:'page',key:'watch',label:'Ma liste'},
     {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},...(featOn('funds')&&FUNDS.length?[{t:'page',key:'funds',label:'Grands fonds'}]:[]),...(ETFS.length?[{t:'page',key:'etf',label:'ETF'},...(featOn('etfx')?[{t:'page',key:'etfx',label:"Chevauchement d'ETF"}]:[]),...(featOn('sim')?[{t:'page',key:'sim',label:"Et si j'avais investi"}]:[])]:[]),{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
 }
 function ckActs(){
@@ -2930,10 +2945,10 @@ function openDetail(id,tab){
     <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
   <div class="dtabs" id="dtabs">${(c.etf?ETABS.filter(([k])=>!(k==='hold'&&c.etc)):DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))&&!(k==='own'&&!hasOwn(c)))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
-  <div class="dbody" id="dbody"></div>`;
+  <div id="fnote"></div><div class="dbody" id="dbody"></div>`;
   const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+dv(c.ticker+' — '+c.name));
   dr.classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
-  renderDTab(c);
+  noteFiche();renderDTab(c);
   if(!wasOpen){const b=dr.querySelector('.close');if(b)b.focus({preventScroll:true});}
 }
 /* Valeurs indisponibles : la ligne (ou tuile) disparaît plutôt que d'afficher « n.d. ».
@@ -3266,8 +3281,8 @@ function exportCSV(list,label,more){
 }
 
 /* ============ navigation ============ */
-const TABS=['etf','etfx','sim','funds','cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
-const TTITLE={etf:'ETF',etfx:"Chevauchement d'ETF",sim:"Et si j'avais investi",funds:'Grands fonds',cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const TABS=['al','etf','etfx','sim','funds','cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
+const TTITLE={al:'Alertes',etf:'ETF',etfx:"Chevauchement d'ETF",sim:"Et si j'avais investi",funds:'Grands fonds',cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
@@ -3276,7 +3291,7 @@ function switchTab(t,keepNav){
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
-  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs(); if(t==='funds') renderFunds(); if(t==='etf') renderEtf(); if(t==='etfx') renderOv(); if(t==='sim') renderSim();
+  if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs(); if(t==='funds') renderFunds(); if(t==='etf') renderEtf(); if(t==='etfx') renderOv(); if(t==='sim') renderSim(); if(t==='al') renderAl();
   if(t==='map') renderMap(); if(t==='themes') renderThemes(); if(t==='sectors') renderSectors(); if(t==='compare') renderCompare();
   cmpTray(); writeHash();
 }
@@ -3305,7 +3320,7 @@ function sbErr(j,status){
   const m=String((j&&(j.msg||j.error_description||j.message||j.error_code||j.error))||'');
   const T=[[/invalid login credentials|invalid_credentials/i,'E-mail ou mot de passe incorrect.'],[/email not confirmed/i,'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.'],
     [/already (been )?registered|user_already_exists|email_exists/i,'Impossible de créer un compte avec cette adresse. Si vous en avez déjà un, connectez-vous ou utilisez « Mot de passe oublié ».'],[/password should be at least|weak_password|weak|pwned|leaked/i,'Mot de passe refusé : trop faible ou déjà apparu dans une fuite de données. Choisissez-en un autre.'],
-    [/captcha/i,'La vérification anti-robot a échoué : recommencez-la.'],[/reauthenticat|current password|current_password/i,'Mot de passe actuel incorrect.'],
+    [/^plafond$/,"Plafond de 5 notifications atteint pour aujourd'hui."],[/^abonnement$|push_subs/,'Notifications indisponibles pour le moment.'],[/appareils abonnés/,'10 appareils au plus par compte : désactivez-en un.'],[/captcha/i,'La vérification anti-robot a échoué : recommencez-la.'],[/reauthenticat|current password|current_password/i,'Mot de passe actuel incorrect.'],
     [/rate limit|too many|over_email_send_rate_limit/i,'Trop de tentatives : réessayez dans quelques minutes.'],[/invalid.*email|unable to validate email|email_address_invalid/i,'Adresse e-mail invalide.'],
     [/signups? not allowed|signup_disabled/i,'Les inscriptions sont fermées pour le moment.'],[/same_password|different from the old/i,'Le nouveau mot de passe doit être différent de l\'ancien.'],[/jwt expired|invalid jwt|session_not_found/i,'Session expirée : reconnectez-vous.']];
   for(const [re,fr] of T) if(re.test(m)) return fr;
@@ -3316,7 +3331,9 @@ function wlMerge(a,b){
   const m=new Map();
   [...(a||[]),...(b||[])].forEach(e=>{if(!e||typeof e.id!=='string')return;const o=m.get(e.id);
     if(!o) m.set(e.id,{id:e.id,d:e.d||null,px:e.px||null}); else if(e.d&&(!o.d||e.d<o.d)) m.set(e.id,{id:e.id,d:e.d,px:e.px||o.px||null});});
-  return [...m.values()].slice(0,500);
+  const nt=new Map(); // note la plus récente des deux côtés
+  [...(a||[]),...(b||[])].forEach(e=>{if(e&&typeof e.id==='string'&&e.nd&&(!nt.has(e.id)||e.nd>nt.get(e.id).nd))nt.set(e.id,{n:e.n,nd:e.nd,...(e.np?{np:e.np}:{})});});
+  return [...m.values()].slice(0,500).map(e=>nt.has(e.id)?{...e,...nt.get(e.id)}:e);
 }
 // Photo des actions suivies : cours, note arrondie, tendance
 function wnSnap(list){const o={};list.forEach(c=>{o[c.id]={px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null,s:typeof c.score==='number'?Math.round(c.score):null,g:c.signal||null};});return o;}
@@ -3431,12 +3448,15 @@ async function acctPull(){ // liste et visites du compte, fusionnées avec celle
     try{const rl=((await q('lang'))||[])[0]||{};ACCT.langReady=true;
       if((rl.lang==='fr'||rl.lang==='en')&&rl.lang!==LANG){store.set('lang',rl.lang);location.reload();return;}}
     catch(e){if(!/lang/.test(e.message))throw e;ACCT.noLang=true;}}
-  await acctPush();syncWL();if(st.tab==='wn')renderWN();if(st.tab==='pf')renderPF();
+  if(featOn('alerts')&&!ACCT.noAl){ // réglages d'alertes (colonne facultative, supabase/alertes.sql) : les plus récents gagnent
+    try{const ra=alNorm((((await q('alerts'))||[])[0]||{}).alerts);ACCT.alReady=true;if(ra.u>alCfg().u){AL.cfg=ra;store.set('alerts',JSON.stringify(ra));}}
+    catch(e){if(!/alerts/.test(e.message))throw e;ACCT.noAl=true;}}
+  AL.ids=null;await acctPush();syncWL();if(st.tab==='al')renderAl();if(st.tab==='wn')renderWN();if(st.tab==='pf')renderPF();
 }
 async function acctPush(){
   if(!ACCT.s||!ACCT.s.user) return;
   await sbFetch('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),...(I18N_ON&&ACCT.langReady&&!ACCT.noLang?{lang:LANG}:{}),updated_at:new Date().toISOString()})});
+    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),...(I18N_ON&&ACCT.langReady&&!ACCT.noLang?{lang:LANG}:{}),...(ACCT.alReady&&!ACCT.noAl?{alerts:alCfg()}:{}),updated_at:new Date().toISOString()})});
   ACCT.sync=new Date().toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});acctUI();
 }
 function acctQueue(){ // enregistrement différé dans le compte après une modification
@@ -3473,7 +3493,7 @@ function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err
 let ACCT_OPENER=null;
 function acctRender(){
   const D_=$('#acctDlg'),e=acctEmail(),note=(ACCT.err?`<div class="aerr">${esc(ACCT.err)}</div>`:'')+(ACCT.msg?`<div class="aok">${esc(ACCT.msg)}</div>`:'');
-  const priv=`<p class="apriv">Seuls votre adresse e-mail, la liste des actions que vous suivez et la date de vos dernières visites sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
+  const priv=`<p class="apriv">Votre adresse e-mail, votre liste et vos notes, votre portefeuille, vos réglages d'alertes, la date de vos dernières visites et vos abonnements aux notifications sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
   const pw=(id,ac,ph,mt)=>`<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac==='new-password'?10:1}" maxlength="128" required placeholder="${ph}"${mt?' data-meter="1"':''}>${mt?'<div class="pwm" aria-live="polite"><i></i><span></span></div>':''}`;
   const cap=capOn()?'<div id="aCap" class="acap"></div>':'';
   const wait=lockWait(),lockMsg=wait?`<div class="aerr">Trop d'essais sur cet appareil : réessayez dans ${fmtWait(wait)}.</div>`:'';
@@ -3537,9 +3557,9 @@ async function acctAction(a){ // a : action demandée
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
   if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
   if(a==='outall'){if(!confirm('Se déconnecter sur tous les appareils, y compris celui-ci ?'))return;try{await sbFetch('/auth/v1/logout?scope=global',{method:'POST'});}catch(e){}a='out';}
-  if(a==='out'){try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
+  if(a==='out'){await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
-    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
+    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
 }
 /* ---- page « Quoi de neuf » ---- */
 function wnCount(){
@@ -3568,7 +3588,7 @@ function renderWN(){
   const tb=`<div class="card wntab"><table class="biztab"><thead><tr><th class="l">Action</th><th>Cours</th><th>Séance</th><th>Semaine</th><th title="Depuis les données vues lors de votre visite précédente">Depuis votre visite</th><th>Tendance ${qi('trend')}</th><th>Résultats ${qi('next_earnings')}</th></tr></thead><tbody>${
     rows.map(({c,since})=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span></td><td class="num">${pxFmt(c.last_px,c)}</td><td class="num">${pctC(c.chg_1d)}</td><td class="num">${pctC(c.perf_1w)}</td><td class="num">${bgen?pctC(since):'<span class="mut">première visite</span>'}</td><td>${trendTxt(c.trend)}</td><td class="num">${c.next_earnings?dfr(c.next_earnings):D}</td></tr>`).join('')}</tbody></table></div>`;
   const al=evs.length?`<div class="wnev">${evs.slice(0,12).map(x=>`<div class="wnevi">${wnEvHTML(x)}</div>`).join('')}</div>`:`<p class="mut">Rien de marquant : pas de forte variation, pas de résultats dans les 14 prochains jours.</p>`;
-  T.innerHTML=head+`<div class="gtitle">À signaler</div>${al}<div class="gtitle">Vos actions</div>${tb}<div class="gtitle">Articles pour vous</div><div id="wnArts" class="nfeed"></div>`;
+  T.innerHTML=head+`<div class="gtitle">À signaler</div>${al}${notedAll().length?`<div class="gtitle">Vos notes</div>${noteCards(notedAll())}`:''}<div class="gtitle">Vos actions</div>${tb}<div class="gtitle">Articles pour vous</div><div id="wnArts" class="nfeed"></div>`;
   wnArts(list);
   if(DATA.split){const need=list.filter(c=>!c._full).slice(0,40);if(need.length)Promise.all(need.map(c=>ensureDetail(c).catch(()=>null))).then(()=>{if(st.tab==='wn')wnArts(list);});}
 }
@@ -3679,7 +3699,7 @@ const PF={data:{v:1,u:0,ops:[]},hist:null,form:null,msg:'',err:''};
 st.pft=pick(store.get('pft'),PFT.map(x=>x[0]),'ov');
 const pfKey=()=>'screenx_pf_'+(ACCT.s&&ACCT.s.user?ACCT.s.user.id:'');
 function pfLoadLocal(){PF.data=ACCT.s&&ACCT.s.user?pfNorm(store.get(pfKey())):{v:1,u:0,ops:[]};PF.hist=null;PF.look=null;}
-function pfSave(){PF.data.u=Date.now();PF.hist=null;PF.look=null;if(ACCT.s&&ACCT.s.user)store.set(pfKey(),JSON.stringify(PF.data));acctQueue();}
+function pfSave(){PF.data.u=Date.now();AL.ids=null;PF.hist=null;PF.look=null;if(ACCT.s&&ACCT.s.user)store.set(pfKey(),JSON.stringify(PF.data));acctQueue();}
 const pfCcy=c=>c?(c.px_ccy==='GBp'?'GBp (pence)':c.px_ccy||c.currency||''):'';
 function pfFind(s){s=String(s||'').trim();if(!s)return null;const tk=s.split(/\s+[—-]\s+/)[0].trim().toUpperCase();
   const is=c=>c.ticker.toUpperCase()===tk||c.id.toUpperCase()===tk||(c.isin||'').toUpperCase()===tk;
@@ -3895,7 +3915,7 @@ function applyState(o){
         const v=k==='signal'?normSig(o[k]):o[k]; if(v&&[...$(sel).options].some(op=>op.value===v)){st[k]=v;$(sel).value=v;}});
       st.sort=own(COL,o.sort)?o.sort:HDEF.sort; st.dir=o.dir===1||o.dir===-1?o.dir:HDEF.dir;
       renderTable(); $('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
-    } else if(TABS.includes(t)&&!(['etf','etfx','sim'].includes(t)&&!(featOn(t)&&ETFS.length))){
+    } else if(TABS.includes(t)&&!(['etf','etfx','sim'].includes(t)&&!(featOn(t)&&ETFS.length))&&!(t==='al'&&!featOn('alerts'))){
       if(t==='compare'&&o.cmp){const ids=o.cmp.filter(id=>own(BYID,id));if(ids.length){CMP=ids;syncCmp();}} // non enregistré : la sélection locale reste
       if(t==='news'){const ok=(v,a)=>a.includes(v)?v:'';st.nmine=o.nmine==='1'?'1':'';st.ntype=ok(o.ntype,NTYPES.map(x=>x[0]));st.nidx=ok(o.nidx,Object.keys(DATA.indices));
         st.nsec=ok(o.nsec,ALL.map(c=>c.sector));st.nctry=ok(o.nctry,ALL.map(c=>c.country));st.nsrc=ok(o.nsrc,NEWS.map(x=>x.s));st.nq=o.nq||'';}
@@ -3921,14 +3941,20 @@ async function copyLink(){
 
 /* ============ ma liste (watchlist, gardée dans le navigateur) ============ */
 /*WATCH>*/
+// Note personnelle : n = texte (500 caractères au plus), nd = moment de la dernière modification (ISO), np = cours ce jour-là. Note effacée : n vide.
+const NOTE_MAX=500;
+function wlNote(x){
+  if(!x||typeof x.n!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x.nd||''))return {};
+  return {n:[...x.n].slice(0,NOTE_MAX).join(''),nd:x.nd,...(typeof x.np==='number'&&x.np>0&&x.np<1e12?{np:x.np}:{})};
+}
 // Stockage : [{id, d: date d'ajout AAAA-MM-JJ, px: cours à l'ajout (devise de cotation)}] ; tolère l'ancien format [id, …]
 function wlParse(raw){
   let a; try{a=JSON.parse(raw||'[]');}catch(e){return [];}
   if(!Array.isArray(a)) return [];
   const seen=new Set(), out=[];
   for(const x of a){
-    const e=typeof x==='string'?{id:x}:(x&&typeof x.id==='string'?{id:x.id,d:typeof x.d==='string'?x.d:null,px:typeof x.px==='number'&&x.px>0?x.px:null}:null);
-    if(e&&!seen.has(e.id)){seen.add(e.id);out.push({id:e.id,d:e.d||null,px:e.px||null});}
+    const e=typeof x==='string'?{id:x}:(x&&typeof x.id==='string'?{id:x.id,d:typeof x.d==='string'?x.d:null,px:typeof x.px==='number'&&x.px>0?x.px:null,...wlNote(x)}:null);
+    if(e&&!seen.has(e.id)){seen.add(e.id);out.push({id:e.id,d:e.d||null,px:e.px||null,...wlNote(e)});}
   }
   return out;
 }
@@ -3946,10 +3972,11 @@ const wlBtn = (c,big) => { const on=WL.has(c.id);
 function toggleWL(id){
   const c=BYID[id]; if(!c) return;
   if(WL.has(id)) WL.delete(id); else WL.set(id,{id,d:TODAY,px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null});
-  saveWL(); syncWL();
+  saveWL(); syncWL(); noteFiche();
+  if(WL.has(id)&&featOn('notes'))cmpTray(dv(c.ticker)+' ajouté à votre liste.',id);
 }
 function syncWL(){
-  tblDirty();
+  tblDirty(); AL.ids=null;
   document.querySelectorAll('.wlb[data-wl],.wlbtn[data-wl]').forEach(b=>{const c=BYID[b.dataset.wl];if(c)b.outerHTML=wlBtn(c,b.classList.contains('wlbtn'));});
   buildSide(); markSide(); wlBanner();
   if(st.watch){fillSelects();renderTable();}
@@ -3963,10 +3990,164 @@ function wlBanner(){
 }
 function exportWatch(){
   const list=wlShown(); if(!list.length){cmpTray('Ma liste est vide.');return;}
-  exportCSV(list,'ma_liste',[['Ajoutée le',c=>WL.get(c.id).d],['Cours à l\'ajout',c=>WL.get(c.id).px],['Performance depuis l\'ajout (%)',c=>{const p=wlPerf(WL.get(c.id),c.last_px);return nul(p)?null:p*100;}]]);
+  exportCSV(list,'ma_liste',[['Ajoutée le',c=>WL.get(c.id).d],['Cours à l\'ajout',c=>WL.get(c.id).px],['Performance depuis l\'ajout (%)',c=>{const p=wlPerf(WL.get(c.id),c.last_px);return nul(p)?null:p*100;}],...(featOn('notes')?[['Note',c=>(noteOf(c.id)||{}).n||null],['Date de la note',c=>((noteOf(c.id)||{}).nd||'').slice(0,10)||null]]:[])]);
 }
 COL.wl_d={t:"Ajoutée le",cls:"c",v:c=>(WL.get(c.id)||{}).d||null,h:c=>{const d=(WL.get(c.id)||{}).d;return d?`<span class="mut">${dfr(d)}</span>`:D;}};
 COL.wl_perf={t:"Depuis l'ajout",tip:"Variation du cours depuis l'ajout à la liste (devise de cotation, hors dividendes)",v:c=>wlPerf(WL.get(c.id),c.last_px),h:c=>pctC(wlPerf(WL.get(c.id),c.last_px))};
+
+COL.wl_note={t:"Ma note",tip:"Votre note, sa date et la variation du cours depuis (hors dividendes)",v:c=>(WL.get(c.id)||{}).nd&&WL.get(c.id).n?WL.get(c.id).nd:null,h:c=>noteCell(c)};
+
+/* ============ lot 7 : notes et alertes ============ */
+const noteOf=id=>{const e=WL.get(id);return e&&e.n&&e.nd?e:null;};
+const noteDay=e=>{const d=new Date(e.nd);return isNaN(d)?'':d.toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'});};
+const noteSince=(e,c)=>{const p=e.np>0&&c.last_px>0?c.last_px/e.np-1:null;return nul(p)?'':`<span class="nsince">${pctC(p)} <span class="mut">depuis</span></span>`;};
+function noteCell(c){const e=noteOf(c.id);
+  return e?`<button type="button" class="ncell" data-note="${esc(c.id)}" aria-label="Modifier la note : ${dv(esc(c.ticker))}"><span class="nt notr">${esc(e.n)}</span><span class="mut">${esc(noteDay(e))}</span> ${noteSince(e,c)}</button>`
+    :`<button type="button" class="ncell add" data-note="${esc(c.id)}" aria-label="Écrire une note : ${dv(esc(c.ticker))}">+ Ma note</button>`;}
+function noteCards(L){return L.length?`<div class="ncards">${L.map(c=>{const e=noteOf(c.id);return `<div class="card ncard"><div class="nh"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span><button type="button" class="chip" data-note="${esc(c.id)}" aria-label="Modifier la note : ${dv(esc(c.ticker))}">Modifier</button></div><p class="notr">${esc(e.n)}</p><div class="nf"><span class="mut">${esc(noteDay(e))}</span> ${noteSince(e,c)}</div></div>`;}).join('')}</div>`:'';}
+const notedAll=()=>featOn('notes')?[...WL.keys()].filter(id=>noteOf(id)&&BYID[id]).sort((a,b)=>WL.get(a).nd<WL.get(b).nd?1:-1).map(id=>BYID[id]):[];
+function noteFiche(){const el=$('#fnote'),c=window._dc;if(!el||!c)return;const e=featOn('notes')&&noteOf(c.id);
+  el.innerHTML=e?`<div class="fnote"><p class="notr">${esc(e.n)}</p><span class="mut">${esc(noteDay(e))}</span> ${noteSince(e,c)}<button type="button" class="chip" data-note="${esc(c.id)}">Modifier la note</button></div>`
+    :featOn('notes')&&WL.has(c.id)?`<div class="fnote"><button type="button" class="chip" data-note="${esc(c.id)}">Écrire une note</button></div>`:'';}
+let NOTE_ID='',NOTE_OP=null;
+function noteOpen(id){const c=BYID[id],e=WL.get(id);if(!c||!e)return;NOTE_ID=id;NOTE_OP=document.activeElement;
+  const D_=$('#noteDlg'),has=!!(e.n&&e.nd);
+  D_.innerHTML=`<div class="abox"><button type="button" class="zclose" data-note-x="1" aria-label="Fermer la note">✕</button><h3>Ma note : <span class="notr">${esc(c.ticker)}</span></h3>
+    <form data-noteform="1"><label for="noteTx">Pourquoi je la suis</label><textarea id="noteTx" rows="6" maxlength="${NOTE_MAX}" class="notr"></textarea><div class="mut nleft" id="noteLeft" aria-live="polite"></div>
+    <div class="arow"><button class="abtn">Enregistrer</button>${has?'<button type="button" class="abtn sec" data-note-del="1">Effacer la note</button>':''}</div></form></div>`;
+  $('#noteTx').value=e.n||'';noteLeft();D_.classList.add('open');$('#noteTx').focus();}
+function noteLeft(){const a=$('#noteTx'),l=$('#noteLeft');if(a&&l)l.textContent=`${a.value.length} / ${NOTE_MAX}`;}
+function noteClose(){$('#noteDlg').classList.remove('open');const o=NOTE_OP&&NOTE_OP.isConnected?NOTE_OP:document.querySelector(`[data-note="${CSS.escape(NOTE_ID)}"]`);NOTE_OP=null;if(o)o.focus();}
+function noteSave(txt){const e=WL.get(NOTE_ID),c=BYID[NOTE_ID];if(!e||!c)return noteClose();
+  const n=[...String(txt).trim()].slice(0,NOTE_MAX).join('');
+  if(n!==(e.n||'')){const {n:_a,nd:_b,np:_c,...k}=e;WL.set(NOTE_ID,{...k,n,nd:new Date().toISOString(),...(n&&c.last_px>0?{np:c.last_px}:{})});saveWL();tblDirty();wlBanner();if(st.watch)renderTable();noteFiche();if(st.tab==='wn')renderWN();}
+  noteClose();}
+
+/*AL>*/
+// Règles d'alerte, les mêmes sur la page et dans la fonction d'envoi (tests/test_lot7.py vérifie que les deux textes sont identiques).
+// Un fait : [type, société, jour, valeur, vu à (secondes), code affiché]. Types : res résultats publiés, exp résultats attendus,
+// mv variation du jour, ma moyenne 200 jours, ins achat d'un dirigeant, div détachement dans deux séances.
+const AL_T=['res','exp','div','ins','ma','mv'],AL_PCT=[0,2,3,5,7,10],AL_CAP=5;
+const AL_DEF={res:1,exp:1,div:1,ins:1,ma:1,mv:5};
+function alRuleNorm(r){const o={};if(r&&typeof r==='object')for(const k of AL_T){const v=r[k];if(k==='mv'?AL_PCT.includes(v):(v===0||v===1))o[k]=v;}return o;}
+function alNorm(raw){
+  let r=raw;if(typeof raw==='string'){try{r=JSON.parse(raw);}catch(e){r=null;}}
+  r=r&&typeof r==='object'&&!Array.isArray(r)?r:{};
+  const h=x=>Number.isInteger(x)&&x>=0&&x<=23,ts=x=>typeof x==='number'&&x>0&&x<1e14?Math.floor(x):0,by={};
+  if(r.by&&typeof r.by==='object')Object.keys(r.by).slice(0,1000).forEach(id=>{const o=alRuleNorm(r.by[id]);if(id.length<=40&&id!=='__proto__'&&Object.keys(o).length)by[id]=o;});
+  return {v:1,u:ts(r.u),r:ts(r.r),q:Array.isArray(r.q)&&h(r.q[0])&&h(r.q[1])?[r.q[0],r.q[1]]:[22,8],tz:typeof r.tz==='string'&&/^[A-Za-z0-9_+\/-]{1,60}$/.test(r.tz)?r.tz:'Europe/Paris',
+    priv:r.priv===1?1:0,wl:r.wl===0?0:1,pf:r.pf===0?0:1,def:{...AL_DEF,...alRuleNorm(r.def)},by};
+}
+const alRule=(cfg,id)=>({...cfg.def,...(Object.prototype.hasOwnProperty.call(cfg.by,id)?cfg.by[id]:{})});
+const alKey=f=>f[0]+'|'+f[1]+'|'+f[2];
+const alHit=(rule,f)=>f[0]==='mv'?rule.mv>0&&Math.abs(f[3])*100>=rule.mv-1e-9:rule[f[0]]===1;
+// Titres suivis : Map(société -> premier jour où ses alertes comptent)
+function alIds(cfg,watch,ops){
+  const m=new Map();
+  if(cfg.wl&&Array.isArray(watch))watch.forEach(e=>{if(e&&typeof e.id==='string')m.set(e.id,typeof e.d==='string'?e.d:'');});
+  if(cfg.pf&&Array.isArray(ops)){const q=new Map();ops.forEach(o=>{if(o&&typeof o.sid==='string'&&+o.q>0)q.set(o.sid,(q.get(o.sid)||0)+(o.t==='S'?-o.q:+o.q));});q.forEach((v,id)=>{if(v>1e-9)m.set(id,'');});}
+  return m;
+}
+// Alertes d'une personne, les plus utiles d'abord. since : rien de ce qui a été vu avant (secondes)
+function alPick(cfg,ids,facts,since){
+  const L=(Array.isArray(facts)?facts:[]).filter(f=>Array.isArray(f)&&ids.has(f[1])&&f[2]>=ids.get(f[1])&&(f[4]||0)>=(since||0)&&alHit(alRule(cfg,f[1]),f));
+  return L.sort((a,b)=>AL_T.indexOf(a[0])-AL_T.indexOf(b[0])||Math.abs(b[3]||0)-Math.abs(a[3]||0)||(a[1]<b[1]?-1:1));
+}
+// Envois possibles aujourd'hui : un par alerte ; s'il en reste plus que le plafond, le dernier regroupe les autres
+function alPlan(list,used){const r=Math.max(0,AL_CAP-used);if(!r||!list.length)return [];return list.length<=r?list.map(f=>[f]):[...list.slice(0,r-1).map(f=>[f]),list.slice(r-1)];}
+const alQuiet=(q,h)=>q[0]===q[1]?false:q[0]<q[1]?h>=q[0]&&h<q[1]:h>=q[0]||h<q[1];
+/*<AL*/
+
+const AL={cfg:null,f:null,p:null,ids:null,push:null,msg:'',err:'',busy:false,edit:''};
+function alCfg(){return AL.cfg||(AL.cfg=alNorm(store.get('alerts')));}
+function alSave(ch,rules){const now=Date.now();AL.cfg=alNorm({...alCfg(),...ch,u:now,tz:(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){return '';}})(),...(rules?{r:now}:{})});
+  AL.ids=null;store.set('alerts',JSON.stringify(AL.cfg));acctQueue();buildSide();markSide();}
+const alWho=()=>AL.ids||(AL.ids=alIds(alCfg(),[...WL.values()],PF.data&&PF.data.ops));
+function alLoad(){if(AL.f)return Promise.resolve(AL.f);if(!DATA.split){AL.f=(DATA.alerts||{}).f||[];return Promise.resolve(AL.f);}
+  return AL.p||(AL.p=window.__fetchJSON('data/alerts.json',DATA.generated).then(d=>AL.f=(d&&d.f)||[],e=>{AL.p=null;throw e;}));}
+const alMine=()=>AL.f?alPick(alCfg(),alWho(),AL.f,0).filter(f=>BYID[f[1]]).sort((a,b)=>a[2]<b[2]?1:a[2]>b[2]?-1:0):[];
+const alSeen=()=>+store.get('al_seen')||Date.now()-2*DAY;
+const alCount=()=>{const s=alSeen()/1000;return alMine().filter(f=>f[4]>s).length;};
+function alText(f){const v=f[3],k=f[0];
+  if(k==='res')return 'Résultats publiés';
+  if(k==='exp')return v?`Résultats attendus le ${dfr(f[2])} (date estimée)`:`Résultats attendus le ${dfr(f[2])}`;
+  if(k==='div')return `Détachement du dividende le ${dfr(v)}`;
+  if(k==='ins')return v[0]>1?`${v[0]} achats de dirigeants pour ${plain(money(v[1]))}`:`Achat d'un dirigeant pour ${plain(money(v[1]))}`;
+  if(k==='ma')return v>0?'Cours passé au-dessus de la moyenne 200 jours':'Cours passé sous la moyenne 200 jours';
+  return `<b class="${v>0?'pos':'neg'}">${plain(pct(v,1,true))}</b> <span>sur la séance</span>`;}
+const AL_ROW=[['res','Résultats','Résult.'],['mv','Variation du jour','Séance'],['ma','Moyenne 200 jours','MM200'],['ins',"Achat d'un dirigeant",'Dirig.'],['div','Détachement à J-2','Divid.']];
+const alCan=(c,k)=>!c||k==='mv'||k==='ma'||(!c.etf&&(k!=='ins'||c.index==='SP500'));
+function alCells(rule,c){return AL_ROW.map(([k,t])=>{const lb=`${t} : ${c?dv(esc(c.ticker)):'tous les titres'}`;
+  return `<td>${!alCan(c,k)?'<span class="mut">—</span>':k==='mv'?`<select data-alr="mv" data-alid="${c?esc(c.id):''}" aria-label="${lb}">${AL_PCT.map(p=>`<option value="${p}" ${rule.mv===p?'selected':''}>${p?'± '+plain(pct(p/100,0)):'Aucune'}</option>`).join('')}</select>`
+    :`<label class="alck"><input type="checkbox" data-alr="${k}" data-alid="${c?esc(c.id):''}" ${rule[k]?'checked':''} aria-label="${lb}"></label>`}</td>`;}).join('');}
+const IOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const INSTALLED=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function pushPanel(){
+  const cfg=alCfg(),can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;let b;
+  if(!SUPA||!SUPA.push||!acctOn())b='<p>Les notifications ne sont pas encore activées sur ce site. Le centre d\'alertes fonctionne sans elles.</p>';
+  else if(IOS()&&!INSTALLED())b='<p>Sur iPhone et iPad, les notifications demandent iOS 16.4 ou plus et l\'appli installée :</p><ol><li>Ouvrez cette page dans Safari.</li><li>Touchez Partager, puis « Sur l\'écran d\'accueil ».</li><li>Ouvrez ScreenX depuis son icône, puis revenez sur cette page.</li></ol>';
+  else if(!can)b='<p>Ce navigateur ne gère pas les notifications.</p>';
+  else if(!acctEmail())b='<p>Les notifications demandent un compte.</p><button type="button" class="abtn" data-acct-open="1">Se connecter</button>';
+  else if(Notification.permission==='denied')b='<p>Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la page.</p>';
+  else if(AL.push)b=`<p>Actives sur cet appareil.</p><div class="arow"><button type="button" class="abtn" data-push="test"${AL.busy?' disabled':''}>Envoyer une alerte de test</button><button type="button" class="abtn sec" data-push="off"${AL.busy?' disabled':''}>Désactiver</button></div>`;
+  else b=`<p>5 par jour au plus, jamais pendant les heures de silence.</p><button type="button" class="abtn" data-push="on"${AL.busy?' disabled':''}>Activer sur cet appareil</button>`;
+  const hr=(i,l)=>`<label>${l}<select data-alq="${i}">${Array.from({length:24},(_,h)=>`<option value="${h}" ${cfg.q[i]===h?'selected':''}>${h} h</option>`).join('')}</select></label>`;
+  return `<div class="card" id="alPush"><h4>Notifications sur cet appareil</h4>${AL.err?`<div class="aerr" role="alert">${esc(AL.err)}</div>`:''}${AL.msg?`<div class="aok" role="status">${esc(AL.msg)}</div>`:''}${b}
+    ${SUPA&&SUPA.push&&acctEmail()?`<div class="alq">${hr(0,'Silence de')}${hr(1,'à')}<label class="alck"><input type="checkbox" data-alpriv="1" ${cfg.priv?'checked':''}> Masquer le nom des titres</label></div>`:''}</div>`;}
+function renderAl(){
+  const T=$('#tab-al'),cfg=alCfg(),L=alMine(),s=alSeen()/1000,who=[...alWho().keys()].map(id=>BYID[id]).filter(Boolean).sort((a,b)=>a.ticker<b.ticker?-1:1);
+  const own_=who.filter(c=>own(cfg.by,c.id)||c.id===AL.edit),rest=who.filter(c=>!own_.includes(c));let day='';
+  const list=!who.length?`<div class="card wnempty"><p><b>Aucun titre suivi.</b></p><p>Ajoutez des titres à votre liste avec ☆, ou à votre portefeuille.</p></div>`
+    :!AL.f?`<div class="card"><p class="mut">${AL.err2?'Alertes indisponibles pour le moment.':'Chargement…'}</p></div>`
+    :!L.length?'<div class="card"><p class="mut">Aucune alerte sur les 14 derniers jours.</p></div>'
+    :`<div class="card allist">${L.slice(0,200).map(f=>{const c=BYID[f[1]],h=f[2]!==day?`<h4>${esc(new Date(f[2]+'T12:00:00').toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))}</h4>`:'';day=f[2];
+      return `${h}<div class="alrow${f[4]>s?' new':''}"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a><span class="mut notr aln">${esc(c.name)}</span><span class="alt">${alText(f)}</span>${f[4]>s?'<span class="alnew">Nouveau</span>':''}</div>`;}).join('')}</div>`;
+  const th=`<thead><tr><th class="l">Titre</th>${AL_ROW.map(x=>`<th><span class="lg">${x[1]}</span><span class="sm" aria-hidden="true">${x[2]}</span></th>`).join('')}<th></th></tr></thead>`;
+  T.innerHTML=`<div class="hhead"><h1>Alertes</h1></div><div class="algrid"><div>${list}</div><div>${pushPanel()}
+    <div class="card"><h4>Règles</h4><div class="alq"><label class="alck"><input type="checkbox" data-alsrc="wl" ${cfg.wl?'checked':''}> Ma liste</label><label class="alck"><input type="checkbox" data-alsrc="pf" ${cfg.pf?'checked':''}> Mon portefeuille</label></div>
+    <div class="tscroll" tabindex="0" role="region" aria-label="Règles d'alerte"><table class="biztab altab">${th}<tbody><tr><td class="l"><b>Tous les titres</b></td>${alCells(cfg.def,null)}<td></td></tr>${
+      own_.map(c=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a></td>${alCells(alRule(cfg,c.id),c)}<td><button type="button" class="chip" data-alreset="${esc(c.id)}" aria-label="Revenir aux règles communes : ${dv(esc(c.ticker))}">×</button></td></tr>`).join('')}</tbody></table></div>
+    ${rest.length?`<select id="alAdd" class="aladd" aria-label="Régler un titre à part"><option value="">Régler un titre à part…</option>${rest.map(c=>`<option value="${esc(c.id)}" class="notr">${esc(c.ticker)} · ${esc(c.name)}</option>`).join('')}</select>`:''}
+    <p class="mut alinfo">Publications de résultats et achats de dirigeants : S&amp;P 500. Ailleurs, la date de résultats est une estimation. Variations et moyennes : à la clôture.</p></div></div></div>`;
+  if(!AL.f){alLoad().then(()=>{AL.err2='';if(st.tab==='al')renderAl();},()=>{AL.err2='1';if(st.tab==='al'&&!AL.f){const p=T.querySelector('.card .mut');if(p)p.textContent='Alertes indisponibles pour le moment.';}});return;}
+  store.set('al_seen',String(Date.now()));buildSide();markSide();
+  if(AL.push===null)pushInit();
+}
+function alChange(e){const x=e.target,id=x.dataset.alid;
+  if(x.id==='alAdd'){AL.edit=x.value;renderAl();return true;}
+  if(x.dataset.alr){const k=x.dataset.alr,v=k==='mv'?+x.value:x.checked?1:0,cfg=alCfg(),ch=k==='res'?{res:v,exp:v}:{[k]:v};
+    if(id)alSave({by:{...cfg.by,[id]:{...alRule(cfg,id),...(own(cfg.by,id)?cfg.by[id]:{}),...ch}}},true);else alSave({def:{...cfg.def,...ch}},true);
+    renderAl();const f=$(`[data-alr="${k}"][data-alid="${CSS.escape(id)}"]`);if(f)f.focus();return true;}
+  if(x.dataset.alsrc){alSave({[x.dataset.alsrc]:x.checked?1:0},true);const k=x.dataset.alsrc;renderAl();const f=$(`[data-alsrc="${k}"]`);if(f)f.focus();return true;}
+  if(x.dataset.alq){const q=[...alCfg().q];q[+x.dataset.alq]=+x.value;alSave({q});return true;}
+  if(x.dataset.alpriv){alSave({priv:x.checked?1:0});return true;}
+  return false;}
+/* ---- notifications : demandées seulement après un clic ---- */
+const pushUid=()=>ACCT.s&&ACCT.s.user&&ACCT.s.user.id||'';
+async function pushSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const g=await navigator.serviceWorker.getRegistration();return g?g.pushManager.getSubscription():null;}
+async function pushInit(){AL.push=false;
+  try{const s=await pushSub();if(s&&pushUid()&&store.get('push_uid')===pushUid()){await pushSend(s);AL.push=true;}}catch(e){}
+  if(st.tab==='al'&&AL.push){const p=$('#alPush');if(p)p.outerHTML=pushPanel();}}
+function pushSend(s){const j=s.toJSON();return sbFetch('/rest/v1/push_subs?on_conflict=user_id,endpoint',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({user_id:pushUid(),endpoint:s.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});}
+async function pushOn(){
+  if(await Notification.requestPermission()!=='granted')throw new Error('Autorisation refusée : aucune notification ne sera envoyée.');
+  await navigator.serviceWorker.register('sw.js');const g=await navigator.serviceWorker.ready;
+  const k=Uint8Array.from(atob(SUPA.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  let s=await g.pushManager.getSubscription();if(s&&store.get('push_uid')!==pushUid()){await s.unsubscribe();s=null;}
+  if(!s)s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+  try{await pushSend(s);}catch(e){await s.unsubscribe().catch(()=>{});throw e;}
+  store.set('push_uid',pushUid());if(!alCfg().u)alSave({});
+}
+async function pushOff(){const s=await pushSub().catch(()=>null);if(s){if(pushUid())await sbFetch('/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(s.endpoint),{method:'DELETE'}).catch(()=>{});await s.unsubscribe().catch(()=>{});}store.remove('push_uid');AL.push=false;}
+async function pushDo(a){if(AL.busy)return;AL.busy=true;AL.msg=AL.err='';const dr=()=>{const p=$('#alPush');if(p){p.outerHTML=pushPanel();const b=$('#alPush [data-push]');if(b&&!b.disabled)b.focus();}};
+  const ask=a==='on'?pushOn():null; // la demande d'autorisation suit immédiatement le clic (exigé par iOS)
+  dr();
+  try{if(a==='on'){await ask;AL.push=true;AL.msg='Notifications activées sur cet appareil.';}
+    else if(a==='off'){await pushOff();AL.msg='Notifications désactivées sur cet appareil.';}
+    else{await sbFetch('/functions/v1/alertes',{method:'POST',body:'{"test":true}'});AL.msg='Alerte de test envoyée.';}}
+  catch(e){AL.err=e.message;}
+  AL.busy=false;dr();}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.screenx==='open'&&typeof e.data.hash==='string')applyState(decodeState(e.data.hash));});
 
 /* ============ comparateur (2 à 4 sociétés) ============ */
 /*COMPARE>*/
@@ -4011,13 +4192,13 @@ function syncCmp(){
   buildSide(); cmpTray(); if(st.tab==='compare') renderCompare();
   writeHash();
 }
-function cmpTray(msg){
+function cmpTray(msg,note){
   const t=$('#cmpTray'); if(!t) return;
   const show=CMP.length&&st.tab!=='compare';
   t.classList.toggle('show',!!show||!!msg); document.body.classList.toggle('hastray',!!show);
-  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`:'')+(CMP.length?`<b>Comparateur</b>${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${dv(esc(BYID[id].ticker))}">×</button></span>`).join('')}
+  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`+(note?`<button type="button" class="clr" data-note="${esc(note)}">Écrire une note</button>`:''):'')+(CMP.length?`<b>Comparateur</b>${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${dv(esc(BYID[id].ticker))}">×</button></span>`).join('')}
     <button type="button" class="go" data-nav-cmp="1" ${CMP.length<2?'disabled title="Ajoutez au moins 2 sociétés"':''}>Comparer (${CMP.length})</button><button type="button" class="clr" data-cmp-clear="1">Vider</button>`:'');
-  if(msg){clearTimeout(window._ctm);window._ctm=setTimeout(()=>cmpTray(),2600);}
+  if(msg){clearTimeout(window._ctm);window._ctm=setTimeout(()=>cmpTray(),note?7000:2600);}
 }
 const CMPROWS = [
   ['Valorisation', [['pe',0,-1],['fpe',0,-1],['peg',0,-1],['ev_ebitda',0,-1],['ps',0,-1],['pb',0,-1],['fcf_yield',0,1],['div_yield',0,1],['upside',0,1]]],
@@ -4314,7 +4495,7 @@ const CMP_LONG=['Performance annualisée',[['perf_3y','3 ans, par an',1,pf2('per
 const cmpRows=cs=>!cs.some(c=>c.etf)?CMPROWS:cs.every(c=>c.etf)?[...CMP_ETF,CMP_MIX[0],CMP_LONG,CMP_MIX[1]]:CMP_MIX;
 /* --- ma liste --- */
 const wlEtfs=()=>ETFS.filter(e=>WL.has(e.id));
-function wlEtfDraw(){const el=$('#wlEtf');if(!el)return;const L=st.watch?wlEtfs():[];el.innerHTML=L.length?`<div class="gtitle hgt"><span>ETF</span><span><button type="button" class="chip" data-etcsv="wl">Exporter (CSV)</button></span></div>${etfTable(L)}`:'';}
+function wlEtfDraw(){const el=$('#wlEtf');if(!el)return;const L=st.watch?wlEtfs():[];el.innerHTML=L.length?`<div class="gtitle hgt"><span>ETF</span><span><button type="button" class="chip" data-etcsv="wl">Exporter (CSV)</button></span></div>${etfTable(L)}${noteCards(L.filter(c=>noteOf(c.id)))}`:'';}
 /* --- transparence du portefeuille --- */
 function pfLookTab(rows){
   const E=rows.filter(r=>r.open&&r.val>0&&r.c&&r.c.etf);
@@ -4404,7 +4585,7 @@ function init(){
   [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=st.view==='risk'?'perf_1y':'mcap';st.dir=-1}renderTable()};
   $('#tbl thead').onclick=e=>{if(e.target.closest('.q,.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
-  $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
+  $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl],[data-note]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');
   if(store.get('sidecol')&&!matchMedia('(max-width:900px)').matches) document.body.classList.add('sidecol');
@@ -4423,6 +4604,11 @@ function init(){
     else if(e.key==='Enter'){e.preventDefault();if(items[i]){openDetail(items[i].dataset.open);$('#gq').value='';box.style.display='none';$('#gq').blur();}}
     else if(e.key==='Escape'){box.style.display='none';$('#gq').blur();}};
   document.addEventListener('click',e=>{
+    const nb=e.target.closest('[data-note]'); if(nb){e.preventDefault();noteOpen(nb.dataset.note);return;}
+    if(e.target.closest('[data-note-x]')||e.target.id==='noteDlg'){noteClose();return;}
+    if(e.target.closest('[data-note-del]')){noteSave('');return;}
+    const ar=e.target.closest('[data-alreset]'); if(ar){const by={...alCfg().by};delete by[ar.dataset.alreset];AL.edit='';alSave({by},true);renderAl();return;}
+    const ph=e.target.closest('[data-push]'); if(ph){pushDo(ph.dataset.push);return;}
     const wb=e.target.closest('[data-wl]'); if(wb){e.preventDefault();toggleWL(wb.dataset.wl);return;}
     if(e.target.closest('[data-wl-csv]')){exportWatch();return;}
     if(e.target.closest('[data-wl-clear]')){if(confirm('Retirer les '+WL.size+' sociétés de votre liste ? (cette action ne peut pas être annulée)')){WL.clear();saveWL();syncWL();}return;}
@@ -4455,15 +4641,17 @@ function init(){
     if(!e.target.closest('.gsearch')) $('#gres').style.display='none';
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#acctDlg').classList.contains('open'))acctClose();else if($('#zoom').classList.contains('open'))closeZoom();else if(!$('#setp').classList.contains('open'))closeDetail();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#noteDlg').classList.contains('open'))noteClose();else if($('#acctDlg').classList.contains('open'))acctClose();else if($('#zoom').classList.contains('open'))closeZoom();else if(!$('#setp').classList.contains('open'))closeDetail();}});
   document.addEventListener('keydown',trapTab); document.addEventListener('keydown',kbdOpen);
   kbdify(document.body); new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)kbdify(n);}).observe(document.body,{childList:true,subtree:true});
   addEventListener('beforeprint',showAllRows);
   addEventListener('scroll',()=>{if(st.tab==='list')nearMore();},{passive:true,capture:true});
   matchMedia('(max-width:700px)').addEventListener('change',()=>{if(st.tab==='list')renderTable();});
   document.addEventListener('submit',e=>{const f=e.target.closest('[data-aform]');if(f){e.preventDefault();acctSubmit(f.dataset.aform,f);}
+    if(e.target.closest('[data-noteform]')){e.preventDefault();noteSave($('#noteTx').value);return;}
     const pf=e.target.closest('[data-pfform]');if(pf){e.preventDefault();pfSubmit(pf);}});
-  document.addEventListener('change',e=>{if(e.target.matches('[data-pfimport]')&&e.target.files[0]){pfImport(e.target.files[0]);e.target.value='';}});
+  document.addEventListener('input',e=>{if(e.target.id==='noteTx')noteLeft();});
+  document.addEventListener('change',e=>{if(st.tab==='al'&&alChange(e))return;if(e.target.matches('[data-pfimport]')&&e.target.files[0]){pfImport(e.target.files[0]);e.target.value='';}});
   document.addEventListener('input',e=>{const i=e.target;if(!i.matches('[data-pfform] input[name=sid]'))return; // titre choisi : devise affichée et dernier cours proposé
     const c=pfFind(i.value),f=i.form;$('#pfCcy').textContent=c?pfCcy(c):'';if(c&&f&&!f.p.value&&c.last_px)f.p.value=String(c.last_px).replace('.',',');});
   $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
@@ -4489,6 +4677,7 @@ function init(){
   }
   $('#shareBtn').onclick=copyLink;
   $('#forgetBtn').onclick=forgetDevice;
+  if(featOn('alerts')&&(WL.size||(PF.data&&PF.data.ops.length)||store.get('screenx_session')))setTimeout(()=>alLoad().then(()=>{if(alCount()){buildSide();markSide();}},()=>{}),1500); // pastille du menu, après l'affichage
   acctBoot(); // lit d'abord un éventuel retour de lien e-mail (#access_token=…) et le retire de l'adresse
   const h0=decodeState(location.hash); HASH_LOCK=false;
   if(Object.keys(h0).length) applyState(h0);

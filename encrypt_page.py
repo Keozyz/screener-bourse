@@ -207,6 +207,13 @@ def supa_config(env=None):
             out["captcha"] = cap
         else:
             print("::warning::SUPABASE_CAPTCHA_SITEKEY invalide (clé de site Turnstile attendue, commençant par 0x) : vérification anti-robot désactivée")
+    # Notifications (lot 7, facultatif) : clé publique VAPID, 65 octets commençant par 4. La clé privée (32 octets) est refusée ici.
+    vap = (env.get("VAPID_PUBLIC_KEY") or "").strip()
+    if vap:
+        if re.fullmatch(r"B[A-Za-z0-9_-]{86}", vap):
+            out["push"] = vap
+        else:
+            print("::warning::VAPID_PUBLIC_KEY invalide (clé PUBLIQUE attendue, 87 caractères commençant par B) : notifications désactivées")
     return json.dumps(out).encode()
 
 

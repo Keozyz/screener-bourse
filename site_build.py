@@ -57,7 +57,7 @@ BOOT = r"""<script>
 # Appli installable (écran d'accueil du téléphone) : manifeste et icônes servis en clair, sans aucune donnée
 # (seulement le nom et le logo, déjà visibles sur la page de mot de passe). Le contenu reste chiffré.
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PLAIN = ("manifest.webmanifest", "icons/", "fonts/")  # fichiers du site jamais chiffrés
+PLAIN = ("manifest.webmanifest", "sw.js", "icons/", "fonts/")  # fichiers du site jamais chiffrés
 FONTS = ("ibm-plex-sans-latin.woff2", "ibm-plex-sans-latin-ext.woff2", "OFL.txt")  # police IBM Plex Sans, licence OFL
 ICONS = ("icon-192.png", "icon-512.png", "apple-touch-icon.png")
 MANIFEST = {
@@ -106,6 +106,7 @@ def write_pwa(out_dir):
     os.makedirs(os.path.join(out_dir, "icons"), exist_ok=True)
     for n in ICONS:
         shutil.copyfile(os.path.join(ROOT, "icons", n), os.path.join(out_dir, "icons", n))
+    shutil.copyfile(os.path.join(ROOT, "sw.js"), os.path.join(out_dir, "sw.js"))  # lot 7 : réception des notifications
     with open(os.path.join(out_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
         json.dump(MANIFEST, f, ensure_ascii=False, indent=1)
 
@@ -153,6 +154,9 @@ def split_payload(payload):
     pages = main.pop("fpages", None)  # lot 5.2 : pages des fonds, lues seulement à leur ouverture
     if pages:
         details["__funds__"] = pages
+    al = main.pop("alerts", None)  # lot 7 : faits des 14 derniers jours, lus par le centre d'alertes
+    if al:
+        details["__alerts__"] = al
     main["ext"] = sorted(ext)
     if ext:
         details["__ext__"] = ext
@@ -201,6 +205,7 @@ def write_site(payload, template, out_dir, live=None):
     pages = details.pop("__funds__", None)
     if pages:
         put("data/funds.json", dumps(pages))
+    put("data/alerts.json", dumps(details.pop("__alerts__", None) or {"f": []}))
     hold = details.pop("__ehold__", None)
     if hold:  # compositions complètes : chevauchement et transparence du portefeuille, un fichier par ETF
         os.makedirs(os.path.join(tmp, "data", "etf"))

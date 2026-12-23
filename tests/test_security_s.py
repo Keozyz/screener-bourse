@@ -180,7 +180,10 @@ def _steps():
 def test_s4_secrets_limites_aux_etapes_utiles():
     for st in _steps():
         if "secrets." in st:
-            assert ("Chiffrement du site" in st) or ("Garder le service de comptes actif" in st), st[:80]
+            assert ("Chiffrement du site" in st) or ("Garder le service de comptes actif" in st) \
+                or st.startswith("name: Notifications\n"), st[:80]
+        if "ALERT_SECRET" in st:  # lot 7 : lu par une seule étape, sans la clé du site ni le mot de passe
+            assert st.startswith("name: Notifications\n") and "PAGE_PASSWORD" not in st and "ANON_KEY" not in st
 
 
 # ---------- S5

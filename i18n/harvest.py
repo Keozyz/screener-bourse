@@ -121,6 +121,17 @@ def main(lang="fr"):
         ch.js("openSim('AAPL');true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur")
         ch.js("SIMF.reinv=false;SIMF.pct=1;renderSim();true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur frais")
         ch.js("SIMF.init=SIMF.monthly=0;renderSim();true"); col("simulateur sans montant"); ch.js("SIMF.init=1000;true")
+        # lot 7 : notes et alertes (compte fictif, aucun appel réseau)
+        ch.js("['AAPL','MSFT','CSPX.L'].forEach(i=>WL.has(i)||toggleWL(i));NOTE_ID='AAPL';noteSave('ZZ1');NOTE_ID='CSPX.L';noteSave('ZZ1');true"); col("ajout à la liste")
+        ch.js("navTo('watch');true"); col("liste avec notes"); ch.js("navTo('wn');true"); col("quoi de neuf avec notes")
+        ch.js("openDetail('AAPL');true"); time.sleep(0.4); col("fiche avec note"); ch.js("noteOpen('AAPL');true"); col("note"); ch.js("noteClose();closeDetail();true")
+        ch.js("navTo('al');true"); ch.wait("AL.f"); time.sleep(0.3); col("alertes")
+        ch.js("AL.f=[['res','AAPL','2026-12-18',null,9e9],['exp','AAPL','2026-12-18',1,9e9],['exp','MSFT','2026-12-18',0,9e9],['div','AAPL','2026-12-18','2026-12-22',9e9],"
+              "['ins','AAPL','2026-12-18',[1,50000],9e9],['ins','MSFT','2026-12-18',[2,5e6],9e9],['ma','AAPL','2026-12-18',1,9e9],['ma','MSFT','2026-12-18',-1,9e9],['mv','AAPL','2026-12-18',-.06,9e9]];"
+              "store.set('al_seen','1');AL.edit='AAPL';renderAl();true"); col("alertes, tous les types")
+        ch.js("AL.f=[];renderAl();true"); col("alertes vides")
+        ch.js("AL.msg='Alerte de test envoyée.';AL.err='Autorisation refusée : aucune notification ne sera envoyée.';renderAl();AL.msg=AL.err='';WL.clear();AL.ids=null;true"); col("messages d'alerte")
+        ch.js("renderAl();true"); col("alertes sans titre")
         ch.js("CMP=['CSPX.L','CW8.PA'];switchTab('compare');true"); time.sleep(0.5); col("comparateur ETF")
         ch.js("CMP=['CSPX.L','AAPL'];renderCompare();true"); time.sleep(0.5); col("comparateur mixte"); ch.js("CMP=['AAPL','MSFT'];true")
         ch.js("toggleWL('CSPX.L');goWatch();true"); settle(); col("ma liste avec ETF")

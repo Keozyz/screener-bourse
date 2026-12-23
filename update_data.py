@@ -49,6 +49,7 @@ import site_build as SB
 import score_perf as SPF
 import snapshots as SN
 import valhist as VH
+import alerts as AL
 import etf as ETF
 import events as EV
 import fiscal as FI
@@ -958,6 +959,10 @@ def attach_news(payload):
         out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
     for c in out["companies"]:
         c.pop("spl", None)  # ne sert qu'à ces deux calculs
+    try:
+        out["alerts"] = AL.build(out["companies"], out.get("etfs"))
+    except Exception as e:  # jamais bloquant pour la publication
+        log("Alertes indisponibles :", repr(e))
     return out
 
 
