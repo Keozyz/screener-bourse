@@ -207,7 +207,7 @@ def test_calendars_filters_url_and_click():
         assert ch.js("document.documentElement.scrollWidth<=innerWidth+1")
         ch.js("document.querySelector('#tab-cal [data-cores=AAPL]').click();true")
         ch.wait("st.dtab==='res'&&document.querySelector('.rest')")
-        ch.js("closeDetail();navTo('divs');$('#tab-cal [data-cf=cmine]').value='';$('#tab-cal [data-cf=cmine]').dispatchEvent(new Event('change'));true")
+        ch.js("closeDetail();navTo('divs');$('#tab-divs [data-cf=cmine]').value='';$('#tab-divs [data-cf=cmine]').dispatchEvent(new Event('change'));true")
         n = ch.js("document.querySelectorAll('#tab-divs tbody tr').length")
         assert n > 0 and n == ch.js("divItems(ALL,TODAY).length")
         assert "t=divs" in ch.js("location.hash")
