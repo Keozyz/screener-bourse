@@ -107,7 +107,7 @@ def main(now=None):
     for i in range(0, len(syms), 100):
         chunk = syms[i:i + 100]
         try:
-            got = P.history(chunk, period="5d")
+            got = P.history(chunk, period="5d", adjusted=False)
         except Exception as e:
             print("  lot ignoré :", type(e).__name__)
             continue

@@ -6,7 +6,7 @@ Règle : une valeur manquante, de mauvais signe ou aberrante devient None (« n.
 jamais une valeur inventée.
 """
 import math
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 # ------------------------------------------------------------------ Seuils d'aberration
 # P/B > 100 : les fonds propres valent moins de 1 % de la capitalisation (rachats massifs, pertes
@@ -24,6 +24,11 @@ MARGINS = ("gross_margin", "op_margin", "ebitda_margin", "net_margin", "fcf_marg
 # jamais être classé « bon marché ».
 POSITIVE_ONLY = ("pe", "fpe", "peg", "pb", "ps", "ev_ebitda", "ev_sales", "ev_fcf")
 EQUITY_RATIOS = ("pb", "roe", "debt_eq")
+# Bénéfice, EBITDA ou capital investi presque nuls : le ratio existe mais ne mesure plus rien. Hors bornes -> n.d.
+BOUNDS = {"pe": (None, 500), "fpe": (2, 500), "ev_ebitda": (None, 300), "peg": (None, 20), "roic": (-2, 2),
+          "eps_growth": (None, 10), "eps_fwd_growth": (None, 10)}
+PEG_MIN_GROWTH = 0.01   # PEG = PER / croissance : sans signification quand la croissance attendue est presque nulle
+SUB_UNITS = ("GBp", "GBX", "ZAc", "ILA")  # cotation au centième de la devise (bénéfices par action en devise entière)
 
 
 def _f(v):
@@ -67,6 +72,13 @@ def sanitize_row(row):
         v = _f(row.get(k))
         if v is not None and v <= 0:
             drop(k)
+    g, had_growth = _f(row.get("eps_fwd_growth")), row.get("eps_fwd_growth") is not None
+    for k, (lo, hi) in BOUNDS.items():
+        v = _f(row.get(k))
+        if v is not None and ((lo is not None and v < lo) or (hi is not None and v > hi)):
+            drop(k)
+    if row.get("peg") is not None and had_growth and (g is None or g < PEG_MIN_GROWTH or row.get("eps_fwd_growth") is None):
+        drop("peg")
     mc = _f(row.get("mcap"))
     if mc is not None and mc <= 0:
         drop("mcap")
@@ -78,6 +90,110 @@ def sanitize_row(row):
     if (_f(row.get("institutions")) or 0) > 1.0:
         drop("institutions")
     return fixed
+
+
+# ------------------------------------------------------------------ PER prévisionnel
+def forward_pe(info, qc, fc, fxq, fxf):
+    """-> (PER prévisionnel, BPA attendu utilisable). PER = cours / BPA attendu, tous deux en devise de cotation entière
+    (Londres : cours en pence / 100). Yahoo convertit le BPA attendu dans cette devise. None si l'unité est ambiguë :
+    - désaccord avec le PER prévisionnel de la source, ou aucun recoupement possible (pence, devises différentes) ;
+    - BPA attendu plus de 5 fois supérieur ou inférieur à celui attendu pour l'exercice en cours (ex. DNP.WA : 18,18 contre 1,66) ;
+    - devises très différentes et BPA visiblement resté dans la devise des comptes."""
+    px = _f(info.get("currentPrice")) or _f(info.get("regularMarketPrice"))
+    e, ref = _f(info.get("forwardEps")) or _f(info.get("epsForward")), _f(info.get("forwardPE"))
+    if e is None or e <= 0:
+        return None, e
+    if not px or px <= 0:
+        return None, None
+    sub, same = qc in SUB_UNITS, SUB_MAJOR.get(qc, qc) == SUB_MAJOR.get(fc, fc)
+    v = (px / 100 if sub else px) / e
+    if ref and ref > 0:
+        if abs(v / ref - 1) > 0.10:
+            return None, None
+    elif sub or not same:
+        return None, None
+    k = fxq / fxf  # devise des comptes pour 1 unité de la devise de cotation
+    cy = _f(info.get("epsCurrentYear"))
+    if cy and cy > 0 and not any(0.2 <= r <= 5 for r in (e / cy, e * k / cy)):
+        return None, None
+    ni, sh = _f(info.get("netIncomeToCommon")), _f(info.get("sharesOutstanding"))
+    if not same and not 0.5 < k < 2 and ni and ni > 0 and sh:
+        base = ni / sh
+        if abs(math.log(e / base)) < abs(math.log(e * k / base)):
+            return None, None
+    return v, e
+
+
+SUB_MAJOR = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
+
+
+# ------------------------------------------------------------------ Dividende inconnu
+def div_rule(row, today_iso, days=395):
+    """Rendement 0 seulement si aucun versement n'a eu lieu depuis 12 mois (plus un mois : les détachements annuels ne tombent
+    pas à date fixe) ; un rendement absent, ou nul malgré des versements, est inconnu. Sans historique : laissé tel quel."""
+    if "dvr" in row and row["dvr"] is not None and not _f(row.get("div_yield")):
+        lim = date.fromisoformat(today_iso[:10]) - timedelta(days=days)
+        row["div_yield"] = None if any(d >= lim.isoformat() for d, v in row["dvr"] if v) else 0.0
+    if "div_yield" in row and "shareholder_yield" in row:
+        dy = _f(row["div_yield"])
+        row["shareholder_yield"] = None if dy is None else dy + (_f(row.get("buyback_yield")) or 0)
+
+
+# ------------------------------------------------------------------ Mise à jour du soir
+UP = ("mcap", "pe", "fpe", "peg", "ps", "pb")                       # proportionnels au cours
+DOWN = ("fcf_yield", "earn_yield", "div_yield", "buyback_yield")     # inversement proportionnels
+ON_EV = ("ev_ebitda", "ev_sales", "ev_fcf")                          # proportionnels à la valeur d'entreprise
+MOVE = (0.2, 5.0)  # cours du jour / cours de la collecte : au-delà, unité douteuse, rien n'est recalculé
+
+
+def price_base(row, raw, fixed, px, day, az=None):
+    """Valeurs de la collecte complète, avec le cours et la date auxquels elles correspondent. `row` : ligne contrôlée ;
+    une valeur écartée par un seuil (`fixed`) est reprise de `raw` : elle peut repasser sous le seuil avec le cours."""
+    if not px or px <= 0 or not day:
+        return None
+    v = {}
+    for k in UP + DOWN + ON_EV + ("ev", "altman_z", "tgt"):
+        x = row.get(k)
+        if x is None and k in BOUNDS and row.get("id") in (fixed.get(k) or ()):
+            x = raw.get(k)
+        if x is not None:
+            v[k] = x
+    return {"px": px, "d": day, "az": az, "v": v}
+
+
+def reprice(row, base, spl):
+    """Recalcule au dernier cours les valeurs qui en dépendent, toujours à partir de la dernière collecte complète (aucune dérive
+    d'un soir à l'autre). spl : divisions d'actions [[date, rapport]]. Renvoie False si rien n'a été recalculé."""
+    px = _f(row.get("last_px"))
+    if not base or not px or px <= 0:
+        return False
+    sf = 1.0
+    for d, r in spl or []:
+        if d > base["d"]:
+            sf *= r
+    k, v = px * sf / base["px"], base["v"]
+    if not MOVE[0] <= k <= MOVE[1]:
+        return False
+    for n in UP:
+        if n in v:
+            row[n] = v[n] * k
+    for n in DOWN:
+        if n in v:
+            row[n] = v[n] / k
+    if "ev" in v and "mcap" in v:
+        row["ev"] = v["ev"] + v["mcap"] * (k - 1)
+        for n in ON_EV:
+            if n in v:
+                row[n] = v[n] * row["ev"] / v["ev"] if v["ev"] > 0 and row["ev"] > 0 else None
+    if "altman_z" in v and base.get("az") is not None:
+        row["altman_z"] = v["altman_z"] + base["az"] * (k - 1)
+    if v.get("tgt"):
+        t = [x / sf if x else None for x in v["tgt"]]
+        up = lambda x: x / px - 1 if x else None
+        row.update(tgt=t, upside=up(t[0]), target_low=up(t[1]), target_high=up(t[2]))
+    if "div_yield" in v and row.get("shareholder_yield") is not None:
+        row["shareholder_yield"] = row["div_yield"] + (_f(row.get("buyback_yield")) or 0)
+    return True
 
 
 # ------------------------------------------------------------------ Prochains résultats

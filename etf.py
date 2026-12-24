@@ -220,6 +220,9 @@ def collect_prices(L, prev, companies):
         b = hist.get(U.INDICES["SP500" if L[t]["z"] == "US" else "STOXX600"]["bench"])
         tc = U.technicals(hist.get(t), b["Close"] if b is not None and "Close" in b else None, weekly.get(t))
         o = {"info": infos.get(t) or old.get("info"), "dvr": EV.recent(hist.get(t)) or old.get("dvr") or []}
+        if tc:  # cours et graphique hors dividendes ; performances dividendes réinvestis, comme annoncé sur la fiche
+            tr = U.total_returns(hist.get(t))
+            tc.update({k: tr.get(k) for k in PX if k.startswith("perf_")})
         o["px"] = {k: tc[k] for k in PX if k in tc} if tc else old.get("px")
         out[t] = o
     mo = EV.load(MONTHLY)

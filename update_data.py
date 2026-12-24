@@ -254,15 +254,12 @@ def fundamentals(info, fx, fin, today=None):
     ev = (mcap + debt - cash) if (mcap and debt is not None and cash is not None) else usd_q(g("enterpriseValue"))
 
     price = g("currentPrice") or g("regularMarketPrice")
-    eps_t, eps_f = g("trailingEps"), g("forwardEps")
+    eps_t = g("trailingEps")
     pe = safe_div(mcap, ni) if (ni and ni > 0) else None
-    if pe and eps_t and eps_f and eps_t > 0 and eps_f > 0:
-        fpe = pe * eps_t / eps_f
-    else:
-        fpe = g("forwardPE") if same_ccy else None
+    fpe, eps_f = RT.forward_pe(info, qc, fc, fxq, fxf)
     eps_fwd_growth = (eps_f / eps_t - 1) if (eps_f and eps_t and eps_t > 0) else None
-    peg = (pe / (eps_fwd_growth * 100)) if (pe and eps_fwd_growth and eps_fwd_growth > 0) else \
-          (g("trailingPegRatio") if same_ccy else None)
+    peg = (pe / (eps_fwd_growth * 100) if pe and eps_fwd_growth > 0 else None) if eps_fwd_growth is not None else \
+          (g("trailingPegRatio") if same_ccy and fpe else None)
     dy = g("dividendYield")
     de = g("debtToEquity")
     out = {
@@ -287,7 +284,8 @@ def fundamentals(info, fx, fin, today=None):
         "debt_eq": de / 100 if de is not None else None,
         "net_debt_ebitda": ((debt - cash) / ebitda) if (debt is not None and cash is not None and ebitda and ebitda > 0) else None,
         "current_ratio": g("currentRatio"), "quick_ratio": g("quickRatio"),
-        "div_yield": dy / 100 if dy is not None else 0.0, "payout": g("payoutRatio"),
+        "div_yield": dy / 100 if dy is not None else None,  # inconnu : voir RT.div_rule
+        "payout": g("payoutRatio"),
         "div_5y_avg": g("fiveYearAvgDividendYield") / 100 if g("fiveYearAvgDividendYield") else None,
         "short_float": g("shortPercentOfFloat"),
         "insiders": g("heldPercentInsiders"), "institutions": g("heldPercentInstitutions"),
@@ -312,7 +310,7 @@ def fundamentals(info, fx, fin, today=None):
         elif k not in ("equity", "_altman_parts", "vhist"):
             out[k] = v
     by = out.get("buyback_yield")
-    out["shareholder_yield"] = out["div_yield"] + (by or 0)
+    out["shareholder_yield"] = out["div_yield"] + (by or 0) if out["div_yield"] is not None else None
     out["rule40"] = (out["rev_growth"] + out["fcf_margin"]) if (out["rev_growth"] is not None and out["fcf_margin"] is not None) else None
     return out
 
@@ -514,6 +512,45 @@ def weekly_chart(df):
     return candles(df.index, list(range(len(df))), df["Open"], df["High"], df["Low"], df["Close"], vol)
 
 
+def ytd(c):
+    """Variation depuis la dernière clôture de l'année précédente ; None si le titre n'était pas encore coté."""
+    before = c[c.index.year < c.index[-1].year]
+    return float(c.iloc[-1] / before.iloc[-1] - 1) if len(before) else None
+
+
+def total_returns(df, ex_div=None):
+    """Performances dividendes réinvestis (colonne « Adj Close » de la source), mêmes dates que les performances hors dividendes.
+    {} si la colonne manque, ou si la dernière séance est un détachement dont le montant n'est pas encore publié (ex_div)."""
+    if df is None or "Adj Close" not in df or "Close" not in df:
+        return {}
+    df = df.dropna(subset=["Close"])
+    c, a = df["Close"], df["Adj Close"]
+    if len(c) < 210 or pd.isna(a.iloc[-1]):
+        return {}
+    if ex_div and "Dividends" in df and pd.isna(df["Dividends"].iloc[-1]) and c.index[-1].strftime("%Y-%m-%d") == ex_div:
+        return {}
+
+    # Londres : la source calcule « Adj Close » avec des dividendes en livres et des cours en pence (effet divisé par 100).
+    # Le même calcul est refait avec les versements de la réponse ; on ne garde un résultat que si les deux se recoupent,
+    # ou si l'écart est exactement ce facteur 100.
+    dv = df["Dividends"].fillna(0) if "Dividends" in df else c * 0
+    f = (1 - dv / c.shift(1)).fillna(1)
+    own = c * f[::-1].cumprod()[::-1].shift(-1).fillna(1)
+
+    def ok(perf):
+        p, t, u = perf(c), perf(a), perf(own)
+        if p is None or t is None or u is None or not math.isfinite(t) or not math.isfinite(u):
+            return None
+        ct, cu = (1 + t) / (1 + p) - 1, (1 + u) / (1 + p) - 1  # apport des dividendes, selon la source et recalculé
+        if not (-0.002 <= cu <= 0.5):
+            return None
+        return round(t, 4) if abs(ct - cu) <= 0.002 + 0.1 * cu else round(u, 4) if 0.8 <= ct * 100 / cu <= 1.25 else None
+    back = lambda d: lambda s: float(s.iloc[-1] / s.iloc[-d - 1] - 1) if len(s) > d else None
+    out = {"perf_" + k: ok(back(d)) for k, d in (("1w", 5), ("1m", 21), ("3m", 63), ("6m", 126), ("1y", 252))}
+    out["perf_ytd"] = ok(ytd)
+    return out
+
+
 def technicals(df, bench, weekly=None):
     """Signaux uniquement — aucun cours n'est exporté. weekly : cours hebdomadaires 10 ans (bougies longues)."""
     if df is None or "Close" not in df:
@@ -646,7 +683,7 @@ def technicals(df, bench, weekly=None):
         "from_high": f(last / hi52 - 1), "from_low": f(last / lo52 - 1),
         "range_pos": f((last - lo52) / (hi52 - lo52)) if hi52 != lo52 else None,
         "perf_1w": f(perf(5)), "perf_1m": f(perf(21)), "perf_3m": f(perf(63)), "perf_6m": f(perf(126)),
-        "perf_1y": f(perf(252)), "perf_ytd": f(last / c[c.index.year == c.index[-1].year].iloc[0] - 1),
+        "perf_1y": f(perf(252)), "perf_ytd": f(ytd(c)),
         "mom_12_1": f(mom_12_1), "rs_6m": f(rs_6m), "beta": f(beta), "corr": f(corr),
         "volatility": f(vol_ann), "sharpe": f(sharpe), "sortino": f(sortino), "max_dd": f(max_dd),
         "vol_ratio": f(vol_ratio), "spark": spark, "chart": chart,
@@ -662,7 +699,7 @@ def download_history(symbols):
         got = None
         for _ in range(3):
             try:
-                got = P.history(chunk, period="2y")
+                got = P.history(chunk, period="2y", adjusted=False)  # corrigés des divisions, pas des dividendes
                 break
             except Exception as e:
                 log("  nouvel essai", e)
@@ -682,7 +719,7 @@ def download_history(symbols):
         for i in range(0, len(missing), 40):
             chunk = missing[i:i + 40]
             try:
-                out.update(P.history(chunk, period="2y", threads=False))
+                out.update(P.history(chunk, period="2y", threads=False, adjusted=False))
             except Exception:
                 continue
     return out
@@ -709,7 +746,7 @@ def fx_history(prev=None):
 
 
 def download_weekly(symbols):
-    """Cours hebdomadaires ajustés sur 10 ans -> {symbole: DataFrame} (bougies des durées longues de la fiche).
+    """Cours hebdomadaires sur 10 ans (corrigés des divisions, pas des dividendes) -> {symbole: DataFrame} (bougies des durées longues de la fiche).
     Facultatif : en cas d'échec, les fiches gardent leurs bougies quotidiennes d'un an."""
     log(f"Cours hebdomadaires 10 ans de {len(symbols)} titres…")
     out = {}
@@ -717,7 +754,7 @@ def download_weekly(symbols):
         chunk = symbols[i:i + 100]
         for k in range(3):
             try:
-                out.update(P.history(chunk, period="10y", interval="1wk"))
+                out.update(P.history(chunk, period="10y", interval="1wk", adjusted=False))
                 break
             except Exception as e:
                 log("  nouvel essai", e)
@@ -770,7 +807,7 @@ def _last_close_date(df):
 def add_last_session(df, q, expected):
     """La nuit, l'historique laisse parfois la dernière séance vide alors que le dernier cours est connu. Ajoute cette séance
     si le cours est bien du jour attendu, et si la clôture précédente est celle de l'historique (aucune séance sautée,
-    ni dividende ou division ce jour-là). Sinon None : rien n'est deviné. L'ouverture, inconnue, reste vide."""
+    ni division ce jour-là). Sinon None : rien n'est deviné. L'ouverture et le dividende du jour, inconnus, restent vides."""
     ok = lambda v: isinstance(v, (int, float)) and math.isfinite(v) and v > 0
     if not q or q.get("day") != expected or not ok(q.get("px")) or not ok(q.get("prev")):
         return None
@@ -787,7 +824,8 @@ def add_last_session(df, q, expected):
     d = pd.Timestamp(expected)
     if s.index.tz is not None:
         d = d.tz_localize(s.index.tz)
-    row = {"High": hi, "Low": lo, "Close": px, "Volume": q["vol"] if ok(q.get("vol")) else float("nan"), "Dividends": 0.0, "Stock Splits": 0.0}
+    row = {"High": hi, "Low": lo, "Close": px, "Adj Close": px,
+           "Volume": q["vol"] if ok(q.get("vol")) else float("nan"), "Dividends": float("nan"), "Stock Splits": 0.0}
     out = df.loc[df.index < d].copy()
     out.loc[d] = [row.get(k, float("nan")) for k in out.columns]
     return out
@@ -807,7 +845,7 @@ def refresh_stale(out, now=None):
     for i in range(0, len(stale), 50):
         chunk = stale[i:i + 50]
         try:
-            got = P.history(chunk, start=start, end=end)
+            got = P.history(chunk, start=start, end=end, adjusted=False)
         except Exception as e:
             log("  échec du nouvel essai", e)
             continue
@@ -858,6 +896,7 @@ def finalize_rows(rows, today_iso, hist=None):
         if r.get("country") in COUNTRY_FR:  # lignes reprises d'une collecte antérieure
             r["country"] = COUNTRY_FR[r["country"]]
         HR.row_rules(r, hist.get(r["id"]))
+        RT.div_rule(r, today_iso)
         for k in RT.sanitize_row(r):
             fixed.setdefault(k, []).append(r["id"])
         for k in SK.sane_row(r):
@@ -997,7 +1036,7 @@ def build_html(payload, collected=False):
         log(f"Site écrit : {OUTPUT_SITE} (index.html {sizes['index.html'] / 1e3:.0f} Ko, data/main.json "
             f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 3} fiches {charts / 1e6:.1f} Mo)")
         return
-    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    data = json.dumps({k: v for k, v in payload.items() if k != "base"}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
         f.write(tpl.replace("/*__DATA__*/null", data).replace("/*__I18N_EN__*/{}", SB.dumps(SB.i18n_en()).replace("</", "<\\/"), 1))
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
@@ -1020,6 +1059,11 @@ def to_companies(df):
     return companies
 
 
+def tr_fields(df, row):
+    t = total_returns(df, row.get("ex_div"))
+    return {"tr_ytd": t.get("perf_ytd"), "tr_1y": t.get("perf_1y")}
+
+
 def quick_update():
     """Mise à jour quotidienne : cours, variation du jour, signaux techniques et notes.
     Les données financières (comptes, KPI) restent celles de la dernière collecte complète."""
@@ -1032,7 +1076,8 @@ def quick_update():
     syms = [c["id"] for c in rows]
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
-    ok = 0
+    ok = repriced = 0
+    base = prev.get("base") or {}  # absent tant qu'aucune collecte complète n'a eu lieu avec cette version : valeurs laissées telles quelles
     for row in rows:
         row.setdefault("stale", False)
         bench = hist.get(INDICES[row["index"]]["bench"])
@@ -1040,10 +1085,16 @@ def quick_update():
         row["spl"] = EV.splits(hist.get(row["id"])) or row.get("spl")
         if t:
             row.update(t)
+            row.update(tr_fields(hist.get(row["id"]), row))
+            repriced += RT.reprice(row, base.get(row["id"]), row["spl"])
             ok += 1
     now = datetime.now()
     attach_events(rows, hist, {r["id"]: dict(r) for r in rows}, now.date())
     fixed = finalize_rows(rows, now.strftime("%Y-%m-%d"))
+    for r in rows:
+        if r.get("val_hist"):
+            r.update(VH.summary(r["val_hist"], r.get("pe"), r.get("ev_ebitda")))
+    log(f"Capitalisations et multiples recalculés au dernier cours : {repriced}/{len(rows)} sociétés")
     companies = to_companies(score(pd.DataFrame(rows)))
     markets = dict(prev.get("markets") or {})
     for k, v in INDICES.items():
@@ -1167,7 +1218,7 @@ def main():
     prev_payload = load_json(MAIN_JSON, {})
     prev = {r["id"]: r for r in prev_payload.get("companies", [])}
 
-    rows, failed = [], []
+    rows, failed, az = [], [], {}
     for u in universe:
         s = u["id"]
         info, fin = infos.get(s) or {}, dict(fins.get(s) or {})
@@ -1200,6 +1251,7 @@ def main():
         if parts and row.get("mcap") and row["sector"] not in FIN_SECTORS and info:
             fxf = fx.get(major(info.get("financialCurrency") or info.get("currency") or "USD"), 1)
             if parts[3]:
+                az[s] = 0.6 * (row["mcap"] / fxf) / parts[3]
                 row["altman_z"] = 1.2 * parts[0] + 1.4 * parts[1] + 3.3 * parts[2] + 0.6 * (row["mcap"] / fxf) / parts[3] + 1.0 * parts[4]
         if quarters.get(s) and row.get("mcap"):
             fxq = fx.get(major((info or {}).get("financialCurrency") or (info or {}).get("currency") or "USD"), 1)
@@ -1228,11 +1280,21 @@ def main():
             sy = [[v["end"], v["shares"]] for v in fin.get("vhist") or [] if v.get("shares")]
             if sy:
                 row["shy"] = sy
+        if t:
+            row.update(tr_fields(hist.get(s), row))
         row["res"] = (prev.get(s) or {}).get("res")
         rows.append(row)
 
     attach_events(rows, hist, prev, today)
+    raw = {r["id"]: {k: r.get(k) for k in RT.BOUNDS} for r in rows}
     fixed = finalize_rows(rows, today.isoformat())
+    base = {}
+    for r in rows:
+        i = infos.get(r["id"]) or {}
+        b = RT.price_base(r, raw[r["id"]], fixed, num(i.get("currentPrice")) or num(i.get("regularMarketPrice")), r.get("last_date"), az.get(r["id"])) \
+            if i else (prev_payload.get("base") or {}).get(r["id"])
+        if b:
+            base[r["id"]] = b
     for r in rows:  # après les contrôles : PER / VE-EBITDA actuels déjà nettoyés
         r.update(VH.summary(r.get("val_hist") or [], r.get("pe"), r.get("ev_ebitda")))
     companies = to_companies(score(pd.DataFrame(rows)))
@@ -1258,7 +1320,7 @@ def main():
         "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev_payload),
         "indices": {k: v["name"] for k, v in INDICES.items()}, "bench": {k: v.get("bench_name") or v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
-        "themes": themes, "companies": companies,
+        "themes": themes, "companies": companies, "base": base,
     })
     save_json(MAIN_JSON, payload)
     light = dict(payload, markets={k: {kk: vv for kk, vv in m.items() if kk != "chart"} for k, m in markets.items()},

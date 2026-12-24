@@ -19,8 +19,8 @@ PILLARS = {
     "valuation": [("v_pe", -1), ("v_fpe", -1), ("v_peg", -1), ("ev_ebitda", -1), ("ev_sales", -1), ("fcf_yield", +1)],
     "growth": [("g_rev", +1), ("g_eps", +1), ("g_eps_fwd", +1), ("rev_cagr3", +1), ("ni_cagr3", +1)],
     "profitability": [("roic", +1), ("roe", +1), ("p_op", +1), ("p_net", +1), ("fcf_margin", +1), ("gross_margin", +1)],
-    "health": [("net_debt_ebitda", -1), ("debt_eq", -1), ("interest_cov", +1), ("current_ratio", +1), ("piotroski", +1), ("altman_z", +1)],
-    "dividend": [("shareholder_yield", +1), ("div_yield", +1), ("payout", -1), ("shares_cagr3", -1)],
+    "health": [("v_nde", -1), ("debt_eq", -1), ("interest_cov", +1), ("current_ratio", +1), ("piotroski", +1), ("altman_z", +1)],
+    "dividend": [("shareholder_yield", +1), ("div_yield", +1), ("v_payout", -1), ("shares_cagr3", -1)],
 }
 # Anciennes pondérations (valorisation 20, croissance 18, rentabilité 22, santé 15, dividende 7,
 # technique 18) ramenées à 100 % sans la technique.
@@ -50,7 +50,7 @@ def winsorize(s, lo=WINSOR[0], hi=WINSOR[1]):
 def _prepare(df):
     df = df.copy()
     base = {"pe", "fpe", "peg", "eps_growth", "eps_fwd_growth", "rev_growth", "op_margin", "net_margin",
-            "pe_norm", "margin_avg", "op_margin_avg", "buyback_yield", "net_cash", "tech_raw"}
+            "pe_norm", "margin_avg", "op_margin_avg", "buyback_yield", "net_cash", "tech_raw", "net_debt_ebitda", "payout"}
     for k in base | {c for m in PILLARS.values() for c, _ in m if not c.startswith(("v_", "g_", "p_"))}:
         if k not in df:
             df[k] = np.nan
@@ -70,9 +70,10 @@ def _prepare(df):
     df["p_op"] = num("op_margin").where(~cyc, num("op_margin_avg"))
     for k in ("v_pe", "v_fpe", "v_peg", "ev_ebitda", "ev_sales"):
         df[k] = pd.to_numeric(df[k], errors="coerce").where(lambda s: s > 0)  # sécurité : jamais un multiple <= 0
-    df["net_debt_ebitda"] = num("net_debt_ebitda").where(num("net_debt_ebitda") > 0)
-    df.loc[num("net_cash") > 0, "net_debt_ebitda"] = -1  # trésorerie nette = meilleur cas
-    df["payout"] = num("payout").clip(upper=1.5)
+    # ajustements pour le classement seulement (colonnes v_…) : les valeurs affichées ne changent pas
+    df["v_nde"] = num("net_debt_ebitda").where(num("net_debt_ebitda") > 0)
+    df.loc[num("net_cash") > 0, "v_nde"] = -1  # trésorerie nette = meilleur cas
+    df["v_payout"] = num("payout").clip(upper=1.5)
     return df
 
 
@@ -89,7 +90,7 @@ def score(df):
     other = [{k: [None if pd.isna(v) else v for v in done[k].loc[i, ["s_" + p for p in WEIGHTS]]] for k in ix if k != main_ix and k in done} or None
              for i, ix, main_ix in zip(out.index, out["ix"], out["index"])]
     out["s_ix"] = pd.Series(other, index=out.index, dtype=object)
-    return out.loc[df.index].drop(columns=["v_pe", "v_fpe", "v_peg", "g_eps", "g_eps_fwd", "g_rev", "p_net", "p_op"])
+    return out.loc[df.index].drop(columns=["v_pe", "v_fpe", "v_peg", "g_eps", "g_eps_fwd", "g_rev", "p_net", "p_op", "v_nde", "v_payout"])
 
 
 def _score_group(df):
@@ -100,16 +101,16 @@ def _score_group(df):
         parts = []
         for k, d in metrics:
             s = winsorize(sub[k])
-            if p == "health" and k in ("altman_z", "net_debt_ebitda", "interest_cov", "current_ratio"):
+            if p == "health" and k in ("altman_z", "v_nde", "interest_cov", "current_ratio"):
                 s = s.where(~sub["sector"].isin(FIN_SECTORS))
             grp = sub["sector"] if p in SECTOR_RELATIVE else pd.Series("all", index=sub.index)
             parts.append(s.groupby(grp).rank(pct=True, ascending=d > 0))
         m = pd.concat(parts, axis=1)
         mean = m.mean(axis=1, skipna=True).where(m.notna().sum(axis=1) >= 2)
         df.loc[m_idx, "s_" + p] = (mean.rank(pct=True) * 100).round(0)
-    no_ret = m_idx & (pd.to_numeric(df["div_yield"], errors="coerce").fillna(0) <= 0) & \
+    no_ret = m_idx & (pd.to_numeric(df["div_yield"], errors="coerce") <= 0) & \
         (pd.to_numeric(df["buyback_yield"], errors="coerce").fillna(0) <= 0)
-    df.loc[no_ret, "s_dividend"] = 0
+    df.loc[no_ret, "s_dividend"] = 0  # dividende connu et nul ; un dividende inconnu n'est pas compté comme nul
     # U3 : règle unique (identique à reweight() dans la page) — tout se classe sur score_raw, le total
     # arrondi au millième : les écarts d'arrondi flottant entre Python et JavaScript ne changent aucun rang.
     tot = sum(df.loc[m_idx, "s_" + p].fillna(50) * w for p, w in WEIGHTS.items()).round(3)

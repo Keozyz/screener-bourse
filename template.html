@@ -251,6 +251,7 @@ tbody tr:hover td.sticky{background:var(--surface-2)}
 #zoom .zclose,#acctDlg .zclose{position:absolute;top:10px;right:12px;z-index:2;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:4px;width:34px;height:34px;font-size:16px;cursor:pointer}
 @media (max-width:700px){#zoom{padding:8px}#zoom .zbox{padding:8px}}
 .legendbar{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:8px 2px;align-items:center}
+.trl{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;margin-top:8px}
 .glo{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px}
 .glo .card p{margin:4px 0;font-size:12.6px;color:var(--text-2)}
 .glo .card .f{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--surface-2);padding:3px 6px;border-radius:4px;display:inline-block}
@@ -1033,6 +1034,12 @@ const ALL = DATA.companies;
 const ETFS = featOn('etf')?(DATA.etfs||[]):[], SALL = ETFS.length?ALL.concat(ETFS):ALL;
 ETFS.forEach(e=>{const k=(DATA.fx||{})[e.aum_c];e.aumu=e.aum>0&&k>0?e.aum*k:null;e.sector=null;});
 const szOf = c => c.mcap||c.aumu||0;
+// Dette nette / EBITDA : trésorerie nette d'après net_cash (-1 : affichée « Tréso. nette »), sans objet pour la finance
+function ndFix(L){L.forEach(c=>{if(c.etf)return;if(c.sector==='Finance')c.net_debt_ebitda=null;else if(c.net_cash>0){if(c.net_debt_ebitda!==-1)c._nde=c.net_debt_ebitda;c.net_debt_ebitda=-1;}});}
+ndFix(ALL);
+// Deux catégories d'actions d'une même société (la source donne à chacune la capitalisation totale) : comptée une fois, partagée entre celles présentes
+const DUAL={GOOG:'GOOGL',FOX:'FOXA',NWS:'NWSA'};
+function capW(L){const n={};L.forEach(c=>{if(c.mcap>0){const k=DUAL[c.id]||c.id;n[k]=(n[k]||0)+1;}});return c=>c.mcap>0?c.mcap/(n[DUAL[c.id]||c.id]||1):0;}
 const BYID = Object.assign(Object.create(null), Object.fromEntries(ALL.map(c=>[c.id,c]))); // sans prototype : « __proto__ », « constructor »… venus d'une URL ne trouvent rien
 ETFS.forEach(e=>{if(!BYID[e.id])BYID[e.id]=e;});
 /* Mode site : le détail d'une fiche (graphique, actualités, description…) est chargé à son ouverture */
@@ -1170,7 +1177,7 @@ const fxv = () => st.ccy==='EUR' ? 1/((DATA.fx||{}).EUR||1.08) : 1;
 const fxOn=()=>featOn('fxperf')&&store.get('fxp')==='1';
 // Lot 2.5 : variation convertie dans la devise affichée : (1 + v) × taux de fin / taux de début − 1, taux EUR/USD du jour.
 // Début de période : séance précédente, ou 7, 30, 91, 182 et 365 jours avant la dernière séance, ou fin de l'année précédente.
-const PERFK={chg_1d:1,perf_1w:7,perf_1m:30,perf_3m:91,perf_6m:182,perf_1y:365,perf_ytd:'ytd'};
+const PERFK={chg_1d:1,perf_1w:7,perf_1m:30,perf_3m:91,perf_6m:182,perf_1y:365,perf_ytd:'ytd',tr_1y:365,tr_ytd:'ytd'};
 const dayS=d=>Math.round(Date.parse(String(d).slice(0,10)+'T12:00:00Z')/864e5);
 function perfConv(v,k,last,mode,fx){if(nul(v)||!mode)return v;if(!fx)return null;const n1=dayS(last),off=PERFK[k];
   const n0=off==='ytd'?dayS(String(last).slice(0,4)-1+'-12-31'):n1-off,r1=fxRate(fx,mode,n1),r0=fxRate(fx,mode,n0);
@@ -1234,7 +1241,7 @@ const lvl = (v,t,labels) => { for(let i=0;i<t.length;i++) if(v<t[i]) return labe
 const G = {
   score:{n:"Note fondamentale",d:"Synthèse des 5 piliers fondamentaux (valorisation, croissance, rentabilité, bilan, rendement), exprimée en percentile au sein de l'indice de la société. Le timing technique n'entre pas dans cette note : il est affiché à part.",f:"Σ (note pilier × poids) → classement en percentile",r:"80 = meilleure que 80 % des sociétés de son indice. A = top 25 %.",i:v=>`Meilleure que ${fr(v,0)} % des sociétés de son indice.`},
   pe:{n:"PER (Price / Earnings)",d:"Nombre d'années de bénéfices actuels payées par le marché.",f:"Capitalisation / bénéfice net sur 12 mois",r:"Plus bas = moins cher. À comparer au secteur et à la croissance. Non significatif si bénéfice négatif.",dir:-1,i:v=>lvl(v,[10,16,25,40],["Très faible : marché sceptique (ou vraie décote)","Modéré","Dans la moyenne historique du marché (~16-25)","Élevé : forte croissance attendue","Très élevé : la croissance doit être exceptionnelle"])},
-  fpe:{n:"PER prévisionnel",d:"PER calculé sur le bénéfice attendu par les analystes pour les 12 prochains mois.",f:"PER × BPA 12 m / BPA attendu",r:"Inférieur au PER actuel = bénéfices attendus en hausse.",dir:-1,i:v=>lvl(v,[12,18,28],["Faible","Raisonnable","Élevé","Très élevé"])},
+  fpe:{n:"PER prévisionnel",d:"PER calculé sur le bénéfice attendu par les analystes pour les 12 prochains mois.",f:"Cours / BPA attendu",r:"Inférieur au PER actuel = bénéfices attendus en hausse.",dir:-1,i:v=>lvl(v,[12,18,28],["Faible","Raisonnable","Élevé","Très élevé"])},
   peg:{n:"PEG",d:"PER rapporté à la croissance attendue du bénéfice par action.",f:"PER / (croissance du BPA attendue × 100)",r:"< 1 : croissance pas chère ; 1-2 : correct ; > 2 : on paie cher la croissance.",dir:-1,i:v=>lvl(v,[1,2,3],["La croissance n'est pas payée cher","Croissance payée correctement","Croissance payée cher","Croissance payée très cher"])},
   ps:{n:"Prix / Ventes",d:"Valorisation par rapport au chiffre d'affaires ; utile quand les bénéfices sont faibles.",f:"Capitalisation / CA 12 mois",r:"À lire avec la marge : un P/S de 10 est normal avec 40 % de marge nette, cher avec 5 %.",dir:-1},
   pb:{n:"Prix / Actif net",d:"Valorisation rapportée aux fonds propres comptables.",f:"Capitalisation / capitaux propres",r:"Pertinent pour banques et assurances (~1× = valeur comptable). Peu parlant pour les sociétés d'actifs immatériels.",dir:-1},
@@ -1693,14 +1700,14 @@ function computeMedians(){
     for(const k of keys)SECMED[s][k]=median(arr.map(c=>c[k]).filter(v=>typeof v==='number'))}
 }
 function renderSectors(){
-  const by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
-  const list=Object.entries(by).map(([s,a])=>({s,a,cap:a.reduce((t,c)=>t+(c.mcap||0),0)})).sort((a,b)=>b.cap-a.cap);
+  const cw=capW(U()),by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
+  const list=Object.entries(by).map(([s,a])=>({s,a,cap:a.reduce((t,c)=>t+cw(c),0)})).sort((a,b)=>b.cap-a.cap);
   const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"#16a34a","Positive":"#5fbf7f","Neutre":"#9aa0a8","Négative":"#c98a6a","Très négative":"#dc2626"};
   $('#secgrid').innerHTML=list.map(({s,a})=>{
     const sig={}; a.forEach(c=>sig[c.signal]=(sig[c.signal]||0)+1);
     const md=k=>median(a.map(c=>c[k]));
     const top=[...a].sort((x,y)=>(y.mcap||0)-(x.mcap||0)).slice(0,4);
-    return `<div class="sec" data-sec="${esc(s)}"><h3>${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+(c.mcap||0),0)))}</span></h3>
+    return `<div class="sec" data-sec="${esc(s)}"><h3>${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+cw(c),0)))}</span></h3>
       <div class="prow"><span class="mut">Variation du jour ${qi('chg_1d')}</span><b class="num">${plain(pct(md('chg_1d'),2,true))}</b></div><div class="prow"><span class="mut">Depuis le 1er janvier ${qi('perf_ytd')}</span><b class="num">${plain(pct(md('perf_ytd'),1,true))}</b></div>
       <div class="mut" style="margin-top:8px;font-size:12px">Médianes · PER <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
       <div style="margin-top:7px;font-size:12px">Plus grosses capitalisations : ${top.map(c=>`<b>${esc(c.ticker)}</b>`).join(' · ')}</div></div>`}).join('');
@@ -2098,14 +2105,14 @@ function liveShow(){
 function drawMap(box,list,key,legendEl){
   const W=box.clientWidth,H=box.clientHeight,m=MAPS[key]; if(!W||!H) return;
   const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
-  const secs={}; list.forEach(c=>{if(c.mcap>0)(secs[c.sector]=secs[c.sector]||[]).push(c)});
-  const sl=squarify(Object.entries(secs).map(([k,v])=>({k,v:v.reduce((s,c)=>s+c.mcap,0),items:v})),0,0,W,H);
+  const cw=capW(list),secs={}; list.forEach(c=>{if(c.mcap>0)(secs[c.sector]=secs[c.sector]||[]).push(c)});
+  const sl=squarify(Object.entries(secs).map(([k,v])=>({k,v:v.reduce((s,c)=>s+cw(c),0),items:v})),0,0,W,H);
   let h='';
   for(const s of sl){
     const lab=s.w>=60&&s.h>=44; // titre seulement si la case peut le loger sans recouvrir les sociétés
     h+=`<div class="tm-sec" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"${lab?'':` title="${esc(s.k)}"`}><span>${lab?esc(s.k):''}</span></div>`;
     const top=lab?15:1;
-    for(const t of squarify(s.items.map(c=>({c,v:c.mcap})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
+    for(const t of squarify(s.items.map(c=>({c,v:cw(c)})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
       const c=t.c,v=liveVal(c,key),big=t.w>40&&t.h>22;
       h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${Math.min(20,Math.max(isPhone()?12:11,Math.sqrt(t.w*t.h)/6.5))}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
     }
@@ -2151,7 +2158,7 @@ function moversHTML(){
   return `<div class="mv mv1"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
 }
 function sectorsDayHTML(){
-  const by={};ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*liveVal(c,'chg_1d')});
+  const by={},L=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0),cw=capW(L);L.forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=cw(c);o.s+=cw(c)*liveVal(c,'chg_1d')});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
   return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
@@ -2563,8 +2570,10 @@ function perfCard(c){
   const m=(DATA.markets||{})[c.index]||{};
   const P=[['chg_1d','Jour'],['perf_1w','1 semaine'],['perf_1m','1 mois'],['perf_3m','3 mois'],['perf_6m','6 mois'],['perf_ytd','Depuis janv.'],['perf_1y','1 an']];
   const fxa=fxActive()&&(fxModeOf(c.px_ccy||c.currency,st.ccy)||fxModeOf(IDX_CCY[c.index],st.ccy)),mm=Object.assign({last_date:m.last_date},m);
-  return `<div class="card"><h4>Performance vs ${esc(benchName(c.index))} ${qi('perf_cmp')}</h4>${fxa?`<div class="fxnote">En ${st.ccy}, effet de change inclus.</div>`:''}${hbarsCmp(P.map(([k,l])=>[l,pv(c,k),pv(mm,k,IDX_CCY[c.index]),v=>pct(v,1,true)]),{a:c.ticker,b:benchName(c.index)})}</div>`;
+  return `<div class="card"><h4>Performance vs ${esc(benchName(c.index))} ${qi('perf_cmp')}</h4>${fxa?`<div class="fxnote">En ${st.ccy}, effet de change inclus.</div>`:''}${hbarsCmp(P.map(([k,l])=>[l,pv(c,k),pv(mm,k,IDX_CCY[c.index]),v=>pct(v,1,true)]),{a:c.ticker,b:benchName(c.index)})}${trLine(c)}</div>`;
 }
+function trLine(c){const L=[['Depuis janv.','tr_ytd'],['1 an','tr_1y']].map(([l,k])=>[l,pv(c,k)]).filter(x=>!nul(x[1]));
+  return L.length?`<div class="trl"><span class="mut">Dividendes réinvestis</span>${L.map(([l,v])=>`<span>${l} ${pctC(v)}</span>`).join('')}</div>`:'';}
 function riskCard(c){
   return `<div class="card"><h4>Risque</h4>${kv(c,[["beta","Bêta",v=>n(v,2)],["corr","Corrélation à l'indice",v=>n(v,2)],["volatility","Volatilité annualisée",v=>pct(v,0)],["sharpe","Sharpe (1 an)",v=>n(v,2)],["sortino","Sortino (1 an)",v=>n(v,2)],["max_dd","Drawdown max (1 an)",pctC],["short_float","Vente à découvert",v=>pct(v,1)],["institutions","Détention institutionnelle",v=>pct(v,0)],["mom_12_1","Momentum 12-1",pctC],["rs_6m","Force relative 6 mois",pctC]])}</div>`;
 }
@@ -3258,13 +3267,13 @@ function renderMethod(){
     <div class="card"><h4>Comment lire les indicateurs</h4><div class="summary" style="margin:0">
       Le site n'attribue <b>aucune note ni recommandation</b> : il affiche les métriques telles qu'elles se calculent à partir des comptes publiés et des cours. Chaque métrique a un bouton <b>« ? »</b> qui explique ce qu'elle mesure, comment elle se calcule et comment la lire.<br><br>
       <b>« Mieux que X % du secteur »</b> : position de la société parmi les sociétés du même secteur dans son univers (S&amp;P 500, STOXX 600 ou France), dans le sens favorable de la métrique (un PER plus bas, une marge plus haute…). « méd. » donne la médiane du secteur.<br><br>
-      <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…).<br><br>
+      <b>Valeurs écartées</b> (affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B &gt; 100, |ROE| &gt; 200 % et dette/fonds propres &gt; 50 (fonds propres quasi nuls) ; PER &gt; 500, PER prévisionnel &gt; 500 ou &lt; 2, VE/EBITDA &gt; 300, PEG &gt; 20 ou croissance attendue &lt; 1 %, |ROIC| &gt; 200 %, croissance du BPA &gt; 1 000 % (bénéfice ou capital presque nul) ; dette nette/EBITDA des sociétés financières ; marges hors de −100 % à +100 % ; tout multiple négatif (PER, VE/EBITDA, VE/CA…).<br><br>
       <b>Cycliques</b> (énergie, matières premières, chimie de base, mémoire et stockage, automobile, transport maritime, aérien, construction…) : le PER est calculé sur un bénéfice normalisé (marge nette moyenne des derniers exercices × CA actuel). Le drapeau « Cyclique — bénéfices possiblement au pic » signale une marge actuelle supérieure à 1,5 fois sa moyenne.<br><br>
       <b>Valorisation vs historique</b> : PER et VE/EBITDA actuels comparés à leur moyenne aux clôtures des derniers exercices publiés (4 au plus chez Yahoo, 3 au minimum).<br><br>
       <b>MOAT, structure de marché, exposition à l'IA</b> : appréciations qualitatives rédigées, en quatre états pour le MOAT (large, étroit, pas de MOAT, non évalué). La base d'analyse ne couvre qu'une partie des sociétés.</div></div>
     <div class="card"><h4>Sources, devises &amp; limites</h4><div class="summary" style="margin:0">
       <b>Composition :</b> S&amp;P 500 (Wikipedia), STOXX Europe 600 (liste arrêtée au 19 décembre 2026, relue à la main), France (liste officielle de l'administration fiscale).<br>
-      <b>Données :</b> Yahoo Finance via yfinance, derrière le module <code>data_provider</code> qui permet de brancher une autre source (profils, KPI, consensus, états financiers annuels, cours ajustés pour les indicateurs techniques).<br>
+      <b>Données :</b> Yahoo Finance via yfinance, derrière le module <code>data_provider</code> qui permet de brancher une autre source (profils, KPI, consensus, états financiers annuels, cours corrigés des divisions d'actions, pas des dividendes).<br>
       <b>Devises :</b> montants convertis en USD au taux du jour (bouton €/$ pour l'affichage) ; ratios recalculés pour neutraliser les écarts entre devise de cotation et devise des comptes (ex. cotation en pence, comptes en dollars).<br>
       <b>Thèmes qualitatifs :</b> MOAT, structures de marché, exposition à l'IA et mégatendances sont des appréciations analytiques rédigées (fichier <code>knowledge.py</code>, modifiable), pas des données de marché.<br>
       <b>Limites :</b> données gratuites parfois incomplètes ou en retard ; outil d'aide à l'analyse, pas un conseil en investissement.</div></div></div>`;
@@ -3301,7 +3310,7 @@ const CSV_COLS=()=>{const cur=st.ccy==='EUR'?'M€':'M$',P=v=>nul(v)?null:v*100,
   k('mcap',`Capitalisation (${cur})`,M),k('pe','PER (x)'),k('fpe','PER prévisionnel (x)'),k('peg','PEG'),k('ps','Prix / ventes (x)'),k('ev_ebitda','VE / EBITDA (x)'),k('ev_fcf','VE / FCF (x)'),
   k('fcf_yield','Rendement FCF (%)',P),k('rev_growth','Croissance CA 1 an (%)',P),k('rev_cagr3','Croissance CA 3 ans par an (%)',P),k('eps_growth','Croissance BPA (%)',P),
   k('roic','ROIC (%)',P),k('roe','ROE (%)',P),k('gross_margin','Marge brute (%)',P),k('op_margin','Marge opérationnelle (%)',P),k('net_margin','Marge nette (%)',P),k('fcf_margin','Marge FCF (%)',P),
-  k('net_debt_ebitda','Dette nette / EBITDA (x)'),k('interest_cov','Couverture des intérêts (x)'),k('piotroski','Piotroski (0-9)'),k('altman_z','Altman Z'),
+  ['Dette nette / EBITDA (x)',c=>c.net_cash>0&&c.net_debt_ebitda===-1?c._nde??null:c.net_debt_ebitda],k('interest_cov','Couverture des intérêts (x)'),k('piotroski','Piotroski (0-9)'),k('altman_z','Altman Z'),
   k('div_yield','Rendement du dividende (%)',P),...(featOn('divnet')?[k('div_net','Après retenue étrangère (%)',P),k('div_fr','Après impôt français (%)',P)]:[]),k('payout','Taux de distribution (%)',P),k('shareholder_yield','Rendement actionnaire (%)',P),k('shares_cagr3','Évolution du nombre d\'actions par an (%)',P),
   k('beta','Bêta'),k('volatility','Volatilité (%)',P),k('upside','Potentiel analystes (%)',P),k('rsi','RSI 14'),k('dist_sma200','Écart à la MM200 (%)',P),
   k('perf_1m','Performance 1 mois (%)',P),k('perf_ytd','Performance depuis le 1er janvier (%)',P),k('perf_1y','Performance 1 an (%)',P),

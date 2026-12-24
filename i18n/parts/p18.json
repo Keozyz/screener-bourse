@@ -13,5 +13,9 @@
 "bas": "low",
 "haut": "high",
 "Moyenne des objectifs de cours publiés par les analystes, dans la devise de cotation (Londres : en pence).": "Average of the price targets published by analysts, in the trading currency (London: in pence).",
-"Relevé à chaque collecte complète, chaque semaine ; à lire avec le nombre d'analystes et l'écart entre le plus bas et le plus haut.": "Read at each full data collection, every week; to be read with the number of analysts and the gap between the lowest and the highest."
+"Relevé à chaque collecte complète, chaque semaine ; à lire avec le nombre d'analystes et l'écart entre le plus bas et le plus haut.": "Read at each full data collection, every week; to be read with the number of analysts and the gap between the lowest and the highest.",
+"Dividendes réinvestis": "Dividends reinvested",
+"Cours / BPA attendu": "Price / expected EPS",
+"(affichées « n.d. ») : P/B, ROE et dette/fonds propres quand les fonds propres sont négatifs ou nuls ; P/B > {0}, |ROE| > {1} et dette/fonds propres > {2} (fonds propres quasi nuls) ; PER > {3}, PER prévisionnel > {4} ou < {5}, VE/EBITDA > {6}, PEG > {7} ou croissance attendue < {8}, |ROIC| > {9}, croissance du BPA > {10} (bénéfice ou capital presque nul) ; dette nette/EBITDA des sociétés financières ; marges hors de {11} à {12} ; tout multiple négatif (PER, VE/EBITDA, VE/CA…).": "(shown as “n/a”): P/B, ROE and debt/equity when equity is negative or zero; P/B > {0}, |ROE| > {1} and debt/equity > {2} (near-zero equity); P/E > {3}, forward P/E > {4} or < {5}, EV/EBITDA > {6}, PEG > {7} or expected growth < {8}, |ROIC| > {9}, EPS growth > {10} (near-zero earnings or capital); net debt/EBITDA of financial companies; margins outside {11} to {12}; any negative multiple (P/E, EV/EBITDA, EV/Sales…).",
+"qui permet de brancher une autre source (profils, KPI, consensus, états financiers annuels, cours corrigés des divisions d'actions, pas des dividendes).": "which lets another source be plugged in (profiles, KPIs, consensus, annual financial statements, prices adjusted for stock splits, not for dividends)."
 }

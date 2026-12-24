@@ -15,7 +15,7 @@ soit retirés.
 import numpy as np
 import pandas as pd
 
-PRICE_COLS = ("Open", "High", "Low", "Close")
+PRICE_COLS = ("Open", "High", "Low", "Close", "Adj Close")
 UNIT = 100.0
 TOL = 0.05
 

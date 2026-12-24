@@ -150,7 +150,7 @@ def test_main_writes_quotes_of_open_market(tmp_path, monkeypatch):
     asked = []
 
     class Fake:
-        def history(self, syms, period=None):
+        def history(self, syms, period=None, adjusted=True):
             asked.extend(syms)
             idx = pd.to_datetime(["2026-12-17", "2026-12-18"])
             return {s: pd.DataFrame({"Close": [100.0, 101.0]}, index=idx) for s in syms}

@@ -15,7 +15,7 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "tgt_d")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "tgt_d", "tr_ytd", "tr_1y")
 ETF_DETAIL = ("chart", "mo", "sec", "top", "dvr", "hs", "logo")  # lot 6 : fiche ETF
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
@@ -148,6 +148,7 @@ def split_payload(payload):
     if payload.get("fx_hist"):
         ext["fx"] = payload["fx_hist"]
     main.pop("fx_hist", None)
+    main.pop("base", None)  # valeurs de la collecte complète : servent à la mise à jour du soir, pas à la page
     if payload.get("fx_m"):
         ext["fx_m"] = payload["fx_m"]
     main.pop("fx_m", None)

@@ -161,7 +161,7 @@ def row_rules(row, hist=None):
             drop(k, "versement exceptionnel inclus")
     # D5
     if row.get("sector") in NO_EV_SECTORS:
-        for k in EV_FIELDS + ("eve_avg", "eve_n", "eve_vs_avg"):
+        for k in EV_FIELDS + ("eve_avg", "eve_n", "eve_vs_avg", "net_debt_ebitda"):
             drop(k, "finance")
         for y in row.get("val_hist") or []:
             if isinstance(y, dict):

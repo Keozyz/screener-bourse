@@ -114,14 +114,14 @@ def compute(snaps, closes, last_day, indices=("SP500", "STOXX600"), horizons=HOR
 
 def from_history(hist_dir, hist, last_day, index_of=None):
     """Charge les instantanés utiles (au moins 30 jours avant la dernière cotation) et calcule le suivi.
-    hist : {symbole: DataFrame avec colonne Close (cours ajustés)}."""
+    hist : {symbole: DataFrame avec colonne Close (« Adj Close » si présent : dividendes compris)}."""
     days = weekly(snapshot_days(hist_dir))
     if not days:
         return compute([], {}, last_day)
     min_h = min(HORIZONS.values())
     useful = [(d, n) for d, n in days if _d(d) + timedelta(days=min_h) <= _d(last_day)]
     snaps = [(d, SN.load(os.path.join(hist_dir, n))[1]) for d, n in useful]
-    closes = {s: df["Close"].dropna() for s, df in hist.items() if df is not None and "Close" in df}
+    closes = {s: df["Adj Close" if "Adj Close" in df else "Close"].dropna() for s, df in hist.items() if df is not None and "Close" in df}
     res = compute(snaps, closes, last_day, index_of=index_of)
     res["first"], res["n_snaps"] = days[0][0], len(days)  # y compris les instantanés trop récents
     for h, r in res["horizons"].items():
