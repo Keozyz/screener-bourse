@@ -241,14 +241,16 @@ def recent(df):
     return [[d.strftime("%Y-%m-%d"), round(float(v), 5)] for d, v in s[s > 0].items()][::-1]
 
 
-def splits(df):
-    """Cours quotidiens -> [[date, rapport]] des divisions d'actions des 2 dernières années (lot 5), la plus ancienne d'abord.
+def splits(df, sym=""):
+    """Cours -> [[date, rapport]] des divisions d'actions de la période, la plus ancienne d'abord.
     Yahoo y mêle les scissions (FedEx 1,241) : le cours est ajusté mais le nombre d'actions ne change pas. Elles sont écartées :
-    une division a un rapport simple (2, 3, 1,5…) ou son inverse (regroupement)."""
+    une division a un rapport simple (2, 3, 1,5…) ou son inverse (regroupement). Hors États-Unis (symbole avec suffixe), les
+    attributions gratuites (Air Liquide : 1 pour 10, soit 1,1) comptent aussi : le nombre d'actions détenues change."""
     if df is None or "Stock Splits" not in df:
         return []
     s = df["Stock Splits"].fillna(0)
-    simple = lambda v: any(abs(x * 2 - round(x * 2)) < 0.002 and x > 1.4 for x in (v, 1 / v))
+    simple = lambda v: any(abs(x * 2 - round(x * 2)) < 0.002 and x > 1.4 for x in (v, 1 / v)) or \
+        ("." in sym and v > 1 and abs(1 / (v - 1) - round(1 / (v - 1))) < 0.001 and round(1 / (v - 1)) <= 20)
     return [[d.strftime("%Y-%m-%d"), round(float(v), 6)] for d, v in s[s > 0].items() if simple(v)]
 
 

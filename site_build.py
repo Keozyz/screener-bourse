@@ -148,6 +148,9 @@ def split_payload(payload):
     if payload.get("fx_hist"):
         ext["fx"] = payload["fx_hist"]
     main.pop("fx_hist", None)
+    if payload.get("fx_d"):
+        ext["fx_d"] = payload["fx_d"]
+    main.pop("fx_d", None)
     main.pop("base", None)  # valeurs de la collecte complète : servent à la mise à jour du soir, pas à la page
     if payload.get("fx_m"):
         ext["fx_m"] = payload["fx_m"]

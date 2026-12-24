@@ -1,3 +1,4 @@
+import pandas as pd
 from datetime import date, datetime, timezone
 
 import freshness as FR
@@ -110,3 +111,6 @@ def test_last_quote_reads_both_answer_formats(monkeypatch):
         q = Y.YFinanceProvider().last_quote("MC.PA")
         assert q["day"] == date(2026, 12, 23) and q["px"] == 372.3
         assert (add_last_session(_hist(), q, date(2026, 12, 23)) is not None) is ok, extra
+        # yfinance récent : heure déjà convertie en horodatage (journal GitHub du 24 décembre 2026 : 0 titre complété sur 1157)
+        T.history_metadata["regularMarketTime"] = pd.Timestamp(1798043710, unit="s", tz="UTC").tz_convert("Europe/Paris")
+        assert Y.YFinanceProvider().last_quote("MC.PA") == q

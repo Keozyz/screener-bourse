@@ -745,6 +745,32 @@ def fx_history(prev=None):
         return (prev or {}).get("fx_hist")
 
 
+FX_DAILY = ("GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "CAD")  # devises de cotation autres que le dollar et l'euro
+
+
+def fx_daily(prev=None):
+    """Taux quotidiens en dollars pour 1 unité, sur 10 ans (coût des achats du portefeuille au taux de leur date).
+    -> {devise: {"d0", "dt", "v"}} ; devise en échec : série précédente."""
+    old = (prev or {}).get("fx_d") or {}
+    try:
+        got = P.history([c + "USD=X" for c in FX_DAILY], period="10y", adjusted=False)
+    except Exception as e:
+        log("Taux de change quotidiens indisponibles :", e)
+        got = {}
+    out = {}
+    for c in FX_DAILY:
+        df = got.get(c + "USD=X")
+        cl = df["Close"].dropna() if df is not None and "Close" in df else []
+        if len(cl) >= 200:
+            m = float(cl.median())
+            cl = cl[(cl > m / 2.5) & (cl < m * 2.5)]  # cotations aberrantes écartées
+            d0 = cl.index[0]
+            out[c] = {"d0": d0.strftime("%Y-%m-%d"), "dt": [int((d - d0).days) for d in cl.index], "v": [float(f"{float(x):.5g}") for x in cl]}
+        elif old.get(c):
+            out[c] = old[c]
+    return out
+
+
 def download_weekly(symbols):
     """Cours hebdomadaires sur 10 ans (corrigés des divisions, pas des dividendes) -> {symbole: DataFrame} (bougies des durées longues de la fiche).
     Facultatif : en cas d'échec, les fiches gardent leurs bougies quotidiennes d'un an."""
@@ -759,6 +785,35 @@ def download_weekly(symbols):
             except Exception as e:
                 log("  nouvel essai", e)
                 time.sleep(5 * (k + 1))
+    return out
+
+
+def split_history(syms, hist, weekly, prev=None):
+    """Divisions d'actions des 10 dernières années -> {symbole: [[date, rapport]]}. Cours quotidiens (2 ans) pour les récentes ;
+    les cours hebdomadaires signalent les anciennes, dont la date exacte est lue une seule fois dans les cours quotidiens sur 10 ans."""
+    day = lambda d: date.fromisoformat(d)
+    near = lambda L, x: any(abs((day(d) - day(x[0])).days) <= 7 and abs(v / x[1] - 1) < 0.001 for d, v in L)
+    out, todo = {}, {}
+    for s in syms:
+        df = hist.get(s)
+        new = EV.splits(df, s)
+        old = [x for x in (prev or {}).get(s) or [] if not near(new, x)]
+        out[s] = sorted(old + new)
+        miss = [x for x in EV.splits(weekly.get(s), s) if not near(out[s], x)]
+        if miss:
+            todo[s] = miss
+    L = sorted(todo)
+    for i in range(0, len(L), 50):
+        try:
+            got = P.history(L[i:i + 50], period="10y", adjusted=False)
+        except Exception as e:
+            log("  divisions anciennes : lot ignoré", e)
+            continue
+        for s in L[i:i + 50]:  # jamais la date de la semaine, trop approximative : une division non datée est redemandée la fois suivante
+            out[s] = sorted(out[s] + [x for x in EV.splits(got.get(s), s) if not near(out[s], x)])
+    lim = (date.today() - timedelta(days=3660)).isoformat()
+    out = {s: [x for x in v if x[0] >= lim] for s, v in out.items()}
+    log(f"Divisions d'actions sur 10 ans : {sum(map(len, out.values()))} pour {sum(map(bool, out.values()))} titres ({len(L)} relus en quotidien)")
     return out
 
 
@@ -1077,12 +1132,13 @@ def quick_update():
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
     ok = repriced = 0
+    spl = split_history(syms, hist, weekly, {r["id"]: r.get("spl") for r in rows})
     base = prev.get("base") or {}  # absent tant qu'aucune collecte complète n'a eu lieu avec cette version : valeurs laissées telles quelles
     for row in rows:
         row.setdefault("stale", False)
         bench = hist.get(INDICES[row["index"]]["bench"])
         t = technicals(hist.get(row["id"]), bench["Close"] if bench is not None and "Close" in bench else None, weekly.get(row["id"]))
-        row["spl"] = EV.splits(hist.get(row["id"])) or row.get("spl")
+        row["spl"] = spl.get(row["id"]) or None
         if t:
             row.update(t)
             row.update(tr_fields(hist.get(row["id"]), row))
@@ -1109,7 +1165,7 @@ def quick_update():
     log_freshness(fr)
     qa = QA.build(companies, generated, fr, prev.get("failed"), fixed, STALE)
     QA.log_report(qa, log)
-    payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS, fx_hist=fx_history(prev),
+    payload = clean(dict(prev, generated=generated, previous=previous, markets=markets, weights=WEIGHTS, fx_hist=fx_history(prev), fx_d=fx_daily(prev),
                          data_version=BC.DATA_VERSION,
                          themes=themes, companies=companies, freshness=fr, quality=qa, score_perf=sperf,
                          fundamentals_date=prev.get("fundamentals_date") or prev.get("generated")))
@@ -1218,6 +1274,7 @@ def main():
     prev_payload = load_json(MAIN_JSON, {})
     prev = {r["id"]: r for r in prev_payload.get("companies", [])}
 
+    spl = split_history(syms, hist, weekly, {k: r.get("spl") for k, r in prev.items()})
     rows, failed, az = [], [], {}
     for u in universe:
         s = u["id"]
@@ -1271,7 +1328,7 @@ def main():
             row.update(EV.info_dates(info, today, EV.recent(hist.get(s))))
         dm = DIV_M.get(s)
         dv = EV.dividends(*dm, today.year) if dm else None
-        row["spl"] = EV.splits(hist.get(s)) or (prev.get(s) or {}).get("spl")
+        row["spl"] = spl.get(s) or None
         if dv:
             row["dvh"] = dv
         elif not dm and s in prev and prev[s].get("dvh"):
@@ -1317,7 +1374,7 @@ def main():
         "generated": generated, "previous": previous, "freshness": fr, "quality": qa, "score_perf": sperf,
         "data_version": BC.DATA_VERSION,
         "fundamentals_date": now.strftime("%Y-%m-%d %H:%M"),
-        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev_payload),
+        "count": len(companies), "failed": failed, "weights": WEIGHTS, "fx": fx, "fx_hist": fx_history(prev_payload), "fx_d": fx_daily(prev_payload),
         "indices": {k: v["name"] for k, v in INDICES.items()}, "bench": {k: v.get("bench_name") or v["name"] for k, v in INDICES.items()}, "markets": markets,
         "sector_kpi": {"defs": SK.KPI, "groups": {k: {"name": v[0], "kpis": v[1]} for k, v in SK.GROUPS.items()}},
         "themes": themes, "companies": companies, "base": base,

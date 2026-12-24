@@ -39,7 +39,9 @@ class YFinanceProvider(MarketDataProvider):
         m = t.history_metadata or {}
         if not m.get("regularMarketTime") or not m.get("exchangeTimezoneName"):
             return None
-        day = datetime.fromtimestamp(m["regularMarketTime"], ZoneInfo(m["exchangeTimezoneName"])).date()
+        ts = m["regularMarketTime"]  # secondes, ou horodatage déjà converti selon la version de la bibliothèque
+        ts = ts.timestamp() if hasattr(ts, "timestamp") else ts
+        day = datetime.fromtimestamp(ts, ZoneInfo(m["exchangeTimezoneName"])).date()
         px, prev, chg = m.get("regularMarketPrice"), m.get("previousClose"), m.get("fulldayChange")
         if prev is None and px and chg is not None and m.get("fulldayPrice") == px:
             prev = px - chg  # même information, sous une autre forme

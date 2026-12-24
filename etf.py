@@ -212,6 +212,7 @@ def collect_prices(L, prev, companies):
     syms = list(L)
     hist = U.download_history(syms + [v["bench"] for v in U.INDICES.values()])
     weekly = U.download_weekly(syms)
+    spl = U.split_history(syms, hist, weekly, {k: v.get("spl") for k, v in (prev.get("items") or {}).items()})
     out = {}
     with ThreadPoolExecutor(4) as ex:
         infos = dict(ex.map(fund_info, syms))
@@ -219,7 +220,7 @@ def collect_prices(L, prev, companies):
         old = (prev.get("items") or {}).get(t) or {}
         b = hist.get(U.INDICES["SP500" if L[t]["z"] == "US" else "STOXX600"]["bench"])
         tc = U.technicals(hist.get(t), b["Close"] if b is not None and "Close" in b else None, weekly.get(t))
-        o = {"info": infos.get(t) or old.get("info"), "dvr": EV.recent(hist.get(t)) or old.get("dvr") or []}
+        o = {"info": infos.get(t) or old.get("info"), "dvr": EV.recent(hist.get(t)) or old.get("dvr") or [], "spl": spl.get(t) or None}
         if tc:  # cours et graphique hors dividendes ; performances dividendes réinvestis, comme annoncé sur la fiche
             tr = U.total_returns(hist.get(t))
             tc.update({k: tr.get(k) for k in PX if k.startswith("perf_")})
@@ -487,6 +488,8 @@ def attach(companies, data=None, hold=None, monthly=None, chars=None, f13=None):
         if dv and px.get("last_px"):
             e["div_yield"] = round(s12 / px["last_px"], 5)
             e["dvr"] = dv[:12]
+        if it.get("spl"):
+            e["spl"] = it["spl"]
         if twin:
             e["twin"] = twin
         elif own:
