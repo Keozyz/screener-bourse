@@ -1,8 +1,14 @@
 # -*- coding: utf-8 -*-
 """Implémentation Yahoo Finance (bibliothèque yfinance, non officielle, usage personnel)."""
 import time
+from datetime import datetime
 
 import yfinance as yf
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # Python < 3.9
+    from backports.zoneinfo import ZoneInfo
 
 from price_clean import clean_history
 
@@ -26,6 +32,16 @@ class YFinanceProvider(MarketDataProvider):
             except Exception:
                 pass
         return out
+
+    def last_quote(self, symbol):
+        t = yf.Ticker(symbol)
+        t.history(period="5d")
+        m = t.history_metadata or {}
+        if not m.get("regularMarketTime") or not m.get("exchangeTimezoneName"):
+            return None
+        day = datetime.fromtimestamp(m["regularMarketTime"], ZoneInfo(m["exchangeTimezoneName"])).date()
+        return {"day": day, "px": m.get("regularMarketPrice"), "prev": m.get("previousClose"), "hi": m.get("regularMarketDayHigh"),
+                "lo": m.get("regularMarketDayLow"), "vol": m.get("regularMarketVolume")}
 
     def info(self, symbol):
         return yf.Ticker(symbol).info or {}

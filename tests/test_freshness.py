@@ -38,3 +38,53 @@ def test_report_flags_us_one_session_behind():
     rep = FR.report(comp, {"SP500": {"last_date": "2026-12-14"}, "STOXX600": {"last_date": "2026-12-16"}}, now)
     assert rep["SP500"]["alert"] and rep["SP500"]["lag"] == 1 and rep["SP500"]["n_late"] == 10
     assert not rep["STOXX600"]["alert"] and rep["STOXX600"]["n_late"] == 0   # QGEN à jour sur sa place
+
+
+# ---------- dernière séance vide dans l'historique (nuit du 23/12/2026) : complétée par le dernier cours de la même source
+def _hist():
+    import pandas as pd
+    i = pd.to_datetime(["2026-12-18", "2026-12-21", "2026-12-22"])
+    return pd.DataFrame({"Open": [368.0, 369, 371], "High": [370.0, 372, 373], "Low": [366.0, 367, 367], "Close": [368.05, 369.8, 367.5],
+                         "Volume": [1e5, 2e5, 4e5], "Dividends": 0.0, "Stock Splits": 0.0}, index=i)
+
+
+Q = {"day": date(2026, 12, 23), "px": 372.3, "prev": 367.5, "hi": 374.1, "lo": 368.3, "vol": 394183}
+
+
+def test_blank_last_session_is_filled_from_the_last_quote():
+    import math
+    from update_data import add_last_session
+    x = add_last_session(_hist(), Q, date(2026, 12, 23))
+    assert x.index[-1].date() == date(2026, 12, 23) and len(x) == 4
+    assert x["Close"].iloc[-1] == 372.3 and round(x["Close"].iloc[-1] / x["Close"].iloc[-2] - 1, 4) == 0.0131
+    assert math.isnan(x["Open"].iloc[-1])  # ouverture inconnue : pas inventée
+
+
+def test_doubtful_last_quote_is_ignored():
+    from update_data import add_last_session
+    d = date(2026, 12, 23)
+    for bad in ({"day": date(2026, 12, 22)}, {"prev": 369.8}, {"prev": None}, {"px": None}, {"px": 900.0}, {"px": float("nan")}):
+        assert add_last_session(_hist(), {**Q, **bad}, d) is None, bad
+    assert add_last_session(_hist(), None, d) is None
+    assert add_last_session(_hist().iloc[:-1], Q, d) is None  # une séance manque entre les deux
+
+
+def test_refresh_uses_the_quote_only_for_late_stocks(monkeypatch):
+    import update_data as U
+    asked = []
+
+    class P:
+        def history(self, symbols, **k):
+            return {}
+
+        def last_quote(self, s):
+            asked.append(s)
+            if s == "KO.PA":
+                raise RuntimeError
+            return Q
+    monkeypatch.setattr(U, "P", P())
+    fresh = U.add_last_session(_hist(), Q, date(2026, 12, 23))
+    out = {"MC.PA": _hist(), "KO.PA": _hist(), "OK.PA": fresh}
+    late = U.refresh_stale(out, datetime(2026, 12, 23, 23, 9, tzinfo=timezone.utc))
+    assert late == ["KO.PA"] and sorted(asked) == ["KO.PA", "MC.PA"]
+    assert out["MC.PA"]["Close"].iloc[-1] == 372.3

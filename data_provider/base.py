@@ -26,6 +26,10 @@ class MarketDataProvider(ABC):
         adjusted=False : cours non ajustés des dividendes (colonne Close), corrigés des divisions.
         Un symbole sans données peut être absent du résultat ou avoir un DataFrame vide."""
 
+    def last_quote(self, symbol):
+        """Dernier cours connu -> {day, px, prev, hi, lo, vol} (day : date de la séance sur sa place) ou None."""
+        return None
+
     @abstractmethod
     def info(self, symbol):
         """Profil, cotation et ratios -> dict (vide si indisponible)."""

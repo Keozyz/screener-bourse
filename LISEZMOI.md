@@ -270,6 +270,8 @@ Changer les clés VAPID annule tous les abonnements : chacun doit alors désacti
 - **Alertes** : une personne en échec ne bloque plus les autres ; un essai raté avant l'envoi ne compte plus dans les 5 du jour ;
   sur un appareil partagé, l'abonnement du compte précédent est annulé à la connexion d'un autre.
 - **Sécurité** : `tests/test_lot8.py` ajoute une balise piégée à tous les textes des données et vérifie qu'aucune n'arrive dans la page.
+- **Dernière séance vide** : la nuit, l'historique de Yahoo laisse parfois la séance du jour vide. `refresh_stale` la complète avec le
+  dernier cours de la même source, seulement si la date et la clôture précédente concordent ; sinon l'alerte de fraîcheur reste.
 - **Limite connue** : les KPI sectoriels trimestriels dépendent de Yahoo, qui publie parfois le détail d'un trimestre plusieurs
   semaines après la société.
 

@@ -756,6 +756,32 @@ def _last_close_date(df):
         return None
 
 
+def add_last_session(df, q, expected):
+    """La nuit, l'historique laisse parfois la dernière séance vide alors que le dernier cours est connu. Ajoute cette séance
+    si le cours est bien du jour attendu, et si la clôture précédente est celle de l'historique (aucune séance sautée,
+    ni dividende ou division ce jour-là). Sinon None : rien n'est deviné. L'ouverture, inconnue, reste vide."""
+    ok = lambda v: isinstance(v, (int, float)) and math.isfinite(v) and v > 0
+    if not q or q.get("day") != expected or not ok(q.get("px")) or not ok(q.get("prev")):
+        return None
+    s = df["Close"].dropna()
+    if not len(s) or s.index[-1].date() >= expected or abs(s.iloc[-1] / q["prev"] - 1) > 0.002:
+        return None
+    px, hi, lo = q["px"], q.get("hi"), q.get("lo")
+    if ok(hi) and ok(lo):
+        if not lo * 0.98 <= px <= hi * 1.02:
+            return None
+        hi, lo = max(hi, px), min(lo, px)
+    else:
+        hi = lo = float("nan")
+    d = pd.Timestamp(expected)
+    if s.index.tz is not None:
+        d = d.tz_localize(s.index.tz)
+    row = {"High": hi, "Low": lo, "Close": px, "Volume": q["vol"] if ok(q.get("vol")) else float("nan"), "Dividends": 0.0, "Stock Splits": 0.0}
+    out = df.loc[df.index < d].copy()
+    out.loc[d] = [row.get(k, float("nan")) for k in out.columns]
+    return out
+
+
 def refresh_stale(out, now=None):
     """Retélécharge, avec des bornes explicites (end exclusif = demain), les titres dont la dernière
     séance est antérieure à la séance attendue sur leur place. Journalise le retard restant."""
@@ -780,7 +806,20 @@ def refresh_stale(out, now=None):
                 continue
             if (_last_close_date(x) or date.min) > (_last_close_date(out[s]) or date.min):
                 out[s] = x
-    still = [s for s in stale if (_last_close_date(out[s]) or date.min) < exp[FR.market_of(s)]]
+    late = lambda s: (_last_close_date(out[s]) or date.min) < exp[FR.market_of(s)]
+    todo = [s for s in stale if late(s) and _last_close_date(out[s])]
+
+    def one(s):
+        try:
+            return s, add_last_session(out[s], P.last_quote(s), exp[FR.market_of(s)])
+        except Exception:
+            return s, None
+    if todo:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            found = {s: x for s, x in ex.map(one, todo) if x is not None}
+        out.update(found)
+        log(f"  dernière séance complétée par le dernier cours : {len(found)}/{len(todo)} titres")
+    still = [s for s in stale if late(s)]
     if still:
         log(f"  ALERTE fraîcheur : {len(still)} titres toujours sans la séance attendue, ex. {still[:8]}")
     return still
