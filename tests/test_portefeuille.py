@@ -159,3 +159,13 @@ def test_new_rates_are_loaded_on_demand_only():
     import site_build as SB
     main, det = SB.split_payload({"companies": [], "fx_d": {"GBP": {"d0": "2025-01-01", "dt": [0], "v": [1.2]}}})
     assert "fx_d" not in main and det["__ext__"]["fx_d"]["GBP"]["v"] == [1.2] and main["ext"] == ["fx_d"]
+
+
+def test_splits_reach_the_page_and_stay_in_the_saved_data(monkeypatch):
+    """Les divisions étaient retirées juste avant la publication : la page doit les recevoir."""
+    import update_data as U
+    monkeypatch.setattr(U, "log", lambda *a: None)
+    monkeypatch.setattr(U.ETF, "OUT", "/nonexistent")
+    p = {"companies": [{"id": "KLAC", "ticker": "KLAC", "index": "SP500", "country": "US", "hq": "", "last_px": 200.0, "spl": [["2026-06-12", 10.0]]}]}
+    out = U.attach_news(p)
+    assert out["companies"][0]["spl"] == [["2026-06-12", 10.0]] and p["companies"][0]["spl"]

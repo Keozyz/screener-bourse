@@ -92,7 +92,8 @@ def test_mobile_buttons_are_large_and_do_not_overlap():
         # la croix ne recouvre pas le texte de l'en-tête
         assert ch.js("""(()=>{const c=document.querySelector('#drawer .close').getBoundingClientRect(),w=document.createTreeWalker(document.querySelector('#drawer .close').parentElement,4);
           while(w.nextNode()){const n=w.currentNode;if(!n.data.trim()||n.parentElement.closest('.close'))continue;const g=document.createRange();g.selectNodeContents(n);
-            for(const r of g.getClientRects())if(r.right>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom)return n.data;}return '';})()""") == ""
+            const m=n.parentElement.closest('.dmeta'),R=m?m.getBoundingClientRect().right:1e9; // ligne qui défile : le texte coupé n'est pas affiché
+            for(const r of g.getClientRects())if(Math.min(r.right,R)>c.left&&r.left<c.right&&r.bottom>c.top&&r.top<c.bottom)return n.data;}return '';})()""") == ""
         assert ch.js("document.documentElement.scrollWidth<=innerWidth")
 
 

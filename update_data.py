@@ -1066,8 +1066,6 @@ def attach_news(payload):
     out["companies"], out["funds"], out["fpages"], out["f13_cov"] = F13.attach(out["companies"], load_json(os.path.join(DATA_DIR, "funds13f.json"), {}))
     if os.path.exists(ETF.OUT):  # lot 6 : ETF, compositions (N-PORT, SEC) et séries mensuelles du simulateur
         out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
-    for c in out["companies"]:
-        c.pop("spl", None)  # ne sert qu'à ces deux calculs
     try:
         out["alerts"] = AL.build(out["companies"], out.get("etfs"))
     except Exception as e:  # jamais bloquant pour la publication

@@ -1831,7 +1831,7 @@ function base100(a,i0,N){let b=null;const out=new Array(a.length).fill(null);for
 /*<SERIES*/
 let EXT=null,EXT_P=null;
 function extLoad(){if(EXT)return Promise.resolve(EXT);
-  if(!DATA.split){EXT={idx_w:{},fx:DATA.fx_hist||null,fx_m:DATA.fx_m||{}};Object.entries(DATA.markets||{}).forEach(([k,m])=>{if(m.chart&&m.chart.w)EXT.idx_w[k]=m.chart.w;});return Promise.resolve(EXT);}
+  if(!DATA.split){EXT={idx_w:{},fx:DATA.fx_hist||null,fx_d:DATA.fx_d||null,fx_m:DATA.fx_m||{}};Object.entries(DATA.markets||{}).forEach(([k,m])=>{if(m.chart&&m.chart.w)EXT.idx_w[k]=m.chart.w;});return Promise.resolve(EXT);}
   if(!(DATA.ext||[]).length||!window.__fetchJSON){EXT={};return Promise.resolve(EXT);}
   return EXT_P||(EXT_P=window.__fetchJSON('data/ext.json',DATA.generated).then(d=>EXT=d||{},()=>EXT={}));}
 const IDX_CCY={SP500:'USD',STOXX600:'EUR',FR1B:'EUR'};
@@ -3985,7 +3985,7 @@ const PFV={
       ${pfFx(rows)?pfTile('Dont effet de change',moneyS2(tot.fxp),`achats au taux de leur date, en ${st.ccy}`,'','pf_fx'):''}
       ${pfTile('Plus-values réalisées',moneyS2(tot.real),'ventes, frais déduits')}
       ${pfTile('Dernière séance',moneyS2(tot.day),nul(tot.dayp)?'':plain(pct(tot.dayp,2,true)))}
-      ${pfTile('Dividendes attendus / an',nul(dy.v)?D:plain(money(dy.v*tot.val)),nul(dy.v)?'':`rendement ${plain(pct(dy.v,2))}`)}
+      ${pfTile('Dividendes attendus / an',nul(dy.v)?D:plain(money(dy.v*tot.val)),nul(dy.v)?'':`<span>rendement</span> ${plain(pct(dy.v,2))}`)}
       ${pfTile('ROIC moyen',nul(rc.v)?D:plain(pct(rc.v,1)),rc.cover<.999&&rc.v!=null?`${fr(rc.cover*100,0)} % de la valeur couverte`:'pondéré par la valeur','','roic')}</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Répartition par position</div>${pfDonut(open.map(r=>({n:r.c?r.c.ticker+' · '+r.c.name:r.sid,v:r.val})),{title:'Positions',center:'Valeur'})}</div>
       <div id="pfHist"><div class="chartc"><div class="ct">Valeur du portefeuille</div><div class="mut">Chargement de l'historique des cours…</div></div></div></div>

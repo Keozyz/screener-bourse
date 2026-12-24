@@ -212,6 +212,23 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   `tests/test_lot6.py` sur des exemples calculés à la main. Compositions complètes chargées à la demande (`data/etf/`).
 - Drapeaux : `etf`, `etfx` (chevauchement) et `sim` (simulateur) dans `FEATURES`.
 
+## Calculs, prix et portefeuille
+
+- **Cours** : corrigés des divisions d'actions, pas des dividendes (liste, graphiques, cours en séance). La fiche donne en plus la
+  performance dividendes réinvestis depuis le 1er janvier et sur un an.
+- **Objectifs des analystes** : enregistrés en prix, avec leur date ; le potentiel est recalculé partout au cours affiché.
+- **Mise à jour du soir** : capitalisation, multiples, rendements et potentiel sont recalculés au dernier cours depuis les valeurs
+  de la dernière collecte complète (clé `base` de `data/latest.json`, jamais publiée). Sans cette clé, ils restent tels quels.
+- **Valeurs écartées** : seuils dans `BOUNDS` (`ratios.py`), listés dans la page Méthodologie. Dividende inconnu ≠ dividende nul.
+- **Divisions d'actions** : 10 ans (`split_history` dans `update_data.py`), attributions gratuites européennes comprises, scissions
+  écartées. Les opérations saisies ne sont jamais modifiées : la correction se fait à l'affichage. La case « déjà corrigé dans la
+  saisie » (onglet Opérations, dernière colonne de l'export CSV) la désactive pour une opération.
+- **Change** : taux quotidiens sur 10 ans (`fx_daily`, chargés à la demande avec `data/ext.json`). Chaque achat et chaque vente est
+  converti au taux de sa date ; un taux inconnu est signalé et remplacé par le taux actuel.
+- **Moyennes du portefeuille** : harmonique pour le PER et le PER prévisionnel ; performance = 1 / Σ(poids / (1 + performance)) − 1.
+- **Synchronisation** : portefeuille et liste sont fusionnés geste par geste ; un compte modifié entre la lecture et l'écriture est
+  relu avant d'être écrit.
+
 ## Lot 7 : notes et alertes
 
 - **Notes** : 500 caractères au plus, une par titre de « Ma liste », datée au moment de la dernière modification avec le cours du jour.
