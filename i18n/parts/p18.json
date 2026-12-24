@@ -1,0 +1,9 @@
+{
+"Un autre appareil modifie le compte : nouvel essai dans une minute.":"Another device is changing the account: retrying in a minute.",
+"Connexion par lien":"Sign in by link",
+"Ce lien connecte cet appareil au compte":"This link signs this device in to the account",
+"Si vous continuez, la liste et les notes de cet appareil seront ajoutées à ce compte. Refusez si cette adresse n'est pas la vôtre.":"If you continue, the list and notes on this device will be added to that account. Decline if this address is not yours.",
+"Continuer":"Continue",
+"Refuser":"Decline",
+"Réessayer":"Try again"
+}

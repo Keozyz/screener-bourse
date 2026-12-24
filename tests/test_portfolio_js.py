@@ -80,3 +80,16 @@ def test_csv_import_french_and_errors():
 def test_pence_and_unknown_fx():
     assert run(JS, "fxUsd('GBp',{GBP:1.25})") == 0.0125
     assert run(JS, "fxUsd('NOK',{USD:1})") is None
+
+
+def test_merge_of_portfolios_saved_before_dated_operations():
+    """Portefeuilles d'avant les dates de modification : le plus récent fait foi, une suppression ancienne ne revient pas."""
+    op = lambda i, m="": f"{{id:'{i}',t:'B',sid:'A',q:1,p:1,d:'2026-01-01'{m}}}"
+    ids = lambda a, b: sorted(o["id"] for o in run(JS, f"pfMerge(pfNorm({a}),pfNorm({b}))")["ops"])
+    old, new = f"{{u:80,ops:[{op('x')},{op('y')}]}}", f"{{u:100,ops:[{op('x')}]}}"
+    assert ids(old, new) == ids(new, old) == ["x"]
+    # une opération datée n'est jamais perdue, quel que soit l'autre côté
+    assert ids(f"{{u:80,ops:[{op('z', ',m:90')}]}}", new) == ["x", "z"]
+    assert ids(f"{{u:80,ops:[{op('x', ',m:90')}]}}", "{u:100,ops:[],del:{x:95}}") == []
+    r = run(JS, f"pfApply(pfNorm({new}),[],500)")
+    assert r["del"] == {"x": 500} and r["u"] == 500 and r["u0"] == 100

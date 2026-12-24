@@ -1022,7 +1022,7 @@ function i18nStart(){ // page entière puis tout ce qui s'y ajoute
     else if(m.type==='attributes'){const o=m.target.getAttribute(m.attributeName);if(o&&!m.target.closest(I18N_SKIP)){const v=tr(o);if(v!==o)m.target.setAttribute(m.attributeName,v);}}}});
   I18N_OBS.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR});
 }
-function setLang(l){if(l!=='fr'&&l!=='en')return;store.set('lang',l);if(typeof acctQueue==='function')acctQueue();setTimeout(()=>location.reload(),typeof acctOn==='function'&&acctOn()?950:0);}
+function setLang(l){if(l!=='fr'&&l!=='en')return;store.set('lang',l);if(typeof ACCT!=='undefined'&&ACCT.s)store.set('lang_new',l);location.reload();} // « lang_new » : à envoyer au compte au rechargement
 // texte de données dans sa langue d'origine (description Yahoo en anglais, notes MOAT en français, actualités) : jamais
 // traduit automatiquement ; un petit libellé le signale quand il n'est pas dans la langue choisie.
 const OL={en:'texte original en anglais',fr:'texte original en français'};
@@ -3348,15 +3348,34 @@ function sbErr(j,status){
   for(const [re,fr] of T) if(re.test(m)) return fr;
   return status===0?'Service de comptes injoignable : vérifiez votre connexion.':'Erreur du service de comptes'+(m?' : '+m:' ('+status+')')+'.';
 }
-// Fusion de la liste de cet appareil et de celle du compte : union, date d'ajout la plus ancienne (et son cours) gardée
-function wlMerge(a,b){
-  const m=new Map();
-  [...(a||[]),...(b||[])].forEach(e=>{if(!e||typeof e.id!=='string')return;const o=m.get(e.id);
-    if(!o) m.set(e.id,{id:e.id,d:e.d||null,px:e.px||null}); else if(e.d&&(!o.d||e.d<o.d)) m.set(e.id,{id:e.id,d:e.d,px:e.px||o.px||null});});
+// Trace des gestes de « Ma liste » : {société: [dernier ajout, dernier retrait]} en millisecondes. Le geste le plus récent gagne.
+// Gardée dans visits (et non dans watchlist, dont la taille et les notes sont contrôlées par la base).
+function wlLogNorm(x){
+  const o={},ok=v=>typeof v==='number'&&v>0&&v<1e14?Math.floor(v):0;
+  if(x&&typeof x==='object'&&!Array.isArray(x))Object.keys(x).forEach(id=>{const v=x[id];if(id.length<=40&&id!=='__proto__'&&Array.isArray(v)&&(ok(v[0])||ok(v[1])))o[id]=[ok(v[0]),ok(v[1])];});
+  return o;
+}
+function wlLogMerge(a,b){
+  a=wlLogNorm(a);b=wlLogNorm(b);const o={};
+  new Set([...Object.keys(a),...Object.keys(b)]).forEach(id=>{const x=a[id]||[0,0],y=b[id]||[0,0];o[id]=[Math.max(x[0],y[0]),Math.max(x[1],y[1])];});
+  const k=Object.keys(o);if(k.length<=1500)return o;
+  return Object.fromEntries(k.sort((x,y)=>Math.max(...o[y])-Math.max(...o[x])).slice(0,1500).map(id=>[id,o[id]]));
+}
+// Fusion de deux listes : union, moins les titres retirés depuis leur dernier ajout. Date d'ajout la plus ancienne (et son cours),
+// ou la plus récente quand le titre a été remis après un retrait. Une note écrite avant le retrait ne revient pas.
+function wlMerge(a,b,log){
+  log=log||{};
+  const m=new Map(),L=[...(a||[]),...(b||[])].filter(e=>e&&typeof e.id==='string'),back=id=>!!(log[id]&&log[id][1]);
+  L.forEach(e=>{const g=log[e.id];if(g&&g[1]>g[0])return;const o=m.get(e.id);
+    if(!o) m.set(e.id,{id:e.id,d:e.d||null,px:e.px||null});
+    else if(e.d&&(!o.d||(back(e.id)?e.d>o.d:e.d<o.d))) m.set(e.id,{id:e.id,d:e.d,px:e.px||(back(e.id)?null:o.px)||null});});
   const nt=new Map(); // note la plus récente des deux côtés
-  [...(a||[]),...(b||[])].forEach(e=>{if(e&&typeof e.id==='string'&&e.nd&&(!nt.has(e.id)||e.nd>nt.get(e.id).nd))nt.set(e.id,{n:e.n,nd:e.nd,...(e.np?{np:e.np}:{})});});
+  L.forEach(e=>{if(e.nd&&(!nt.has(e.id)||e.nd>nt.get(e.id).nd))nt.set(e.id,{n:e.n,nd:e.nd,...(e.np?{np:e.np}:{})});});
+  nt.forEach((v,id)=>{if(back(id)){const x=new Date(log[id][1]).toISOString();if(v.nd<x)nt.set(id,{n:'',nd:x});}});
   return [...m.values()].slice(0,500).map(e=>nt.has(e.id)?{...e,...nt.get(e.id)}:e);
 }
+// Égalité de deux valeurs JSON, quel que soit l'ordre des clés (la base les réordonne)
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(y=>[y,x[y]])):x);
 // Photo des actions suivies : cours, note arrondie, tendance
 function wnSnap(list){const o={};list.forEach(c=>{o[c.id]={px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null,s:typeof c.score==='number'?Math.round(c.score):null,g:c.signal||null};});return o;}
 // Mémoire des visites : « cur » = photo des données vues en dernier, « base » = photo des données précédentes (point de comparaison)
@@ -3435,72 +3454,147 @@ function acctSave(s){ACCT.s=s;if(s)store.set(SBK,JSON.stringify(s));else store.r
 function acctSet(j,user){acctSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),
   user:j.user?{id:j.user.id,email:j.user.email}:(user||(ACCT.s&&ACCT.s.user)||null)});}
 const acctRedirect=()=>location.origin+location.pathname;
-async function sbFetch(path,opt={},auth=true){
+// auth : vrai (session de cet appareil), faux (aucune), ou un jeton précis (lien reçu par e-mail, pas encore accepté)
+async function sbFetch(path,opt={},auth=true,again=false){
   if(!acctOn()) throw new Error('Les comptes ne sont pas encore activés.');
   const h={apikey:SUPA.key,'Content-Type':'application/json',...(opt.headers||{})};
-  if(auth){await sbFresh();if(!ACCT.s) throw new Error('Session expirée : reconnectez-vous.');h.Authorization='Bearer '+ACCT.s.access_token;}
-  let r;try{r=await fetch(SUPA.url+path,{...opt,headers:h});}catch(e){throw new Error(sbErr(null,0));}
-  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
-  if(!r.ok){if(auth&&r.status===401)acctSave(null);throw new Error(sbErr(j,r.status));}
+  if(auth===true){await sbFresh();if(!ACCT.s) throw new Error('Session expirée : reconnectez-vous.');h.Authorization='Bearer '+ACCT.s.access_token;}
+  else if(auth) h.Authorization='Bearer '+auth;
+  const fail=(j,s)=>Object.assign(new Error(sbErr(j,s)),{status:s,why:j?[j.error_code,j.code,j.error,j.msg,j.message,j.error_description].filter(Boolean).join(' '):''});
+  let r,t;try{r=await fetch(SUPA.url+path,{...opt,headers:h,...(AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})});t=await r.text();}catch(e){throw fail(null,0);}
+  let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+  if(!r.ok){
+    if(auth===true&&r.status===401&&!again){await sbFresh(h.Authorization.slice(7));return sbFetch(path,opt,true,true);} // jeton refusé : un seul renouvellement, puis un seul nouvel essai
+    throw fail(j,r.status);}
   return j;
 }
+// Refus réel du jeton de renouvellement (à distinguer d'une panne, d'une limite de débit ou d'une page d'erreur)
+const sbDead=e=>[400,401,403].includes(e.status)&&/refresh.?token|session|invalid_grant|jwt|validation_failed|user.{0,8}(not.?found|banned)/i.test(e.why||'');
 let _sbRf=null;
-async function sbFresh(){ // renouvelle le jeton une minute avant son expiration
-  const s=ACCT.s;if(!s||s.expires_at-60>Date.now()/1000) return;
-  if(!_sbRf) _sbRf=(async()=>{try{acctSet(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false));}
-    catch(e){acctSave(null);acctUI();}finally{_sbRf=null;}})();
+// Renouvelle le jeton une minute avant son expiration, ou tout de suite si « bad » (jeton que le service vient de refuser)
+async function sbFresh(bad){
+  const ok=()=>!ACCT.s||(bad?ACCT.s.access_token!==bad:ACCT.s.expires_at-60>Date.now()/1000);
+  const adopt=()=>{ // jeton déjà renouvelé par un autre onglet
+    try{const o=JSON.parse(store.get(SBK)||'null'),s=ACCT.s;
+      if(o&&s&&o.refresh_token&&o.refresh_token!==s.refresh_token&&o.user&&s.user&&o.user.id===s.user.id&&o.expires_at>s.expires_at){ACCT.s=o;return true;}}catch(e){}return false;};
+  if(ok()) return;
+  if(!_sbRf) _sbRf=(async()=>{
+    const go=async()=>{adopt();if(ok())return;const s=ACCT.s;
+      try{const j=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false);if(ACCT.s===s)acctSet(j);}
+      catch(e){if(ACCT.s!==s||adopt())return;
+        if(sbDead(e)){acctSave(null);acctUI();return;}
+        if(bad||s.expires_at<=Date.now()/1000+5) throw e;}}; // panne : la session est gardée ; le jeton actuel sert encore s'il est valable
+    return navigator.locks?navigator.locks.request('screenx_refresh',go):go();})().finally(()=>{_sbRf=null;});
   await _sbRf;
 }
 function wnMem(){try{const m=JSON.parse(store.get(WNK)||'null');return m&&typeof m==='object'?m:{};}catch(e){return {};}}
 function wnMemSet(m){try{store.set(WNK,JSON.stringify(m));}catch(e){}}
-async function acctPull(){ // liste et visites du compte, fusionnées avec celles de cet appareil
-  if(!ACCT.s||!ACCT.s.user) return;
-  ACCT.sync='…';acctUI();pushGuard();
-  const q=c=>sbFetch(`/rest/v1/profiles?select=${c}&user_id=eq.${encodeURIComponent(ACCT.s.user.id)}`);
-  let rows;
-  try{rows=await q(ACCT.noPf?'watchlist,visits':'watchlist,visits,portfolio');}
-  catch(e){if(!/portfolio/.test(e.message))throw e;ACCT.noPf=true;rows=await q('watchlist,visits');} // colonne pas encore créée (supabase/portfolio.sql)
-  const r=(rows&&rows[0])||{};
-  if(!ACCT.noPf){const rp=pfNorm(r.portfolio||null),lp=pfNorm(store.get(pfKey()));PF.data=rp.u>=lp.u?rp:lp;PF.hist=null;store.set(pfKey(),JSON.stringify(PF.data));ACCT.pfReady=true;}
-  else pfLoadLocal();
-  const merged=wlMerge([...WL.values()],Array.isArray(r.watchlist)?wlParse(JSON.stringify(r.watchlist)):[]);
-  WL.clear();merged.forEach(e=>WL.set(e.id,e));saveWL(true);
-  wnMemSet(wnPick(wnMem(),r.visits));
-  if(I18N_ON&&!ACCT.noLang){ // langue du compte (colonne facultative, supabase/lang.sql) : suivie d'un appareil à l'autre
-    try{const rl=((await q('lang'))||[])[0]||{};ACCT.langReady=true;
-      if((rl.lang==='fr'||rl.lang==='en')&&rl.lang!==LANG){store.set('lang',rl.lang);location.reload();return;}}
-    catch(e){if(!/lang/.test(e.message))throw e;ACCT.noLang=true;}}
-  if(featOn('alerts')&&!ACCT.noAl){ // réglages d'alertes (colonne facultative, supabase/alertes.sql) : les plus récents gagnent
-    try{const ra=alNorm((((await q('alerts'))||[])[0]||{}).alerts);ACCT.alReady=true;if(ra.u>alCfg().u){AL.cfg=ra;store.set('alerts',JSON.stringify(ra));}}
-    catch(e){if(!/alerts/.test(e.message))throw e;ACCT.noAl=true;}}
-  AL.ids=null;await acctPush();syncWL();if(st.tab==='al')renderAl();if(st.tab==='wn')renderWN();if(st.tab==='pf')renderPF();
+const wlLogGet=()=>{try{const x=JSON.parse(store.get('wl_log')||'null');return {u:x&&typeof x.u==='string'?x.u:'',m:wlLogNorm(x&&x.m)};}catch(e){return {u:'',m:{}};}};
+const wlLogSet=x=>store.set('wl_log',JSON.stringify(x));
+function wlLogAdd(ids,add){const L=wlLogGet(),now=Date.now();ids.forEach(id=>{const v=L.m[id]||[0,0];v[add?0:1]=Math.max(now,v[0]+1,v[1]+1);L.m[id]=v;});wlLogSet({u:L.u,m:wlLogMerge(L.m,{})});}
+// Connexion à un autre compte que celui suivi par cet appareil : ses anciens retraits n'effacent rien dans ce compte, et la liste affichée est reprise
+function wlOwn(uid,login){const L=wlLogGet();if(L.u===uid)return;
+  if(login){const now=Date.now();L.m={};WL.forEach((e,id)=>{L.m[id]=[now,0];});}
+  wlLogSet({u:uid,m:L.u&&!login?{}:L.m});}
+// Lecture du compte ; une colonne facultative pas encore créée est ignorée (supabase/portfolio.sql, lang.sql, alertes.sql)
+const ACOL=[['portfolio','noPf'],['lang','noLang'],['alerts','noAl']];
+async function acctRead(uid){
+  for(;;){
+    const c=['watchlist','visits','updated_at',...ACOL.filter(x=>!ACCT[x[1]]).map(x=>x[0])].join(',');
+    try{const rows=await sbFetch(`/rest/v1/profiles?select=${c}&user_id=eq.${encodeURIComponent(uid)}`);return rows&&rows[0]||null;}
+    catch(e){const x=ACOL.find(y=>!ACCT[y[1]]&&new RegExp('\\b'+y[0]+'\\b').test(e.message));if(!x)throw e;ACCT[x[1]]=true;}
+  }
 }
-async function acctPush(){
-  if(!ACCT.s||!ACCT.s.user) return;
-  await sbFetch('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({user_id:ACCT.s.user.id,watchlist:[...WL.values()],visits:wnMem(),...(ACCT.pfReady&&!ACCT.noPf?{portfolio:PF.data}:{}),...(I18N_ON&&ACCT.langReady&&!ACCT.noLang?{lang:LANG}:{}),...(ACCT.alReady&&!ACCT.noAl?{alerts:alCfg()}:{}),updated_at:new Date().toISOString()})});
-  ACCT.sync=new Date().toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});acctUI();
+// Fusionne le compte lu avec cet appareil ; rend le contenu à écrire et ce qui a changé ici. Aucune attente : rien ne peut s'intercaler.
+function acctMerge(r){
+  const v=r&&r.visits&&typeof r.visits==='object'?r.visits:{},{wl:rlog,...rv}=v,L=wlLogGet(),log=wlLogMerge(L.m,rlog);
+  const w0=canon([...WL.values()]),remote=r&&Array.isArray(r.watchlist)?wlParse(JSON.stringify(r.watchlist)):[];
+  const merged=wlMerge(wlMerge([...WL.values()],wlParse(store.get('watchlist')),log),remote,log);
+  WL.clear();merged.forEach(e=>WL.set(e.id,e));wlLogSet({u:L.u,m:log});saveWL(true);
+  wnMemSet(wnPick(wnMem(),rv));
+  const ch={wl:canon(merged)!==w0},body={watchlist:merged,visits:{...wnMem(),wl:log}};
+  if(!ACCT.noPf){const p0=canon(PF.data);PF.data=pfMerge(pfMerge(PF.data,pfNorm(store.get(pfKey()))),pfNorm(r&&r.portfolio||null));
+    ch.pf=canon(PF.data)!==p0;store.set(pfKey(),JSON.stringify(PF.data));body.portfolio=PF.data;}
+  if(featOn('alerts')&&!ACCT.noAl){const ra=alNorm(r&&r.alerts);if(ra.u>alCfg().u){AL.cfg=ra;store.set('alerts',JSON.stringify(ra));ch.al=true;}body.alerts=alCfg();}
+  if(I18N_ON&&!ACCT.noLang){ // langue du compte, sauf si elle vient d'être choisie ici (« lang_new » jusqu'à l'enregistrement)
+    const rl=r&&(r.lang==='fr'||r.lang==='en')?r.lang:null,mine=store.get('lang_new')||null;body.lang=mine||rl||LANG;
+    if(rl&&!mine&&rl!==store.get('lang')){store.set('lang',rl);}ch.lang=body.lang!==LANG;}
+  return {body,ch};
+}
+// Lire, fusionner, puis écrire seulement si le compte n'a pas bougé depuis la lecture ; sinon recommencer.
+async function acctOnce(){
+  const uid=ACCT.s.user.id,here=()=>!!(ACCT.s&&ACCT.s.user&&ACCT.s.user.id===uid),all={};
+  wlOwn(uid);
+  for(let i=0;;i++){
+    if(i===8) throw Object.assign(new Error('Un autre appareil modifie le compte : nouvel essai dans une minute.'),{status:409});
+    if(i) await new Promise(k=>setTimeout(k,60*i+Math.random()*250));
+    const r=await acctRead(uid);if(!here())return all;
+    const {body,ch}=acctMerge(r);Object.keys(ch).forEach(k=>{all[k]=all[k]||ch[k];});
+    if(r&&Object.keys(body).every(k=>canon(body[k])===canon(r[k]===undefined?null:r[k]))){langDone(body.lang);return all;}
+    const at=new Date(Math.max(Date.now(),(r&&Date.parse(r.updated_at)||0)+1)).toISOString(),ret={Prefer:'return=representation'};
+    const w=r?await sbFetch(`/rest/v1/profiles?select=updated_at&user_id=eq.${encodeURIComponent(uid)}&updated_at=eq.${encodeURIComponent(r.updated_at)}`,{method:'PATCH',headers:ret,body:JSON.stringify({...body,updated_at:at})})
+      :await sbFetch('/rest/v1/profiles?select=updated_at',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify({user_id:uid,...body,updated_at:at})});
+    if(w&&w.length){langDone(body.lang);return all;}
+    if(!here())return all;
+  }
+}
+const langDone=l=>{if(l&&store.get('lang_new')===l)store.remove('lang_new');};
+// Une seule synchronisation à la fois ; une demande arrivée entre-temps en relance une à la fin.
+let _sy=null,_syMore=false;
+function acctSync(boot){
+  if(!ACCT.s||!ACCT.s.user||!acctOn()) return Promise.resolve();
+  if(_sy){_syMore=true;return _sy;}
+  clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);ACCT.dirty=true;ACCT.sync='…';acctUI();
+  _sy=(async()=>{
+    const ch={};
+    do{_syMore=false;Object.entries(await acctOnce()).forEach(([k,v])=>{ch[k]=ch[k]||v;});}while(_syMore&&ACCT.s);
+    if(!ACCT.s)return;
+    ACCT.dirty=false;ACCT.syncAt=Date.now();ACCT.sync=new Date().toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});if(ACCT.syncErr){ACCT.syncErr=false;ACCT.err='';}acctUI();
+    if(boot&&ch.lang){location.reload();return;}
+    acctShow(ch,boot);
+  })().catch(e=>{ACCT.sync='';ACCT.err=e.message;ACCT.syncErr=true;acctUI();
+    if(ACCT.s&&(!e.status||e.status>=409)) ACCT.retryT=setTimeout(()=>acctSync().catch(()=>{}),60000);throw e;}).finally(()=>{_sy=null;});
+  return _sy;
+}
+// Affiche ce qui a changé, sans effacer une saisie en cours
+function acctShow(ch,force){
+  const busy=[...document.querySelectorAll('#tab-pf input')].some(i=>i.type!=='radio'&&i.type!=='file'&&i.value!==i.defaultValue);
+  AL.ids=null;
+  if(ch.wl||force)syncWL();
+  if(ch.pf||force){PF.hist=null;PF.look=null;}
+  if(st.tab==='al'&&(ch.wl||ch.pf||ch.al||force))renderAl();
+  if(st.tab==='wn'&&(ch.wl||force))renderWN();
+  if(st.tab==='pf'&&(ch.pf||force)&&!busy)renderPF();
 }
 function acctQueue(){ // enregistrement différé dans le compte après une modification
   if(!ACCT.s||!acctOn()) return;
-  clearTimeout(ACCT.pushT);ACCT.pushT=setTimeout(()=>acctPush().catch(e=>{ACCT.sync='';ACCT.err=e.message;acctUI();}),900);
+  ACCT.dirty=true;clearTimeout(ACCT.pushT);ACCT.pushT=setTimeout(()=>acctSync().catch(()=>{}),900);
+}
+async function acctIn(){wlOwn(ACCT.s.user.id,true);pfLoadLocal();pushGuard();await acctSync(true);} // après une connexion
+addEventListener('online',()=>acctSync().catch(()=>{}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACCT.s&&(ACCT.dirty||Date.now()-(ACCT.syncAt||0)>3e5))acctSync().catch(()=>{});});
+// Lien reçu par e-mail : rien n'est enregistré ni envoyé avant l'accord de la personne
+async function acctLink(){
+  const a=ACCT.ask;if(!a)return;ACCT.err='';
+  try{const u=await sbFetch('/auth/v1/user',{},a.h.access_token);if(ACCT.ask!==a)return;a.user={id:u.id,email:u.email};}
+  catch(e){ACCT.err=e.status===401||e.status===403?'Ce lien a expiré ou a déjà servi : demandez-en un nouveau.':e.message;if(e.status===401||e.status===403)ACCT.ask=null;}
+  acctOpen();
+}
+async function acctLinkOk(){
+  const a=ACCT.ask;if(!a||!a.user)return;ACCT.ask=null;
+  acctSave({access_token:a.h.access_token,refresh_token:a.h.refresh_token,expires_at:a.h.expires_at,user:a.user});
+  if(a.h.type==='recovery')ACCT.recovery=true;else ACCT.msg=a.h.type==='signup'?'Adresse confirmée : vous êtes connecté.':'Vous êtes connecté.';
+  acctUI();acctRender();await acctIn().catch(()=>{});
 }
 async function acctBoot(){
   acctLoad();pfLoadLocal();
   const h=authHash(location.hash);
   if(h) history.replaceState(null,'',location.pathname+location.search); // avant la lecture de l'état de la vue dans l'adresse
   if(!acctOn()){acctUI();return;}
-  try{
-    if(h&&h.error){ACCT.err=h.error;acctOpen();}
-    else if(h){
-      acctSave({...h,user:null});
-      const u=await sbFetch('/auth/v1/user');ACCT.s.user={id:u.id,email:u.email};acctSave(ACCT.s);
-      if(h.type==='recovery'){ACCT.recovery=true;acctOpen();}
-      else{ACCT.msg=h.type==='signup'?'Adresse confirmée : vous êtes connecté.':'Vous êtes connecté.';acctOpen();}
-      await acctPull();
-    } else if(ACCT.s) await acctPull();
-  }catch(e){ACCT.err=e.message;ACCT.sync='';}
   acctUI();
+  if(h&&h.error){ACCT.err=h.error;acctOpen();}
+  else if(h){ACCT.ask={h};await acctLink();return;}
+  if(ACCT.s&&ACCT.s.user){pushGuard();await acctSync(true).catch(()=>{});}
 }
 const acctEmail=()=>ACCT.s&&ACCT.s.user&&ACCT.s.user.email||'';
 function acctUI(){
@@ -3510,7 +3604,7 @@ function acctUI(){
   if($('#acctDlg').classList.contains('open')) acctRender();
 }
 function acctOpen(){ACCT_OPENER=document.activeElement;$('#acctDlg').classList.add('open');acctRender();const i=$('#acctDlg input')||$('#acctDlg button');if(i)i.focus();}
-function acctClose(){$('#acctDlg').classList.remove('open');ACCT.msg='';ACCT.err='';if(ACCT.mode==='chpw')ACCT.mode='in';
+function acctClose(){$('#acctDlg').classList.remove('open');if(ACCT.ask){ACCT.ask=null;acctSync(true).catch(()=>{});}ACCT.msg='';ACCT.err='';if(ACCT.mode==='chpw')ACCT.mode='in';
   const o=ACCT_OPENER&&ACCT_OPENER.isConnected&&ACCT_OPENER!==document.body?ACCT_OPENER:$('#acctBtn');ACCT_OPENER=null;if(o&&o.focus)o.focus();}
 let ACCT_OPENER=null;
 function acctRender(){
@@ -3522,7 +3616,10 @@ function acctRender(){
   let body;
   if(!acctOn()) body=`<h3>Comptes ScreenX</h3><p>Les comptes ne sont pas encore activés sur ce site. En attendant, votre liste est enregistrée sur cet appareil et la page « Quoi de neuf » fonctionne déjà.</p>
     <button class="abtn" data-acct="wn">Voir « Quoi de neuf »</button>`;
-  else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${ACCT.recovery?'':pw('aPwOld','current-password','Mot de passe actuel')}${pw('aPw','new-password','Nouveau mot de passe (10 caractères minimum)',1)}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
+  else if(ACCT.ask) body=ACCT.ask.user?`<h3>${ACCT.ask.h.type==='recovery'?'Mot de passe oublié':'Connexion par lien'}</h3>${note}<p>Ce lien connecte cet appareil au compte <b class="notr">${esc(ACCT.ask.user.email)}</b>.</p>
+    <p class="mut">Si vous continuez, la liste et les notes de cet appareil seront ajoutées à ce compte. Refusez si cette adresse n'est pas la vôtre.</p><div class="arow"><button class="abtn" data-acct="linkok">Continuer</button><button class="abtn sec" data-acct="linkno">Refuser</button></div>`
+    :`<h3>Connexion par lien</h3>${note}<div class="arow"><button class="abtn" data-acct="linkre">Réessayer</button><button class="abtn sec" data-acct="linkno">Refuser</button></div>`;
+  else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${ACCT.recovery?'':pw('aPwOld','current-password','Mot de passe actuel')}${pw('aPw','new-password','Nouveau mot de passe (10 caractères minimum)',1)}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}${ACCT.recovery?'':cap}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
   else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b class="notr">${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
     <div class="arow"><button class="abtn" data-acct="pf">Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
     <a class="alink" data-amode="chpw">Changer mon mot de passe</a> · <a class="alink" data-acct="outall">Se déconnecter de tous les appareils</a>
@@ -3549,10 +3646,10 @@ async function acctSubmit(kind,f){
       const w=lockWait();if(w) throw new Error(`Trop d'essais sur cet appareil : réessayez dans ${fmtWait(w)}.`);
       let j;try{j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(capBody({email:em,password:pw}))},false);}
       catch(x){if(/incorrect/.test(x.message)){lockFail();await new Promise(r=>setTimeout(r,800));}throw x;}
-      lockReset();acctSet(j);ACCT.msg='Vous êtes connecté.';acctRender();await acctPull();}
+      lockReset();acctSet(j);ACCT.msg='Vous êtes connecté.';acctRender();await acctIn();}
     else if(kind==='up'){const bad=pwCheck(pw,em);if(bad) throw new Error(bad);
       const j=await sbFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(acctRedirect()),{method:'POST',body:JSON.stringify(capBody({email:em,password:pw}))},false);
-      if(j&&j.access_token){acctSet(j);ACCT.msg='Compte créé : vous êtes connecté.';await acctPull();}
+      if(j&&j.access_token){acctSet(j);ACCT.msg='Compte créé : vous êtes connecté.';await acctIn();}
       else{ACCT.mode='in';ACCT.msg=`Compte créé. Ouvrez le lien envoyé à ${dv(em)} pour confirmer votre adresse, puis connectez-vous.`;}}
     else if(kind==='forgot'){const last=+store.get('screenx_recover')||0;
       if(Date.now()-last<60000) throw new Error('Un lien vient déjà d\'être demandé : patientez une minute avant d\'en redemander un.');
@@ -3565,7 +3662,7 @@ async function acctSubmit(kind,f){
       if(old){ // changement depuis « Mon compte » : le mot de passe actuel est vérifié d'abord (une session volée ne suffit pas)
         const w=lockWait();if(w) throw new Error(`Trop d'essais sur cet appareil : réessayez dans ${fmtWait(w)}.`);
         if(old.value===pw) throw new Error('Le nouveau mot de passe doit être différent de l\'ancien.');
-        let j;try{j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:acctEmail(),password:old.value})},false);}
+        let j;try{j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(capBody({email:acctEmail(),password:old.value}))},false);}
         catch(x){if(/incorrect/.test(x.message)){lockFail();throw new Error('Mot de passe actuel incorrect.');}throw x;}
         lockReset();acctSet(j);}
       await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});
@@ -3575,13 +3672,15 @@ async function acctSubmit(kind,f){
   ACCT.busy=false;acctUI();acctRender();
 }
 async function acctAction(a){ // a : action demandée
-  if(a==='close') return acctClose();
+  if(a==='close'||a==='linkno') return acctClose();
+  if(a==='linkok') return acctLinkOk();
+  if(a==='linkre') return acctLink();
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
   if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
   if(a==='outall'){if(!confirm('Se déconnecter sur tous les appareils, y compris celui-ci ?'))return;try{await sbFetch('/auth/v1/logout?scope=global',{method:'POST'});}catch(e){}a='out';}
-  if(a==='out'){await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
+  if(a==='out'){let kept=false;if(ACCT.dirty)try{await acctSync();}catch(e){kept=true;}clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}if(!kept)store.remove(pfKey());acctSave(null);ACCT.dirty=false;ACCT.err='';pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
-    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;store.remove(pfKey());acctSave(null);ACCT.pfReady=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
+    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;clearTimeout(ACCT.pushT);store.remove(pfKey());acctSave(null);ACCT.dirty=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
 }
 /* ---- page « Quoi de neuf » ---- */
 function wnCount(){
@@ -3638,9 +3737,30 @@ function pfNorm(raw){
     if(!t||typeof x.sid!=='string'||!x.sid||x.sid.length>40)return;
     if(!(q>0&&q<1e9&&p>0&&p<1e9&&f>=0&&f<1e9)||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
     let id=typeof x.id==='string'&&x.id.length<=40?x.id:'';while(!id||ids.has(id))id=Math.random().toString(36).slice(2,10);ids.add(id);
-    ops.push({id,t,sid:x.sid,q,p,f,d});});
+    ops.push({id,t,sid:x.sid,q,p,f,d,...(+x.m>0&&+x.m<1e14?{m:Math.floor(+x.m)}:{}),...(x.a===1?{a:1}:{})});});
   ops.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-  return {v:1,u:o&&+o.u>0?+o.u:0,ops:ops.slice(0,PF_MAX)};
+  const u=o&&+o.u>0?+o.u:0,del={},dk=o&&o.del&&typeof o.del==='object'&&!Array.isArray(o.del)?Object.keys(o.del):[];
+  dk.filter(k=>k.length<=40&&k!=='__proto__'&&+o.del[k]>0&&+o.del[k]<1e14).sort((a,b)=>o.del[b]-o.del[a]).slice(0,PF_MAX).forEach(k=>{del[k]=Math.floor(+o.del[k]);});
+  return {v:1,u,u0:o&&o.u0!=null&&+o.u0>=0?+o.u0:u,ops:ops.slice(0,PF_MAX),del};
+}
+// Fusion de deux portefeuilles, opération par opération : m = date de modification, del = trace datée des suppressions ; le geste le plus
+// récent gagne. Opération d'avant ces dates (sans m) : comme avant, c'est le portefeuille enregistré le plus tard (u0) qui fait foi.
+function pfMerge(a,b){
+  const del={},ops=new Map(),u0=Math.max(a.u0,b.u0);
+  [a,b].forEach(x=>Object.entries(x.del).forEach(([k,v])=>{del[k]=Math.max(del[k]||0,v);}));
+  const inA=new Set(a.ops.map(o=>o.id)),inB=new Set(b.ops.map(o=>o.id));
+  [[a,b,inB],[b,a,inA]].forEach(([x,y,inY])=>x.ops.forEach(o=>{
+    if(!o.m&&!inY.has(o.id)&&x.u0<y.u0)return;
+    const e=ops.get(o.id);
+    if(!e||(o.m||0)>(e.o.m||0)||((o.m||0)===(e.o.m||0)&&x.u0>e.u0))ops.set(o.id,{o,u0:x.u0});}));
+  return pfNorm({u:Math.max(a.u,b.u),u0,del,ops:[...ops.values()].map(e=>e.o).filter(o=>!(del[o.id]>=(o.m||0)))});
+}
+// Nouvelle liste d'opérations : date les ajouts et les modifications, garde la trace des suppressions
+function pfApply(data,list,now){
+  const old=new Map(data.ops.map(o=>[o.id,o])),n=pfNorm({...data,ops:list}),same=(x,y)=>['t','sid','q','p','f','d','a'].every(k=>x[k]===y[k]);
+  n.ops=n.ops.map(o=>{const e=old.get(o.id);old.delete(o.id);return e&&same(e,o)?e:{...o,m:Math.max(now,((e&&e.m)||0)+1,(n.del[o.id]||0)+1)};});
+  old.forEach((e,id)=>{n.del[id]=Math.max(now,(e.m||0)+1);});n.u=now;
+  return n;
 }
 // Positions au coût moyen pondéré : quantité, coût restant (frais d'achat inclus), plus-values réalisées (frais de vente déduits)
 function pfPositions(ops,until){
@@ -3717,11 +3837,12 @@ function pfCsvParse(txt,find){
 }
 /*<PF*/
 const PFT=[['ov','Vue d\'ensemble'],['alloc','Répartition'],['perf','Performance'],['qual','Qualité & risque'],['div','Dividendes'],['look','Via vos ETF'],['ops','Opérations']];
-const PF={data:{v:1,u:0,ops:[]},hist:null,form:null,msg:'',err:''};
+const PF={data:pfNorm(null),hist:null,form:null,msg:'',err:''};
 st.pft=pick(store.get('pft'),PFT.map(x=>x[0]),'ov');
 const pfKey=()=>'screenx_pf_'+(ACCT.s&&ACCT.s.user?ACCT.s.user.id:'');
-function pfLoadLocal(){PF.data=ACCT.s&&ACCT.s.user?pfNorm(store.get(pfKey())):{v:1,u:0,ops:[]};PF.hist=null;PF.look=null;}
-function pfSave(){PF.data.u=Date.now();AL.ids=null;PF.hist=null;PF.look=null;if(ACCT.s&&ACCT.s.user)store.set(pfKey(),JSON.stringify(PF.data));acctQueue();}
+function pfLoadLocal(){PF.data=pfNorm(ACCT.s&&ACCT.s.user?store.get(pfKey()):null);PF.hist=null;PF.look=null;}
+function pfPut(ops){PF.data=pfApply(PF.data,ops,Date.now());AL.ids=null;PF.hist=null;PF.look=null;
+  if(ACCT.s&&ACCT.s.user){PF.data=pfMerge(PF.data,pfNorm(store.get(pfKey())));store.set(pfKey(),JSON.stringify(PF.data));}acctQueue();} // gestes d'un autre onglet repris
 const pfCcy=c=>c?(c.px_ccy==='GBp'?'GBp (pence)':c.px_ccy||c.currency||''):'';
 function pfFind(s){s=String(s||'').trim();if(!s)return null;const tk=s.split(/\s+[—-]\s+/)[0].trim().toUpperCase();
   const is=c=>c.ticker.toUpperCase()===tk||c.id.toUpperCase()===tk||(c.isin||'').toUpperCase()===tk;
@@ -3852,8 +3973,8 @@ function pfSubmit(form){
   if(!PF.err&&o.t==='S'){const held=(pfPositions(PF.data.ops.filter(x=>!PF.form||x.id!==PF.form.id),o.d)[o.sid]||{}).q||0;if(o.q>held+1e-9)PF.err=`Vente impossible : ${fr(held,held%1?3:0)} titre(s) ${co.ticker} détenu(s) le ${dLong(o.d)}.`;}
   if(PF.err){PF.msg='';PF.form={...(PF.form||{}),...o,sid:co?co.id:''};return renderPF();}
   const editing=PF.form&&PF.form.id;
-  const ops=editing?PF.data.ops.map(x=>x.id===editing?{...o,id:editing}:x):[...PF.data.ops,o];
-  PF.data={...pfNorm({ops,u:PF.data.u})};pfSave();PF.form=null;PF.msg=`${o.t==='B'?'Achat':'Vente'} de ${fr(o.q,o.q%1?3:0)} ${co.ticker} ${editing?'modifié':'ajouté'}${o.t==='S'?'e':''}.`;renderPF();
+  const ops=editing?[...PF.data.ops.filter(x=>x.id!==editing),{...o,id:editing}]:[...PF.data.ops,o];
+  pfPut(ops);PF.form=null;PF.msg=`${o.t==='B'?'Achat':'Vente'} de ${fr(o.q,o.q%1?3:0)} ${co.ticker} ${editing?'modifié':'ajouté'}${o.t==='S'?'e':''}.`;renderPF();
 }
 function pfAddFor(id){ // depuis une fiche : opération préremplie
   const c=BYID[id];closeDetail();PF.form={t:'B',sid:id,q:'',p:c&&c.last_px?String(c.last_px):'',f:'',d:TODAY};PF.msg='';PF.err='';st.pft='ops';store.set('pft','ops');st.nav='pf';switchTab('pf');
@@ -3866,7 +3987,7 @@ function pfExport(){
 function pfImport(file){
   const r=new FileReader();r.onload=()=>{const {ops,errs}=pfCsvParse(r.result,pfFind);
     if(!ops.length){PF.err=errs.length?errs.slice(0,5).join(' · '):'Aucune opération lisible dans ce fichier.';PF.msg='';return renderPF();}
-    PF.data=pfNorm({ops:[...PF.data.ops,...ops],u:PF.data.u});pfSave();
+    pfPut([...PF.data.ops,...ops]);
     PF.msg=`${ops.length} opération${ops.length>1?'s':''} importée${ops.length>1?'s':''}.`;PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
   r.readAsText(file);
 }
@@ -3987,16 +4108,19 @@ const WL = new Map(); // id -> {id,d,px}, ordre d'ajout ; sociétés sorties des
 (()=>{let raw=null;try{raw=store.get('watchlist');}catch(e){} wlParse(raw).forEach(e=>WL.set(e.id,e));})();
 st.watch=false;
 const wlShown = () => ALL.filter(c=>WL.has(c.id));
-function saveWL(noPush){try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}if(!noPush)acctQueue();}
+function saveWL(noPush){if(!noPush){const L=wlMerge([...WL.values()],wlParse(store.get('watchlist')),wlLogGet().m);WL.clear();L.forEach(e=>WL.set(e.id,e));} // gestes faits dans un autre onglet
+  try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}if(!noPush)acctQueue();}
 const wlBtn = (c,big) => { const on=WL.has(c.id);
   return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
              : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${dv(esc(c.ticker))}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
 function toggleWL(id){
   const c=BYID[id]; if(!c) return;
+  wlLogAdd([id],!WL.has(id));
   if(WL.has(id)) WL.delete(id); else WL.set(id,{id,d:TODAY,px:typeof c.last_px==='number'&&c.last_px>0?c.last_px:null});
   saveWL(); syncWL(); noteFiche();
   if(WL.has(id)&&featOn('notes'))cmpTray(dv(c.ticker)+' ajouté à votre liste.',id);
 }
+function wlClear(){wlLogAdd([...WL.keys()],false);WL.clear();saveWL();syncWL();}
 function syncWL(){
   tblDirty(); AL.ids=null;
   document.querySelectorAll('.wlb[data-wl],.wlbtn[data-wl]').forEach(b=>{const c=BYID[b.dataset.wl];if(c)b.outerHTML=wlBtn(c,b.classList.contains('wlbtn'));});
@@ -4635,7 +4759,7 @@ function init(){
     const ph=e.target.closest('[data-push]'); if(ph){pushDo(ph.dataset.push);return;}
     const wb=e.target.closest('[data-wl]'); if(wb){e.preventDefault();toggleWL(wb.dataset.wl);return;}
     if(e.target.closest('[data-wl-csv]')){exportWatch();return;}
-    if(e.target.closest('[data-wl-clear]')){if(confirm('Retirer les '+WL.size+' sociétés de votre liste ? (cette action ne peut pas être annulée)')){WL.clear();saveWL();syncWL();}return;}
+    if(e.target.closest('[data-wl-clear]')){if(confirm('Retirer les '+WL.size+' sociétés de votre liste ? (cette action ne peut pas être annulée)'))wlClear();return;}
     const cb=e.target.closest('[data-cmp]'); if(cb){e.preventDefault();const inAdd=cb.closest('#cmpRes');toggleCmp(cb.dataset.cmp);if(inAdd&&$('#cmpQ'))$('#cmpQ').focus();return;}
     if(e.target.closest('[data-nav-cmp]')){st.nav='compare';switchTab('compare');return;}
     if(e.target.closest('#acctBtn,[data-acct-open]')){e.preventDefault();acctOpen();return;}
@@ -4646,7 +4770,7 @@ function init(){
     const pa=e.target.closest('[data-pfadd]'); if(pa){e.preventDefault();pfAddFor(pa.dataset.pfadd);return;}
     const pe=e.target.closest('[data-pfedit]'); if(pe){const o=PF.data.ops.find(x=>x.id===pe.dataset.pfedit);if(o){PF.form={...o,f:o.f||''};PF.msg='';PF.err='';renderPF();window.scrollTo({top:0,behavior:'smooth'});}return;}
     const pd=e.target.closest('[data-pfdel]'); if(pd){const o=PF.data.ops.find(x=>x.id===pd.dataset.pfdel),c=o&&BYID[o.sid];
-      if(o&&confirm(`Supprimer cette opération (${o.t==='B'?'achat':'vente'} de ${fr(o.q,o.q%1?3:0)} ${c?c.ticker:o.sid} du ${dfr(o.d)}) ?`)){PF.data=pfNorm({ops:PF.data.ops.filter(x=>x.id!==o.id),u:PF.data.u});pfSave();PF.msg='Opération supprimée.';PF.err='';renderPF();}return;}
+      if(o&&confirm(`Supprimer cette opération (${o.t==='B'?'achat':'vente'} de ${fr(o.q,o.q%1?3:0)} ${c?c.ticker:o.sid} du ${dfr(o.d)}) ?`)){pfPut(PF.data.ops.filter(x=>x.id!==o.id));PF.msg='Opération supprimée.';PF.err='';renderPF();}return;}
     if(e.target.closest('[data-pfcancel]')){PF.form=null;PF.err='';renderPF();return;}
     if(e.target.closest('[data-pfexport]')){pfExport();return;}
     const ng=e.target.closest('[data-nav-go]'); if(ng){e.preventDefault();navTo(ng.dataset.navGo);return;}

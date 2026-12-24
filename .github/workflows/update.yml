@@ -134,6 +134,8 @@ jobs:
       - name: Chiffrement du site
         env:
           PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+          # Version du sel (variable ou secret, facultative) : la changer oublie les appareils mémorisés.
+          PAGE_SALT: ${{ vars.PAGE_SALT || secrets.PAGE_SALT || 'v1' }}
           # Comptes (facultatif) : sans ces deux secrets, le bouton « Se connecter » indique que les comptes ne sont pas encore activés.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.SUPBASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}

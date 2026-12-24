@@ -57,3 +57,12 @@ def test_events_worth_flagging():
 def test_quiet_stock_and_unknown_values():
     r = run(JS, "wnEvents({last_px:null,chg_1d:0.01,perf_1w:null,score:62,score_prev:63,signal:'Positive',signal_prev:'Positive',next_earnings:'2027-03-01'},null,'2026-12-16')")
     assert r == {"since": None, "ev": []}  # pas de cours : n.d., jamais 0
+
+
+def test_list_merge_follows_the_latest_gesture():
+    a, b = "[{id:'A',d:'2026-01-01',px:1},{id:'B',d:'2026-01-01',px:1}]", "[{id:'A',d:'2026-03-01',px:3}]"
+    assert [e["id"] for e in run(JS, f"wlMerge({a},{b},{{A:[0,5]}})")] == ["B"]          # retiré
+    assert run(JS, f"wlMerge({a},{b},{{A:[9,5]}})")[0] == {"id": "A", "d": "2026-03-01", "px": 3}  # remis : nouvelle date
+    r = run(JS, "wlMerge([{id:'A',n:'vieille',nd:'2026-01-01T00:00:00.000Z'}],[],{A:[1780000000001,1780000000000]})")
+    assert r[0]["n"] == ""  # une note d'avant le retrait ne revient pas
+    assert run(JS, "wlLogMerge({A:[1,9],x:'?'},{A:[4,2],B:[3,0]})") == {"A": [4, 9], "B": [3, 0]}

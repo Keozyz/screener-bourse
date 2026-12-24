@@ -123,7 +123,7 @@ def test_s2_bouton_oublier_et_lisezmoi():
     sb = open(os.path.join(ROOT, "site_build.py"), encoding="utf-8").read()
     assert "localStorage.getItem('screener_key')" not in sb  # l'interface ne relit plus la clé brute
     doc = open(os.path.join(ROOT, "LISEZMOI.md"), encoding="utf-8").read()
-    assert "Retirer l'accès à tout le monde" in doc and "PAGE_SALT" in doc
+    assert "seul un nouveau secret `PAGE_PASSWORD` le bloque" in doc and "PAGE_SALT" in doc
 
 
 # ---------- S3
@@ -205,3 +205,9 @@ def test_s6_liste_supabase_et_controle_captcha():
     assert doc.count("- [ ]") >= 6
     step = next(s for s in _steps() if "Garder le service de comptes actif" in s)
     assert "/auth/v1/signup" in step and "captcha" in step and '{"email":"","password":""}' in step
+
+
+def test_s7_version_du_sel_transmise_au_chiffrement():
+    y = open(os.path.join(ROOT, ".github", "workflows", "update.yml"), encoding="utf-8").read()
+    step = y[y.index("- name: Chiffrement du site"):]
+    assert "PAGE_SALT: ${{ vars.PAGE_SALT || secrets.PAGE_SALT || 'v1' }}" in step[:step.index("run: |")]

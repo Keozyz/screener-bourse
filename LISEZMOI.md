@@ -304,9 +304,13 @@ Après un changement de texte : `python i18n/hardcoded.py` liste les phrases fra
   `ALLOW_WEAK_PASSWORD=1` permet un mot de passe court pour un **test local** seulement (ignoré sur GitHub).
 - « Se souvenir sur cet appareil » garde la clé d'accès 30 jours au plus ; ensuite le mot de passe est redemandé.
   Le bouton **Oublier cet appareil** (Paramètres) l'efface tout de suite.
-- **Retirer l'accès à tout le monde** (appareils mémorisés compris) : changer le mot de passe (secret `PAGE_PASSWORD`)
-  ou seulement la version du sel (variable ou secret `PAGE_SALT`, par exemple `v1` → `v2`), puis relancer la mise à jour.
-  Toutes les clés mémorisées deviennent invalides et sont effacées à la visite suivante.
+- **Retirer l'accès à quelqu'un qui connaît le mot de passe** : seul un nouveau secret `PAGE_PASSWORD` le bloque.
+- **Oublier les appareils mémorisés** : changer la version du sel (variable ou secret `PAGE_SALT`, par exemple `v1` → `v2`),
+  puis relancer la mise à jour. Les clés mémorisées deviennent invalides et sont effacées à la visite suivante, mais
+  une personne qui connaît le mot de passe peut le saisir à nouveau.
+- **Stockage du navigateur** : il est commun à tous les sites publiés sous `keozyz.github.io`. Une page d'un autre dépôt de
+  ce compte pourrait donc lire la clé mémorisée, la session et la liste. Avant une ouverture au public, un domaine dédié
+  à ScreenX est conseillé.
 - Le site refuse de s'afficher à l'intérieur d'un autre site (cadre) : un lien propose de l'ouvrir dans un nouvel onglet.
 
 ### Workflow GitHub
