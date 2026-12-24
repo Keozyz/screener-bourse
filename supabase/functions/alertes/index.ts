@@ -105,7 +105,7 @@ async function runBatch(io,facts,after,now){ // une vingtaine de personnes par a
   subs.rows.forEach(s=>{if(!by.has(s.user_id))by.set(s.user_id,[]);by.get(s.user_id).push(s);});
   const out={users:0,sent:0,next:subs.next};if(!by.size)return out;
   const ids=[...by.keys()],P=await io.profiles(ids),S=await io.sent(ids);
-  for(const p of P){
+  for(const p of P){try{ // une personne en échec ne bloque pas les autres
     const mine=by.get(p.user_id);if(!mine)continue;out.users++;
     const cfg=alNorm(p.alerts),loc=localTime(new Date(now),cfg.tz);if(alQuiet(cfg.q,loc.h))continue;
     const since=Math.max(Math.min(...mine.map(s=>Math.floor(Date.parse(s.created_at)/1000)||0)),Math.floor(cfg.r/1000));
@@ -114,6 +114,7 @@ async function runBatch(io,facts,after,now){ // une vingtaine de personnes par a
     for(const g of alPlan(L,used)){
       if(!(await io.claim(p.user_id,g.map(alKey))))continue; // plafond ou doublon : refusé par la base
       if(await sendTo(io,mine,message(g,cfg,p.lang,loc.d)))out.sent++;}
+    }catch(e){out.errors=(out.errors||0)+1;}
   }
   return out;
 }
@@ -131,7 +132,8 @@ const IO={
   async subs(after){const N=20,A=after?`&user_id=gt.${encodeURIComponent(after)}`:'',L=await db(`push_subs?select=id,user_id,endpoint,p256dh,auth,created_at&order=user_id.asc&limit=${N*10}${A}`);
     const ids=[...new Set(L.map(s=>s.user_id))].slice(0,N),last=ids[ids.length-1]; // 10 appareils au plus par personne : les 20 premières sont complètes
     return {rows:L.filter(s=>ids.includes(s.user_id)),next:L.some(s=>s.user_id!==last&&!ids.includes(s.user_id))||L.length===N*10?last:null};},
-  profiles:ids=>db(`profiles?select=user_id,watchlist,portfolio,alerts,lang&user_id=${inList(ids)}`),
+  // colonne lang absente (supabase/lang.sql jamais lancé) : messages en français
+  profiles:ids=>{const q=c=>db(`profiles?select=user_id,watchlist,portfolio,alerts${c}&user_id=${inList(ids)}`);return q(',lang').catch(()=>q(''));},
   async sent(ids){const u=inList(ids),[k,c]=await Promise.all([db(`push_keys?select=user_id,key&user_id=${u}&order=at.desc&limit=5000`),db(`push_sent?select=user_id,n&user_id=${u}&day=eq.${parisDay(Date.now())}`)]),count={};
     c.forEach(x=>{count[x.user_id]=Math.max(count[x.user_id]||0,x.n);});return {keys:k,count};},
   claim:(u,keys)=>db('rpc/push_claim',{method:'POST',body:JSON.stringify({p_user:u,p_keys:keys})}),
@@ -161,8 +163,9 @@ Deno.serve(async req=>{
     if(!who.ok)return out({error:'connexion'},401);
     const id=(await who.json()).id;if(!/^[0-9a-f-]{36}$/.test(id||''))return out({error:'connexion'},401);
     const subs=await db(`push_subs?select=id,user_id,endpoint,p256dh,auth&user_id=eq.${id}`);if(!subs.length)return out({error:'abonnement'},404);
+    const p=(await IO.profiles([id]))[0]||{}; // lu avant la réservation : une erreur de base ne compte pas dans les 5 du jour
     const n=await IO.claim(id,['test|'+Date.now()]);if(!n)return out({error:'plafond'},429);
-    const p=(await IO.profiles([id]))[0]||{},ok=await sendTo(IO,subs,{t:'ScreenX',b:TX[p.lang==='en'?'en':'fr'].test,k:'test',id:''});
+    const ok=await sendTo(IO,subs,{t:'ScreenX',b:TX[p.lang==='en'?'en':'fr'].test,k:'test',id:''});
     return out({sent:ok,n});
   }catch(e){console.error('alertes : '+String(e&&e.message||'').slice(0,60));return out({error:'interne'},500);}
 });

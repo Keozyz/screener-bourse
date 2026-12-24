@@ -38,6 +38,11 @@ drop trigger if exists keep_notes on public.profiles;
 create trigger keep_notes before update of watchlist on public.profiles for each row execute function public.keep_notes();
 
 -- ---------------------------------------------------------------- réglages d'alertes (chacun ne voit que sa ligne : règles RLS de profiles)
+-- langue des messages (déjà ajoutée par lang.sql sur certaines bases)
+alter table public.profiles add column if not exists lang text;
+alter table public.profiles drop constraint if exists lang_value;
+alter table public.profiles add constraint lang_value check (lang is null or lang in ('fr', 'en'));
+
 alter table public.profiles add column if not exists alerts jsonb not null default '{}'::jsonb;
 alter table public.profiles drop constraint if exists alerts_ok;
 alter table public.profiles add constraint alerts_ok check (jsonb_typeof(alerts) = 'object' and pg_column_size(alerts) < 60000);
@@ -125,5 +130,7 @@ end;
 $$;
 revoke all on function public.push_claim(uuid, text[]) from public, anon, authenticated;
 grant execute on function public.push_claim(uuid, text[]) to service_role;
+
+notify pgrst, 'reload schema';
 
 commit;

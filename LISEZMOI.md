@@ -44,7 +44,7 @@ nom et couleurs) et les icônes (`icons/`) sont publiés en clair ; tout le rest
     ./install_weekly.sh
 
 ## Fichiers
-- `update_data.py`  : collecte (Wikipedia, composition ETF Xtrackers STOXX 600, Yahoo Finance), indicateurs, notes
+- `update_data.py`  : collecte (Wikipedia, liste figée `stoxx600.json`, Yahoo Finance), indicateurs, notes
 - `sector_kpi.py`   : KPI propres à chaque secteur (banques, assurances, tech, santé, conso, industrie,
                       matériaux, énergie, services publics, foncières, télécoms, médias)
 - `knowledge.py`    : base d'analyse qualitative (MOAT, structures de marché, exposition à l'IA,
@@ -259,6 +259,19 @@ Changer les clés VAPID annule tous les abonnements : chacun doit alors désacti
 - **Désabonnement** : « Désactiver » sur la page Alertes ; plus rien n'arrive sur cet appareil.
 - Rien ne reçoit ? Vérifier les réglages de notification du téléphone, puis Supabase → Edge Functions → alertes → Logs (nombres et codes
   seulement).
+
+## Lot 8 : bilan
+
+- **STOXX 600** : liste figée dans `stoxx600.json` (plus aucun téléchargement chez DWS). À relire quelques fois par an, après les
+  révisions trimestrielles de l'indice : ajouter ou retirer une ligne (`id` = symbole Yahoo, `isin`, `name`, `country`), changer
+  `date`, puis la date dans la page Méthodologie (`template.html` ; sa traduction n'a pas à changer).
+- **Dépendances** : GitHub installe `requirements-ci.txt` (versions exactes et empreintes sha256). Dependabot propose les mises à
+  jour ; `requirements.txt` ne sert qu'à l'installation sur l'ordinateur. Les actions GitHub sont figées par empreinte de commit.
+- **Alertes** : une personne en échec ne bloque plus les autres ; un essai raté avant l'envoi ne compte plus dans les 5 du jour ;
+  sur un appareil partagé, l'abonnement du compte précédent est annulé à la connexion d'un autre.
+- **Sécurité** : `tests/test_lot8.py` ajoute une balise piégée à tous les textes des données et vérifie qu'aucune n'arrive dans la page.
+- **Limite connue** : les KPI sectoriels trimestriels dépendent de Yahoo, qui publie parfois le détail d'un trimestre plusieurs
+  semaines après la société.
 
 ## Police
 

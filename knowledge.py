@@ -9,11 +9,6 @@ Ce sont des APPRÉCIATIONS ANALYTIQUES (rédigées à partir d'informations publ
 Une clé absente de l'univers est simplement ignorée.
 """
 
-# Corrections manuelles ISIN -> symbole Yahoo (si la recherche automatique choisit mal)
-ISIN_OVERRIDES = {
-    # "ISIN": "SYMBOLE.XX",
-}
-
 # ------------------------------------------------------------------ Sources de MOAT
 MOAT_SOURCES = {
     "NET": ("Effets de réseau", "Le service gagne en valeur à chaque nouvel utilisateur : acheteurs attirent vendeurs, émetteurs attirent commerçants… Un nouvel entrant part de zéro."),

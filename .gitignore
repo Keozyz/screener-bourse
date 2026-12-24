@@ -20,6 +20,8 @@
 !events.py
 !etf.py
 !alerts.py
+!stoxx600.json
+!requirements-ci.txt
 !vapid_keys.py
 !sw.js
 !supabase/functions/

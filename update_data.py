@@ -3,7 +3,7 @@
 Screener S&P 500 + STOXX Europe 600 — collecte hebdomadaire.
 
 Étapes
-  1. Univers : S&P 500 (Wikipedia) + STOXX Europe 600 (composition de l'ETF Xtrackers,
+  1. Univers : S&P 500 (Wikipedia) + STOXX Europe 600 (liste figée stoxx600.json,
      ISIN -> symbole Yahoo via la recherche Yahoo, mis en cache).
   2. Profil et KPI de chaque société (Yahoo Finance / yfinance).
   3. États financiers annuels (cache 28 jours) -> ROIC, Piotroski, Altman Z, CAGR,
@@ -76,7 +76,7 @@ SINGLE_FILE = False  # --single-file : tout dans screener.html (ancien mode)
 MAIN_JSON = os.path.join(DATA_DIR, "screener.json")
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
-DWS_URL = "https://etf.dws.com/etfdata/export/DEU/DEU/excel/product/constituent/LU0328475792/"
+STOXX600_FILE = os.path.join(ROOT, "stoxx600.json")  # liste figée, relue à la main (voir LISEZMOI.md)
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"}
 FIN_TTL_DAYS = 28
 
@@ -170,51 +170,12 @@ def get_sp500():
     return out
 
 
-def yahoo_symbol_for_isin(isin, sess):
-    return P.symbol_for_isin(isin, sess)
-
-
 def get_stoxx600():
-    r = requests.get(DWS_URL, headers=UA, timeout=60)
-    r.raise_for_status()
-    raw = pd.read_excel(io.BytesIO(r.content), header=None)
-    hdr_row = raw.index[raw.iloc[:, 1].astype(str).str.strip().eq("Name")][0]
-    df = raw.iloc[hdr_row + 1:, 1:].copy()
-    df.columns = [str(c).strip() for c in raw.iloc[hdr_row, 1:]]
-    # actions ordinaires, foncières cotées (REIT), actions de préférence et certificats de dépôt
-    df = df[df["Type of Security"].astype(str).str.contains("Aktie|Real Estate Investment Trust|Preferred Stock|Depository Receipt", na=False)]
-    df = df[df["ISIN"].astype(str).str.len() == 12]
-
-    cache_path = os.path.join(CACHE_DIR, "isin_map.json")
-    cache = load_json(cache_path, {})
-    cache.update(KB.ISIN_OVERRIDES)
-    sess = requests.Session()
-    sess.headers.update({"User-Agent": "Mozilla/5.0"})  # la recherche Yahoo refuse les UA navigateur complets (429)
-    todo = [i for i in df["ISIN"] if i not in cache]
-    if todo:
-        log(f"Recherche des symboles Yahoo pour {len(todo)} ISIN…")
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            for k, (isin, sym) in enumerate(zip(todo, ex.map(lambda i: yahoo_symbol_for_isin(i, sess), todo)), 1):
-                if sym:
-                    cache[isin] = sym
-                if k % 100 == 0:
-                    save_json(cache_path, cache)
-                    log(f"  {k}/{len(todo)}")
-        save_json(cache_path, cache)
-
-    out, seen = [], set()
-    for _, x in df.iterrows():
-        sym = cache.get(x["ISIN"])
-        if not sym or sym in seen:
-            continue
-        seen.add(sym)
-        out.append({
-            "id": sym, "ticker": sym.split(".")[0], "index": "STOXX600", "isin": x["ISIN"],
-            "name": str(x["Name"]).title(), "sector": None, "industry": None, "hq": None,
-            "country": country_fr(x["Country"]),
-            "weight": float(x["Weighting"]) if pd.notna(x["Weighting"]) else None,
-        })
-    return out
+    """Liste figée dans stoxx600.json : aucune requête. Une société retirée de la cote est signalée par le contrôle qualité."""
+    with open(STOXX600_FILE, encoding="utf-8") as f:
+        members = json.load(f)["members"]
+    return [{"id": m["id"], "ticker": m["id"].split(".")[0], "index": "STOXX600", "isin": m["isin"], "name": m["name"],
+             "sector": None, "industry": None, "hq": None, "country": m["country"], "weight": None} for m in members]
 
 
 # =============================================================== 2. Devises
