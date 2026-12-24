@@ -751,7 +751,7 @@ th .q{opacity:.7}
   body.dopen.sidepeek #side{transform:none;box-shadow:10px 0 30px rgba(0,0,0,.35)}
 }
 @media (min-width:701px){.bar select{max-width:170px}.bar input[type=search]{width:240px}}
-#tbl .nm{display:inline-block;vertical-align:baseline;margin-left:7px;max-width:180px;font-size:12px;color:var(--text-3)}
+#tbl .nm{display:inline-block;vertical-align:bottom;margin-left:7px;max-width:180px;font-size:12px;color:var(--text-3)}
 .wlb:not(.on),.cmpb:not(.on){opacity:0}
 tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 @media (hover:none){.wlb:not(.on),.cmpb:not(.on){opacity:.5}}
@@ -790,7 +790,34 @@ tr.more td{padding:0;height:1px;border:0}
   [style*="font-size:11px"],[style*="font-size:11.5px"],[style*="font-size:11.2px"]{font-size:12px!important}
 }
 body.beg .adv{display:none!important}
+/* Zones cliquables plus grandes que les icônes : ☆, + et « ? » */
+.qi,th .q,.cmpb{position:relative}.qi::after,th .q::after,.cmpb::after{content:"";position:absolute;inset:-6px}
+.wlb{width:28px;height:30px;margin:-6px 0}.cmpb::after{inset:-6px -7px -6px -2px}
+.dact,.dtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}.dlegm{display:none}
+#etF{display:none}#cmpTray .tcs{display:inline-flex;gap:8px;flex-wrap:wrap}
+@media (pointer:coarse){.qi::after{inset:-11px -13px}#tbl .wlb,#tbl .cmpb{width:44px;height:44px;margin:-8px 0}}
+@media (max-width:700px){
+  .qi::after{inset:-11px -13px}.cmpb::after{inset:0}
+  #etF{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:6px 12px;font:inherit;font-weight:600;color:var(--text);cursor:pointer}#etF.on{border-color:var(--accent);color:var(--accent)}
+  #tab-etf .ntool:not(.open)>select,#tab-etf .ntool:not(.open)>[data-etcsv]{display:none}#tab-etf .ntool>#etQ{flex:1 1 0;width:auto;min-width:0}
+  #tab-etf .ntool.open>select{flex:1 1 calc(50% - 8px);min-width:0}#tab-etf .ntool.open>#etQ{flex:1 1 calc(100% - 140px)}
+  #drawer .ctool{position:relative}#drawer .cmpw{position:static}#drawer .cmppop{left:0;right:0;top:100%;width:auto}
+  .dhead .dmeta{white-space:nowrap;overflow-x:auto;scrollbar-width:none}.dhead>div:nth-child(2){min-width:0}
+  #cmpTray{flex-wrap:nowrap;justify-content:flex-start;padding:5px 8px;gap:6px}#cmpTray .tl,#cmpTray.msg .tcs{display:none}
+  #cmpTray .tcs{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:4px;scrollbar-width:none}#cmpTray .tchip{flex:none;padding-left:8px;padding-right:0}
+  #cmpTray .tchip button{min-width:32px;min-height:40px}#cmpTray .go,#cmpTray .clr{flex:none;min-height:44px;white-space:nowrap}
+  #cmpTray>.mut{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cmpTray.msg .clr[data-cmp-clear]{display:none}
+  .dact,.dtags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dact>*,.dtags>*{flex:none;white-space:nowrap}
+  .dhead .dleg{display:none}.dlegm{display:block;font-size:12px;padding:0 12px 16px}
+  /* Comparateur à 3 sociétés ou plus : le nom de la ligne au-dessus, une colonne par société, sans défilement */
+  table.cmp.many{min-width:0;display:block}table.cmp.many thead,table.cmp.many tbody{display:block}
+  table.cmp.many tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-bottom:1px solid var(--border)}
+  table.cmp.many th,table.cmp.many td{border:0;padding:3px 5px 7px;font-size:12px;white-space:normal;overflow-wrap:anywhere;min-width:0}
+  table.cmp.many th:first-child{display:none}table.cmp.many td:first-child{grid-column:1/-1;position:static;padding:6px 8px 0;min-width:0}
+  table.cmp.many .cmphd .tt{flex-wrap:wrap;justify-content:flex-end;gap:4px}table.cmp.many .cmphd .nm{max-width:100%;white-space:nowrap}table.cmp.many .cmphd .nm+.nm,table.cmp.many .cmphd .logo{display:none}table.cmp.many .cmphd{min-width:0}
+}
 .cmpw{position:relative;display:inline-block}
+.cmpw .tbtn{background:var(--surface);border:1px solid var(--border-2);color:var(--text)}.cmpw .tbtn:hover{background:var(--surface-2)}.cmpw .tbtn.on{background:var(--accent-soft);border-color:var(--accent)}
 .cmppop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(300px,80vw);background:var(--surface);border:1px solid var(--border-2);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .cmppop[hidden]{display:none}.cmpp-h{font-size:12px;color:var(--text-2);font-weight:600}
 .cmppop input{width:100%;min-height:36px;padding:6px 8px;background:var(--bg);border:1px solid var(--border-2);border-radius:4px;color:var(--text);font:inherit}
@@ -891,7 +918,7 @@ body.beg .adv{display:none!important}
       <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
       <select id="fAI" aria-label="Exposition à l'IA"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
       <select id="fCap" aria-label="Capitalisation"><option value="">Capitalisation</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
-      <span class="lbl">Vue</span>
+      <span class="lbl adv">Vue</span>
       <select id="view" aria-label="Colonnes affichées"></select>
       <span class="count" id="count"></span>
     </div>
@@ -1457,7 +1484,7 @@ COL.sma_cross={t:"Croisement",g:"sma_cross",cls:"c",v:c=>c.sma_cross==='golden'?
 COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nuage":0,"en dessous":-1}[c.ichimoku]),h:c=>!c.ichimoku?D:`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${esc(c.ichimoku)}</span>`};
 
 const VIEWS = {
-  essential:["Essentielle",["ticker","sector","last_px","chg_1d","moat","trend","spark","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
+  essential:["Essentielle",["ticker","sector","last_px","chg_1d","mcap","pe","rev_growth","roic","fcf_yield","upside","trend","spark","moat","ai"]],
   themes:["Thèmes & MOAT",["ticker","sector","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
   valuation:["Valorisation",["ticker","sector","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","target","upside"]],
   quality:["Qualité & rentabilité",["ticker","sector","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
@@ -1653,7 +1680,7 @@ const hex2rgb=h=>{h=h.trim().replace('#','');return [0,2,4].map(i=>parseInt(h.su
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
 function divColor(v,m){const cs=getComputedStyle(document.documentElement);const ng=hex2rgb(cs.getPropertyValue('--div-neg')),md=hex2rgb(cs.getPropertyValue('--div-mid')),ps=hex2rgb(cs.getPropertyValue('--div-pos'));
   if(nul(v)) return cs.getPropertyValue('--surface-3'); return v>=m.mid?mix(md,ps,Math.min(1,(v-m.mid)/(m.hi-m.mid))):mix(md,ng,Math.min(1,(m.mid-v)/(m.mid-m.lo)));}
-function renderMap(){const k=$('#mapMetric').value;drawMap($('#treemap'),U(),k,$('#mapLegend'));const ml=$('#mapLive');if(ml)ml.textContent=k==='chg_1d'&&LIVEAT?'· en séance : cours de '+liveTime():'';}
+function renderMap(){const k=$('#mapMetric').value;drawMap($('#treemap'),U(),k,$('#mapLegend'));const ml=$('#mapLive');if(ml)ml.textContent=k==='chg_1d'&&liveAny(U())?'· en séance : cours de '+liveTime():'';}
 function showTip(e,h){const t=$('#tip');t.innerHTML=h;t.style.display='block';const r=t.getBoundingClientRect();t.style.left=Math.max(6,Math.min(e.clientX+14,innerWidth-r.width-10))+'px';t.style.top=(e.clientY+14+r.height>innerHeight?Math.max(6,e.clientY-r.height-10):e.clientY+14)+'px'}
 function hideTip(){$('#tip').style.display='none'}
 /*STIP>*/
@@ -2084,11 +2111,12 @@ const liveVal=(c,key)=>(key==='chg_1d'||key==='last_px')&&isLive(c)?LIVEQ[c.id][
 const liveMk=id=>/^\^/.test(id)?(id==='^GSPC'?'US':'EU'):!id.includes('.')||/\.(TO|V)$/.test(id)?'US':'EU'; // même règle que freshness.market_of
 function liveApply(d,byId){
   const q=(d&&d.q)||{},nq={};
-  for(const id in q){const c=byId[id],x=q[id];if(c&&Array.isArray(x)&&x.length===3&&x[0]>0&&typeof x[1]==='number'&&isFinite(x[1])&&typeof x[2]==='string'&&x[2]>(c.last_date||''))nq[id]=x;}
+  for(const id in q){const c=byId[id],x=q[id];if(c&&Array.isArray(x)&&x.length===3&&x[0]>0&&typeof x[1]==='number'&&isFinite(x[1])&&typeof x[2]==='string'&&c.last_date&&x[2]>c.last_date)nq[id]=x;} // sans date de clôture connue, rien ne prouve que ce cours est plus récent
   const changed=JSON.stringify(nq)!==JSON.stringify(LIVEQ)||(d&&d.at)!==LIVEAT;
   LIVEQ=nq;LIVET=(d&&d.t)||{};LIVEAT=Object.keys(nq).length?(d&&d.at)||null:null;return changed;
 }
 const liveTime=id=>{const a=(id&&LIVET[liveMk(id)])||LIVEAT;if(!a)return '';const t=new Date(a.replace(' ','T')+':00Z');return isNaN(t)?'':t.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}).replace(':',LOC==='en-GB'?':':' h ');};
+const liveAny=L=>!!LIVEAT&&L.some(isLive); // au moins un cours en séance parmi les titres affichés
 const liveNote=()=>LIVEAT?`variation en séance, cours de ${liveTime()} (jusqu'à 15 min de décalage selon la place)`:'variation de la dernière séance';
 /*<LIVE*/
 const IDXQ={SP500:'^GSPC',STOXX600:'^STOXX',FR1B:'^FCHI'};
@@ -2143,7 +2171,7 @@ function freshBanner(){
   if(!al.length) return '';
   return `<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
 }
-function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=LIVEAT?liveNote():'';}
+function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=liveAny(ALL)?liveNote():'';}
 function idxCard(k){
   const m=mkt(k),C=ALL.filter(c=>inIx(c,k)),V=c=>m.live?liveVal(c,'chg_1d'):c.chg_1d;
   const up=C.filter(c=>V(c)>0).length,dn=C.filter(c=>V(c)<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
@@ -2195,7 +2223,7 @@ function renderHome(){
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
     <div class="hcard"><h3>STOXX 600 · variation du jour<span class="r"><a data-gomap="STOXX600">Carte détaillée ›</a></span></h3><div class="hmap" id="hmST"></div></div>
   </div>
-  <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span id="hmNote">${LIVEAT?liveNote():''}</span></div>
+  <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span id="hmNote">${liveAny(ALL)?liveNote():''}</span></div>
   <div class="hdash">
     <div class="hcol">
       <div class="hcard"><h3>Macro-économie<span class="r"><a data-gonews="macro">Tout voir ›</a></span></h3><div class="nlist">${mac.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
@@ -2981,14 +3009,14 @@ function openDetail(id,tab){
   $('#drawer').innerHTML=`
   <div class="dhead"><div class="dlg">${logoHTML(c,58)}</div>
     <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
-    ${c.etf?etHead(c):`<div class="mut" style="font-size:12px"><span>${esc(ixNames(c))}</span><span class="notr"> · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)}</div>
-    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${simBtn(c)}</div>`}
-    <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
+    ${c.etf?etHead(c):`<div class="mut dmeta" style="font-size:12px"><span>${esc(ixNames(c))}</span><span class="notr"> · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span> · <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
+    <div class="dtags">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)}</div>
+    <div class="dact">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${simBtn(c)}</div>`}
+    <div class="mut dleg" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
     <div class="dprice">${pxNow(c)}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
   <div class="dtabs" id="dtabs">${(c.etf?ETABS.filter(([k])=>!(k==='hold'&&c.etc)):DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))&&!(k==='own'&&!hasOwn(c)))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
-  <div id="fnote"></div><div class="dbody" id="dbody"></div>`;
+  <div id="fnote"></div><div class="dbody" id="dbody"></div><div class="mut dlegm">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div>`;
   const dr=$('#drawer');dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');dr.setAttribute('aria-label','Fiche '+dv(c.ticker+' — '+c.name));
   dr.classList.add('open');$('#ov').classList.add('open');document.body.classList.add('dopen');writeHash();
   noteFiche();renderDTab(c);
@@ -4191,8 +4219,8 @@ function wlBanner(){
   const el=$('#wlBanner'); if(!el) return;
   wlEtfDraw();
   if(!st.watch){el.innerHTML='';return;}
-  const n=wlShown().length, gone=WL.size-n-wlEtfs().length;
-  el.innerHTML=`<div class="wlbanner"><span><b>Ma liste</b> · ${n} société${n>1?'s':''} (S&amp;P 500 et STOXX 600)${gone>0?` · ${gone} ne figure${gone>1?'nt':''} plus dans les indices`:''}. ${n?'Colonnes « Ajoutée le » et « Depuis l\'ajout » (cours, hors dividendes).':'Ajoutez des sociétés avec ☆ devant un nom ou « ☆ Ajouter à ma liste » dans une fiche.'} Gardée dans ce navigateur uniquement.</span><span class="sp"></span>${n?`<button type="button" data-wl-csv="1">⇩ Exporter en CSV</button><button type="button" data-wl-clear="1">Vider</button>`:''}</div>`;
+  const n=wlShown().length, ne=wlEtfs().length, gone=WL.size-n-ne;
+  el.innerHTML=`<div class="wlbanner"><span><b>Ma liste</b> <span>· ${n} société${n>1?'s':''}</span>${ne?` <span class="notr">· ${ne} ETF</span>`:''}${gone>0?` <span>· ${gone} ne figure${gone>1?'nt':''} plus dans les indices</span>`:''}${n||ne?'':' <span>· Ajoutez des titres avec ☆ devant un nom ou « ☆ Ajouter à ma liste » dans une fiche.</span>'} <span>· ${ACCT.s?'Enregistrée dans votre compte.':'Gardée dans ce navigateur.'}</span></span><span class="sp"></span>${n?`<button type="button" data-wl-csv="1">⇩ Exporter en CSV</button><button type="button" data-wl-clear="1">Vider</button>`:''}</div>`;
 }
 function exportWatch(){
   const list=wlShown(); if(!list.length){cmpTray('Ma liste est vide.');return;}
@@ -4403,8 +4431,8 @@ function syncCmp(){
 function cmpTray(msg,note){
   const t=$('#cmpTray'); if(!t) return;
   const show=CMP.length&&st.tab!=='compare';
-  t.classList.toggle('show',!!show||!!msg); document.body.classList.toggle('hastray',!!show);
-  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`+(note?`<button type="button" class="clr" data-note="${esc(note)}">Écrire une note</button>`:''):'')+(CMP.length?`<b>Comparateur</b>${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${dv(esc(BYID[id].ticker))}">×</button></span>`).join('')}
+  t.classList.toggle('show',!!show||!!msg);t.classList.toggle('msg',!!msg); document.body.classList.toggle('hastray',!!show);
+  t.innerHTML = (msg?`<span class="mut">${esc(msg)}</span>`+(note?`<button type="button" class="clr" data-note="${esc(note)}">Écrire une note</button>`:''):'')+(CMP.length?`<b class="tl">Comparateur</b><span class="tcs">${CMP.map(id=>`<span class="tchip">${esc(BYID[id].ticker)}<button type="button" data-cmp="${esc(id)}" aria-label="Retirer ${dv(esc(BYID[id].ticker))}">×</button></span>`).join('')}</span>
     <button type="button" class="go" data-nav-cmp="1" ${CMP.length<2?'disabled title="Ajoutez au moins 2 sociétés"':''}>Comparer (${CMP.length})</button><button type="button" class="clr" data-cmp-clear="1">Vider</button>`:'');
   if(msg){clearTimeout(window._ctm);window._ctm=setTimeout(()=>cmpTray(),note?7000:2600);}
 }
@@ -4417,7 +4445,7 @@ const CMPROWS = [
   ['Taille', [['mcap','Capitalisation',0,c=>money(c.mcap)],['revenue',"Chiffre d'affaires",0,c=>money(c.revenue)]]],
 ];
 function cmpTable(cs){
-  let h=`<div class="cmpwrap"><table class="cmp"><thead><tr><th></th>${cs.map((c,i)=>`<th><div class="cmphd"><span class="tt"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CMPCOL[i]}"></i>${logoHTML(c,22)}<a href="#" class="tk" data-open="${esc(c.id)}">${esc(c.ticker)}</a><button type="button" class="x" data-cmp="${esc(c.id)}" title="Retirer" aria-label="Retirer ${dv(esc(c.ticker))} du comparateur">×</button></span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="nm"><span>${c.etf?'ETF':esc(IDXSHORT[c.index]||'')}</span> · <span>${esc(c.sector||c.cat||'')}</span></span><span>${c.etf?'':cycTag(c)}</span></div></th>`).join('')}</tr></thead><tbody>`;
+  let h=`<div class="cmpwrap"><table class="cmp${cs.length>2?' many':''}" style="--n:${cs.length}"><thead><tr><th></th>${cs.map((c,i)=>`<th><div class="cmphd"><span class="tt"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CMPCOL[i]}"></i>${logoHTML(c,22)}<a href="#" class="tk" data-open="${esc(c.id)}">${esc(c.ticker)}</a><button type="button" class="x" data-cmp="${esc(c.id)}" title="Retirer" aria-label="Retirer ${dv(esc(c.ticker))} du comparateur">×</button></span><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span><span class="nm"><span>${c.etf?'ETF':esc(IDXSHORT[c.index]||'')}</span> · <span>${esc(c.sector||c.cat||'')}</span></span><span>${c.etf?'':cycTag(c)}</span></div></th>`).join('')}</tr></thead><tbody>`;
   for(const [g,rows] of cmpRows(cs)){
     h+=`<tr class="grp"><td colspan="${cs.length+1}">${esc(g)}</td></tr>`;
     for(const [k,lab,dir,f] of rows){
@@ -4563,21 +4591,24 @@ function renderEtf(){
   const T=$('#tab-etf'),opt=(v,t,c)=>`<option value="${esc(v)}" ${String(c)===String(v)?'selected':''}>${esc(t)}</option>`,uq=k=>[...new Set(ETFS.map(e=>e[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,LANG));
   const sel=(k,lab,all,L)=>`<select data-etfk="${k}" aria-label="${lab}">${opt('',all,st[k])}${L.map(([v,t])=>opt(v,t,st[k])).join('')}</select>`;
   T.innerHTML=`<div class="hhead"><h1>ETF</h1><span class="mut" id="etN"></span>${etNav('etf')}</div>
-    <div class="ntool"><input type="search" id="etQ" placeholder="Nom, code, ISIN ou indice" aria-label="Chercher un ETF" value="${esc(st.etq)}" autocomplete="off">
+    <div class="ntool${st.etopen?' open':''}"><input type="search" id="etQ" placeholder="Nom, code, ISIN ou indice" aria-label="Chercher un ETF" value="${esc(st.etq)}" autocomplete="off">
+    <button type="button" id="etF" class="${st.etopen?'on':''}" aria-expanded="${!!st.etopen}"></button>
     ${sel('etz','Place de cotation','Toutes les places',[['EU','Europe (UCITS)'],['US','États-Unis']])}${sel('etcat','Catégorie','Toutes les catégories',ET_CAT.map(x=>[x,x]))}${sel('etreg','Région','Toutes les régions',uq('reg').map(x=>[x,x]))}
     ${sel('etfee','Frais courants','Tous les frais',[['0.1','Frais ≤ 0,10 %'],['0.2','Frais ≤ 0,20 %'],['0.4','Frais ≤ 0,40 %']])}${sel('etaum','Encours','Tous les encours',[['1','Encours ≥ 1 Md$'],['10','Encours ≥ 10 Md$'],['100','Encours ≥ 100 Md$']])}
     ${sel('etrep','Réplication','Toutes les réplications',Object.entries(ET_REP))}${sel('etdis','Dividendes','Capitalisant ou distribuant',[['C','Capitalisant'],['D','Distribuant']])}${sel('etpea','PEA','PEA ou non',[['1','Éligible au PEA']])}
     <button type="button" class="chip" data-etcsv="1">Exporter (CSV)</button></div><div id="etT"></div>`;
+  const nF=()=>{const n=[...T.querySelectorAll('[data-etfk]')].filter(s=>s.value).length;$('#etF').innerHTML=`<span>Filtres</span>${n?` <b class="notr">${n}</b>`:''}`;};nF();
+  $('#etF').onclick=()=>{st.etopen=!st.etopen;const b=$('#etF');b.classList.toggle('on',st.etopen);b.setAttribute('aria-expanded',st.etopen);b.parentElement.classList.toggle('open',st.etopen);};
   const draw=()=>{const L=etfList();$('#etN').textContent=`${L.length} sur ${ETFS.length}`;$('#etT').innerHTML=L.length?etfTable(L,true):'<div class="mut">Aucun ETF ne correspond.</div>';};
   draw();T._draw=draw;
   $('#etQ').oninput=e=>{st.etq=e.target.value;draw();writeHash();};
-  T.querySelectorAll('[data-etfk]').forEach(s=>s.onchange=()=>{st[s.dataset.etfk]=s.value;draw();writeHash();});
+  T.querySelectorAll('[data-etfk]').forEach(s=>s.onchange=()=>{st[s.dataset.etfk]=s.value;nF();draw();writeHash();});
 }
 /* --- fiche ETF --- */
 const ETABS=[['gen',"Vue d'ensemble"],['hold','Composition']];
 function etHead(c){
-  return `<div class="mut" style="font-size:12px">${[c.z==='US'?'ETF coté aux États-Unis':c.etc?'ETC coté en Europe (hors UCITS)':'ETF UCITS coté en Europe',c.cat,c.reg].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join(' · ')}${c.isin?` · <span class="notr">${esc(c.isin)}</span>`:''}</div>
-    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${c.full&&featOn('etfx')?`<button type="button" class="cmpbtn" data-ovadd="${esc(c.id)}">Chevauchement</button>`:''}${simBtn(c)}</div>`;
+  return `<div class="mut dmeta" style="font-size:12px">${[c.z==='US'?'ETF coté aux États-Unis':c.etc?'ETC coté en Europe (hors UCITS)':'ETF UCITS coté en Europe',c.cat,c.reg].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join(' · ')}${c.isin?` · <span class="notr">${esc(c.isin)}</span>`:''}</div>
+    <div class="dact">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${c.full&&featOn('etfx')?`<button type="button" class="cmpbtn" data-ovadd="${esc(c.id)}">Chevauchement</button>`:''}${simBtn(c)}</div>`;
 }
 const simBtn=c=>featOn('sim')&&featOn('etf')?`<button type="button" class="cmpbtn" data-sim="${esc(c.id)}">Et si j'avais investi</button>`:'';
 const etRows=(t,L)=>`<div class="card"><h4>${t}</h4><table class="biztab"><tbody>${L.filter(r=>r[1]!=null&&r[1]!==''&&!isND(String(r[1]))).map(([l,v,g])=>`<tr><td class="l" style="font-weight:400">${l}${g?' '+qi(g):''}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`;

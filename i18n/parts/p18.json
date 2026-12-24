@@ -43,5 +43,12 @@
 "Taux passé inconnu : taux actuel utilisé": "Past rate unknown: current rate used",
 "compté comme": "counted as",
 "Division {0} pour {1}": "{0}-for-{1} split",
-"Regroupement {0} pour {1}": "{1}-for-{0} reverse split"
+"Regroupement {0} pour {1}": "{1}-for-{0} reverse split",
+"· Ajoutez des titres avec ☆ devant un nom ou « ☆ Ajouter à ma liste » dans une fiche.": "· Add securities with ☆ in front of a name or “☆ Add to my list” on a company page.",
+"· Enregistrée dans votre compte.": "· Saved in your account.",
+"· Gardée dans ce navigateur.": "· Kept in this browser.",
+"· {0} société": "· {0} company",
+"· {0} sociétés": "· {0} companies",
+"· {0} ne figure plus dans les indices": "· {0} is no longer in the indices",
+"· {0} ne figurent plus dans les indices": "· {0} are no longer in the indices"
 }
