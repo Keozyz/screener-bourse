@@ -815,6 +815,10 @@ def refresh_stale(out, now=None):
         except Exception:
             return s, None
     if todo:
+        try:  # exemple dans le journal : permet de voir ce que la source renvoie quand rien n'est complété
+            log(f"  dernier cours de {todo[0]} : {P.last_quote(todo[0])} ; historique : {float(out[todo[0]]['Close'].dropna().iloc[-1]):.6g}")
+        except Exception as e:
+            log(f"  dernier cours de {todo[0]} : {type(e).__name__} {e}")
         with ThreadPoolExecutor(max_workers=6) as ex:
             found = {s: x for s, x in ex.map(one, todo) if x is not None}
         out.update(found)

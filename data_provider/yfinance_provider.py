@@ -35,12 +35,15 @@ class YFinanceProvider(MarketDataProvider):
 
     def last_quote(self, symbol):
         t = yf.Ticker(symbol)
-        t.history(period="5d")
+        t.history(period="5d", interval="1h")  # à l'heure : la réponse contient la clôture précédente (absente en quotidien)
         m = t.history_metadata or {}
         if not m.get("regularMarketTime") or not m.get("exchangeTimezoneName"):
             return None
         day = datetime.fromtimestamp(m["regularMarketTime"], ZoneInfo(m["exchangeTimezoneName"])).date()
-        return {"day": day, "px": m.get("regularMarketPrice"), "prev": m.get("previousClose"), "hi": m.get("regularMarketDayHigh"),
+        px, prev, chg = m.get("regularMarketPrice"), m.get("previousClose"), m.get("fulldayChange")
+        if prev is None and px and chg is not None and m.get("fulldayPrice") == px:
+            prev = px - chg  # même information, sous une autre forme
+        return {"day": day, "px": px, "prev": prev, "hi": m.get("regularMarketDayHigh"),
                 "lo": m.get("regularMarketDayLow"), "vol": m.get("regularMarketVolume")}
 
     def info(self, symbol):

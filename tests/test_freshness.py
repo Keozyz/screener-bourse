@@ -86,5 +86,27 @@ def test_refresh_uses_the_quote_only_for_late_stocks(monkeypatch):
     fresh = U.add_last_session(_hist(), Q, date(2026, 12, 23))
     out = {"MC.PA": _hist(), "KO.PA": _hist(), "OK.PA": fresh}
     late = U.refresh_stale(out, datetime(2026, 12, 23, 23, 9, tzinfo=timezone.utc))
-    assert late == ["KO.PA"] and sorted(asked) == ["KO.PA", "MC.PA"]
+    assert late == ["KO.PA"] and set(asked) == {"KO.PA", "MC.PA"}
     assert out["MC.PA"]["Close"].iloc[-1] == 372.3
+
+
+def test_last_quote_reads_both_answer_formats(monkeypatch):
+    """Nuit du 24/12/2026 : sur GitHub, la clôture précédente manquait dans la réponse et rien n'était complété."""
+    import data_provider.yfinance_provider as Y
+    from update_data import add_last_session
+    base = {"regularMarketTime": 1798043710, "exchangeTimezoneName": "Europe/Paris", "regularMarketPrice": 372.3, "regularMarketDayHigh": 374.1,
+            "regularMarketDayLow": 368.3, "regularMarketVolume": 394183, "chartPreviousClose": 362.95}
+    for extra, ok in (({"previousClose": 367.5}, True), ({"fulldayPrice": 372.3, "fulldayChange": 4.8}, True),
+                      ({"fulldayPrice": 380.0, "fulldayChange": 4.8}, False), ({}, False)):
+        class T:
+            history_metadata = {**base, **extra}
+
+            def __init__(self, s):
+                pass
+
+            def history(self, **k):
+                pass
+        monkeypatch.setattr(Y.yf, "Ticker", T)
+        q = Y.YFinanceProvider().last_quote("MC.PA")
+        assert q["day"] == date(2026, 12, 23) and q["px"] == 372.3
+        assert (add_last_session(_hist(), q, date(2026, 12, 23)) is not None) is ok, extra
