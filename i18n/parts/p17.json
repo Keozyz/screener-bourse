@@ -16,5 +16,10 @@
 ": position de la société parmi les sociétés du même secteur dans son univers (S&P {0}, STOXX {1} ou France), dans le sens favorable de la métrique (un PER plus bas, une marge plus haute…). « méd. » donne la médiane du secteur.": ": the company's position among companies of the same sector in its universe (S&P {0}, STOXX {1} or France), in the metric's favourable direction (a lower P/E, a higher margin…). “med.” gives the sector median.",
 "S&P {0} (Wikipedia), STOXX Europe {1} (liste arrêtée au {2}, relue à la main), France (liste officielle de l'administration fiscale).": "S&P {0} (Wikipedia), STOXX Europe {1} (list as of {2}, reviewed by hand), France (official list of the tax administration).",
 "Badge indicatif : siège légal dans l'Union européenne, en Islande, en Norvège ou au Liechtenstein, d'après les registres officiels. Les foncières exonérées d'impôt sont exclues. Sans badge, la société n'est pas éligible, ou son siège ou son statut fiscal reste à confirmer. Seul votre courtier peut confirmer.": "Indicative badge: registered office in the European Union, Iceland, Norway or Liechtenstein, according to official registers. Tax-exempt property companies are excluded. No badge means the company is not eligible, or its registered office or tax status is still to be confirmed. Only your broker can confirm.",
-"PEA : actions": "PEA: shares"
+"PEA : actions": "PEA: shares",
+"Dernier cours connu, dans la devise de cotation (Londres : en pence). Pendant la séance, il est relevé toutes les dix minutes environ, avec jusqu'à {0} minutes de décalage selon la place ; ensuite, c'est la clôture.": "Last known price, in the trading currency (London: in pence). During the session it is read about every ten minutes, with a delay of up to {0} minutes depending on the exchange; afterwards, it is the closing price.",
+"Évolution du cours depuis la clôture précédente, en séance ou à la dernière clôture.": "Price change since the previous close, during the session or at the last close.",
+"Cours / clôture précédente − {0}": "Price / previous close − {0}",
+"cours de {0}": "price at {0}",
+"Cours de {0}": "Price at {0}"
 }

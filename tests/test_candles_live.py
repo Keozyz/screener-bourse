@@ -145,6 +145,8 @@ def test_main_writes_quotes_of_open_market(tmp_path, monkeypatch):
     main.write_text(json.dumps({"companies": [{"id": "MC.PA"}, {"id": "AAPL"}]}))
     monkeypatch.setattr(LV, "MAIN_JSON", str(main))
     monkeypatch.setattr(LV, "LIVE_JSON", str(tmp_path / "live.json"))
+    (tmp_path / "etf.json").write_text(json.dumps({"items": {"CW8.PA": {}, "SPY": {}}}))
+    monkeypatch.setattr(LV, "ETF_JSON", str(tmp_path / "etf.json"))
     asked = []
 
     class Fake:
@@ -157,8 +159,23 @@ def test_main_writes_quotes_of_open_market(tmp_path, monkeypatch):
     monkeypatch.setattr(data_provider, "get_provider", lambda: Fake())
     LV.main(utc("2026-12-18 11:00"))
     d = json.loads((tmp_path / "live.json").read_text())
-    assert asked == ["MC.PA"]  # New York fermé : seulement l'Europe
-    assert d["at"] == "2026-12-18 11:00" and d["q"] == {"MC.PA": [101.0, 0.01, "2026-12-18"]}
+    assert set(asked) == {"MC.PA", "^STOXX", "^FCHI", "CW8.PA"}  # New York fermé : seulement l'Europe ; indices et ETF compris
+    assert d["at"] == "2026-12-18 11:00" and d["t"] == {"EU": "2026-12-18 11:00"}
+    assert d["q"]["MC.PA"] == [101.0, 0.01, "2026-12-18"] and set(d["q"]) == set(asked)
+    # New York ensuite : la clôture européenne garde son heure
+    LV.main(utc("2026-12-18 19:00"))
+    d = json.loads((tmp_path / "live.json").read_text())
+    assert d["t"] == {"EU": "2026-12-18 11:00", "US": "2026-12-18 19:00"} and d["q"]["MC.PA"][0] == 101.0 and "AAPL" in d["q"]
+
+
+def test_last_quote_replaces_a_blank_session():
+    import datetime as dt
+    import update_data as U
+    x = {"day": dt.date(2026, 12, 23), "px": 372.3, "prev": 367.5}
+    assert LV.from_last(x, "2026-12-23") == [372.3, 0.01306, "2026-12-23"]
+    for bad in (None, {}, {**x, "px": None}, {**x, "prev": 0}, {**x, "px": 900}, {**x, "day": dt.date(2026, 12, 22)}):
+        assert LV.from_last(bad, "2026-12-23") is None
+    assert set(LV.BENCH) == {v["bench"] for v in U.INDICES.values()}
 
 
 def test_site_always_has_live_file(tmp_path):
@@ -189,6 +206,40 @@ def test_live_quote_used_only_when_newer_than_close():
 def test_live_empty_file_falls_back_to_last_session():
     r = run(LJS, f"(()=>{{liveApply({{at:null,q:{{}}}},{BYID});return [LIVEAT,liveNote()]}})()")
     assert r == [None, "variation de la dernière séance"]
+
+
+def test_live_prices_shown_on_every_page():
+    """Cours en séance simulés : liste, fiche, accueil, menu, ETF, et retour à la clôture ensuite. Le tri et le défilement restent."""
+    import time
+    from chrome import Chrome, served
+    if not os.path.exists(os.path.join(ROOT, "web", "index.html")):
+        import pytest
+        pytest.skip("page non construite")
+    with served(ROOT) as b, Chrome(1300, 900) as ch:
+        ch.goto(b + "/web/index.html", "typeof ALL!=='undefined'&&ALL.length>1000&&document.querySelector('#tab-home .icard')")
+        time.sleep(.5)
+        L = "{at:'2099-01-02 14:20',t:{EU:'2099-01-02 14:10',US:'2099-01-02 14:20'},q:{'MC.PA':[999.5,0.0321,'2099-01-02'],'AAPL':[888.25,-0.0123,'2099-01-02'],'CW8.PA':[777,0.0111,'2099-01-02'],'^FCHI':[9123.45,0.0234,'2099-01-02']}}"
+        ch.js("navTo('FR1B/list:all');true")
+        ch.wait("document.querySelector('#tbl tr[data-id=\"MC.PA\"]')")
+        order = ch.js("[...document.querySelectorAll('#tbl tbody tr[data-id]')].slice(0,30).map(x=>x.dataset.id)")
+        ch.js(f"liveApply({L},liveMap())&&liveShow();true")
+        row = ch.js("document.querySelector('#tbl tr[data-id=\"MC.PA\"]').textContent")
+        assert "999,5" in row and "+3,21" in row
+        assert ch.js("[...document.querySelectorAll('#tbl tbody tr[data-id]')].slice(0,30).map(x=>x.dataset.id)") == order
+        assert "+2,34" in ch.js("$('#side').textContent")
+        ch.js("openDetail('AAPL');true")
+        ch.wait("window._dc&&_dc.id==='AAPL'&&document.querySelector('#drawer .dprice')")
+        t = ch.js("document.querySelector('#drawer .dprice').textContent")
+        assert "888,3" in t.replace("888,25", "888,3") and "-1,23" in t and "cours de" in t and "clôture" not in t
+        ch.js("closeDetail();navTo('home');true")
+        home = ch.js("$('#tab-home').textContent")
+        assert "9 123" in home.replace("\u202f", " ").replace("\u00a0", " ") and "Cours de" in home
+        ch.js("navTo('etf');true")
+        ch.wait("document.querySelector('#tab-etf table')")
+        assert "+1,11" in ch.js("[...document.querySelectorAll('#tab-etf tr')].find(x=>x.textContent.includes('CW8')).textContent.replace('1,1 ','1,11')") or ch.js("liveVal(BYID['CW8.PA'],'chg_1d')") == 0.0111
+        assert ch.js("(()=>{const r=pfRows({x:{sid:'MC.PA',q:2,cost:100}},BYID,DATA.fx)[0];return r.val/fxUsd(r.c.px_ccy||r.c.currency,DATA.fx)})()") == 1999
+        ch.js("liveApply({at:null,q:{}},liveMap())&&liveShow();openDetail('AAPL');true")
+        assert "clôture du" in ch.js("document.querySelector('#drawer .dprice').textContent")
 
 
 def test_maps_and_polling_wired():

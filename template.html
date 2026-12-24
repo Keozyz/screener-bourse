@@ -1331,8 +1331,8 @@ const G = {
 // Définitions des métriques qui n'avaient pas encore de « ? »
 const perfG=(t,f)=>({n:'Performance '+t,d:`Évolution du cours ${t==='depuis le 1er janvier'?'depuis le 1er janvier':'sur '+t}, hors dividendes, dans la devise de cotation.`,f,r:"À comparer à l'indice et aux sociétés du même secteur : une hausse isolée ne dit rien de la valeur de l'entreprise."});
 Object.assign(G,{
-  last_px:{n:"Cours",d:"Dernier cours de clôture de l'action, dans sa devise de cotation (les actions de Londres sont cotées en pence).",r:"Seul, le cours ne dit pas si une action est chère : comparez plutôt les multiples (PER, VE / EBITDA, rendement FCF)."},
-  chg_1d:{n:"Variation du jour",d:"Évolution du cours lors de la dernière séance.",f:"Clôture / clôture précédente − 1",r:"Bruit de court terme le plus souvent ; une forte variation suit en général une publication de résultats ou une nouvelle importante."},
+  last_px:{n:"Cours",d:"Dernier cours connu, dans la devise de cotation (Londres : en pence). Pendant la séance, il est relevé toutes les dix minutes environ, avec jusqu'à 15 minutes de décalage selon la place ; ensuite, c'est la clôture.",r:"Seul, le cours ne dit pas si une action est chère : comparez plutôt les multiples (PER, VE / EBITDA, rendement FCF)."},
+  chg_1d:{n:"Variation du jour",d:"Évolution du cours depuis la clôture précédente, en séance ou à la dernière clôture.",f:"Cours / clôture précédente − 1",r:"Bruit de court terme le plus souvent ; une forte variation suit en général une publication de résultats ou une nouvelle importante."},
   perf_1w:perfG('1 semaine',"Cours / cours il y a 5 séances − 1"),perf_1m:perfG('1 mois',"Cours / cours il y a 21 séances − 1"),perf_3m:perfG('3 mois',"Cours / cours il y a 63 séances − 1"),
   perf_6m:perfG('6 mois',"Cours / cours il y a 126 séances − 1"),perf_ytd:perfG('depuis le 1er janvier',"Cours / dernière clôture de l'année précédente − 1"),perf_1y:perfG('1 an',"Cours / cours il y a 252 séances − 1"),
   perf_cmp:{n:"Performance comparée à l'indice",d:"Évolution du cours de la société sur chaque période (barre foncée), comparée à celle de son indice (barre grise).",r:"Faire mieux que l'indice sur plusieurs périodes signale une action recherchée par le marché ; cela ne préjuge pas de la suite."},
@@ -1398,8 +1398,8 @@ const COL = {
   ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`${wlBtn(c)}${cmpBtn(c)}<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'||st.watch?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>${c.cyc_peak?' <span class="tag cyc" title="Cyclique — bénéfices possiblement au pic">Pic ?</span>':''}`},
   sector:{t:"Secteur",cls:"l",v:c=>c.sector,h:c=>`<span class="mut">${esc(c.sector)}</span>`},
   country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
-  last_px:{t:"Cours",g:"last_px",v:c=>c.last_px,h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(c.last_px,c)}</b>`},
-  chg_1d:{t:"Jour",g:"chg_1d",v:c=>pv(c,'chg_1d'),h:c=>chgPill(pv(c,'chg_1d'))},
+  last_px:{t:"Cours",g:"last_px",v:c=>liveVal(c,'last_px'),h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(liveVal(c,'last_px'),c)}</b>`},
+  chg_1d:{t:"Jour",g:"chg_1d",v:c=>dayV(c),h:c=>chgPill(dayV(c))},
   trend:{t:"Tendance",g:"trend",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
   spark:{t:"12 mois",g:"spark",cls:"c",v:c=>c.perf_1y,h:c=>spark(c.spark)},
   moat:{t:"MOAT",g:"moat",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
@@ -2062,19 +2062,36 @@ const lvlFmt=v=>nul(v)?'—':nfp(2).format(v);
 
 /* ============ carte (générique) ============ */
 /*LIVE>*/
-// Cartes en continu : data/live.json (cours en séance, relu toutes les 5 minutes) remplace la variation du jour
+// Cours en séance : data/live.json (cours en séance, relu toutes les 5 minutes) remplace le cours et la variation du jour
 // d'un titre seulement si sa séance est plus récente que la dernière clôture collectée.
-let LIVEQ={},LIVEAT=null;
-const liveVal=(c,key)=>{if(key==='chg_1d'){const q=LIVEQ[c.id];if(q&&q[2]>(c.last_date||''))return q[1];}return c[key];};
+let LIVEQ={},LIVEAT=null,LIVET={};
+const isLive=c=>{const q=LIVEQ[c.id];return !!(q&&q[2]>(c.last_date||''));};
+const liveVal=(c,key)=>(key==='chg_1d'||key==='last_px')&&isLive(c)?LIVEQ[c.id][key==='chg_1d'?1:0]:c[key];
+const liveMk=id=>/^\^/.test(id)?(id==='^GSPC'?'US':'EU'):!id.includes('.')||/\.(TO|V)$/.test(id)?'US':'EU'; // même règle que freshness.market_of
 function liveApply(d,byId){
   const q=(d&&d.q)||{},nq={};
-  for(const id in q){const c=byId[id],x=q[id];if(c&&Array.isArray(x)&&x.length===3&&typeof x[1]==='number'&&isFinite(x[1])&&typeof x[2]==='string'&&x[2]>(c.last_date||''))nq[id]=x;}
+  for(const id in q){const c=byId[id],x=q[id];if(c&&Array.isArray(x)&&x.length===3&&x[0]>0&&typeof x[1]==='number'&&isFinite(x[1])&&typeof x[2]==='string'&&x[2]>(c.last_date||''))nq[id]=x;}
   const changed=JSON.stringify(nq)!==JSON.stringify(LIVEQ)||(d&&d.at)!==LIVEAT;
-  LIVEQ=nq;LIVEAT=Object.keys(nq).length?(d&&d.at)||null:null;return changed;
+  LIVEQ=nq;LIVET=(d&&d.t)||{};LIVEAT=Object.keys(nq).length?(d&&d.at)||null:null;return changed;
 }
-const liveTime=()=>{if(!LIVEAT)return '';const t=new Date(LIVEAT.replace(' ','T')+':00Z');return isNaN(t)?'':t.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');};
+const liveTime=id=>{const a=(id&&LIVET[liveMk(id)])||LIVEAT;if(!a)return '';const t=new Date(a.replace(' ','T')+':00Z');return isNaN(t)?'':t.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'}).replace(':',LOC==='en-GB'?':':' h ');};
 const liveNote=()=>LIVEAT?`variation en séance, cours de ${liveTime()} (jusqu'à 15 min de décalage selon la place)`:'variation de la dernière séance';
 /*<LIVE*/
+const IDXQ={SP500:'^GSPC',STOXX600:'^STOXX',FR1B:'^FCHI'};
+const mkt=k=>{const m=(DATA.markets||{})[k]||{},x={...m,id:IDXQ[k]};return {...m,live:isLive(x)?liveTime(x.id):'',last_px:liveVal(x,'last_px'),chg_1d:liveVal(x,'chg_1d')};};
+const liveMap=()=>{const o=Object.create(BYID);for(const k in IDXQ){const m=(DATA.markets||{})[k];if(m)o[IDXQ[k]]=m;}return o;};
+const dayV=c=>isLive(c)&&!fxActive()?liveVal(c,'chg_1d'):pv(c,'chg_1d'); // performances converties : clôture seulement
+const pxNow=c=>nul(c.last_px)?'':`<div class="px">${pxFmt(liveVal(c,'last_px'),c)}</div><div class="pc">${chgPill(liveVal(c,'chg_1d'))}</div><div class="pd">${isLive(c)?`cours de ${liveTime(c.id)}`:`clôture du ${dfr(c.last_date)}`}</div>`;
+// Nouveaux cours : la page affichée est mise à jour sur place (ni tri, ni défilement, ni saisie perdus)
+function liveShow(){
+  tblDirty();buildSide();markSide();
+  if(st.tab==='map')renderMap();
+  if(st.tab==='home'){const y=scrollY;renderHome();scrollTo(0,y);}
+  if(st.tab==='etf'&&!/^(INPUT|SELECT)$/.test((document.activeElement||{}).tagName||''))renderEtf();
+  const T=window._tbl;
+  if(T){ROWC=new Map();document.querySelectorAll('#tbl tbody tr[data-id]').forEach(tr=>{const c=BYID[tr.dataset.id];if(c)T.cols.forEach((k,i)=>{if((k==='last_px'||k==='chg_1d'||k==='wl_perf')&&tr.cells[i+1])tr.cells[i+1].innerHTML=COL[k].h(c);});});}
+  const p=$('#drawer.open .dprice');if(p&&window._dc)p.innerHTML=pxNow(window._dc);
+}
 function drawMap(box,list,key,legendEl){
   const W=box.clientWidth,H=box.clientHeight,m=MAPS[key]; if(!W||!H) return;
   const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
@@ -2094,7 +2111,7 @@ function drawMap(box,list,key,legendEl){
   if(legendEl){const cs=getComputedStyle(document.documentElement);legendEl.innerHTML=`<span>${plain(m.f(m.lo))}</span><span class="ramp" style="background:linear-gradient(90deg,${cs.getPropertyValue('--div-neg')},${cs.getPropertyValue('--div-mid')},${cs.getPropertyValue('--div-pos')})"></span><span>${plain(m.f(m.hi))}</span>`;}
   const lbl=(MAPLBL[key]||key);
   box.querySelectorAll('.tm-cell').forEach(el=>{const c=BYID[el.dataset.id];
-    el.onmousemove=e=>showTip(e,`<div class="h">${esc(c.ticker)} · ${esc(c.name)}</div>${esc(c.sector)} · ${esc(c.country)} · ${plain(money(c.mcap))}<br>${lbl}${key==='chg_1d'&&LIVEQ[c.id]&&LIVEQ[c.id][2]>(c.last_date||'')?' (en séance, '+liveTime()+')':''} : <b>${plain(m.f(liveVal(c,key)))}</b>${key!=='chg_1d'&&!nul(c.chg_1d)?`<br>Variation du jour : <b>${plain(pct(c.chg_1d,2,true))}</b>`:''}<br>Tendance : ${c.trend||D}`);
+    el.onmousemove=e=>showTip(e,`<div class="h">${esc(c.ticker)} · ${esc(c.name)}</div>${esc(c.sector)} · ${esc(c.country)} · ${plain(money(c.mcap))}<br>${lbl}${key==='chg_1d'&&LIVEQ[c.id]&&LIVEQ[c.id][2]>(c.last_date||'')?' (en séance, '+liveTime(c.id)+')':''} : <b>${plain(m.f(liveVal(c,key)))}</b>${key!=='chg_1d'&&!nul(c.chg_1d)?`<br>Variation du jour : <b>${plain(pct(c.chg_1d,2,true))}</b>`:''}<br>Tendance : ${c.trend||D}`);
     el.onmouseleave=hideTip; el.onclick=()=>openDetail(c.id);});
 }
 const MAPLBL={chg_1d:"Variation du jour",score:"Note fondamentale",perf_1w:"Performance 1 semaine",perf_1m:"Performance 1 mois",perf_ytd:"Depuis le 1er janvier",perf_1y:"Performance 1 an",rsi:"RSI 14",upside:"Potentiel analystes",s_valuation:"Note valorisation",s_growth:"Note croissance",s_profitability:"Note rentabilité",s_technical:"Timing technique"};
@@ -2113,12 +2130,12 @@ function freshBanner(){
 }
 function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=LIVEAT?liveNote():'';}
 function idxCard(k){
-  const m=(DATA.markets||{})[k]||{},C=ALL.filter(c=>inIx(c,k));
-  const up=C.filter(c=>c.chg_1d>0).length,dn=C.filter(c=>c.chg_1d<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
+  const m=mkt(k),C=ALL.filter(c=>inIx(c,k)),V=c=>m.live?liveVal(c,'chg_1d'):c.chg_1d;
+  const up=C.filter(c=>V(c)>0).length,dn=C.filter(c=>V(c)<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
   const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark;
   return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}${benchName(k)!==DATA.indices[k]?` <small class="mut">${esc(benchName(k))}</small>`:''}</div>
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span></div>
-    <div class="meta2"><span>Séance du ${dfr(m.last_date)}</span></div>
+    <div class="meta2"><span>${m.live?`Cours de ${m.live}`:`Séance du ${dfr(m.last_date)}`}</span></div>
     <div class="spk">${spark(sp,150,58)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
@@ -2126,12 +2143,12 @@ function idxCard(k){
 }
 const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
 function moversHTML(){
-  const C=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)).sort((a,b)=>b.chg_1d-a.chg_1d);
-  const row=c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(c.chg_1d)}</div>`;
+  const C=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)).sort((a,b)=>liveVal(b,'chg_1d')-liveVal(a,'chg_1d'));
+  const row=c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(liveVal(c,'chg_1d'))}</div>`;
   return `<div class="mv mv1"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
 }
 function sectorsDayHTML(){
-  const by={};ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*c.chg_1d});
+  const by={};ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0).forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=c.mcap;o.s+=c.mcap*liveVal(c,'chg_1d')});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
   return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
@@ -2321,7 +2338,7 @@ function buildSide(){
   for(const ix of IXK){
     const L=ALL.filter(c=>inIx(c,ix)),m=(DATA.markets||{})[ix]||{},P=ix+'/';
     const inPreset=cur.startsWith(P+'preset:'),inTheme=cur.startsWith(P+'theme:');
-    h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(m.chg_1d)}</span>`
+    h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(mkt(ix).chg_1d)}</span>`
       +a(P+'list:all','Toutes les actions',ico('all'),L.length)
       +a(P+'map','Carte du marché',ico('map'))+a(P+'sectors','Secteurs',ico('sectors'))
       +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${presetsOf(ix).map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
@@ -2944,7 +2961,7 @@ function openDetail(id,tab){
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)}</div>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${simBtn(c)}</div>`}
     <div class="mut" style="font-size:11.5px;margin-top:4px">Indicateurs fournis à titre d'information, sans recommandation d'investissement.</div></div>
-    <div class="dprice">${nul(c.last_px)?'':`<div class="px">${pxFmt(c.last_px,c)}</div><div class="pc">${chgPill(c.chg_1d)}</div><div class="pd">clôture du ${dfr(c.last_date)}</div>`}</div>
+    <div class="dprice">${pxNow(c)}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
   <div class="dtabs" id="dtabs">${(c.etf?ETABS.filter(([k])=>!(k==='hold'&&c.etc)):DTABS.filter(([k])=>!(BEG&&k==='sk')&&!(k==='res'&&!featOn('results'))&&!(k==='own'&&!hasOwn(c)))).map(([k,t])=>`<button data-dtab="${k}" class="${st.dtab===k?'on':''}">${t}${k==='news'?` <span class="mut">${companyNews(c).length||''}</span>`:''}</button>`).join('')}</div>
   <div id="fnote"></div><div class="dbody" id="dbody"></div>`;
@@ -3591,7 +3608,7 @@ function renderWN(){
   const mv=r=>Math.abs(nul(r.since)?(nul(r.c.chg_1d)?0:r.c.chg_1d):r.since);
   rows.sort((a,b)=>mv(b)-mv(a));
   const tb=`<div class="card wntab"><table class="biztab"><thead><tr><th class="l">Action</th><th>Cours</th><th>Séance</th><th>Semaine</th><th title="Depuis les données vues lors de votre visite précédente">Depuis votre visite</th><th>Tendance ${qi('trend')}</th><th>Résultats ${qi('next_earnings')}</th></tr></thead><tbody>${
-    rows.map(({c,since})=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span></td><td class="num">${pxFmt(c.last_px,c)}</td><td class="num">${pctC(c.chg_1d)}</td><td class="num">${pctC(c.perf_1w)}</td><td class="num">${bgen?pctC(since):'<span class="mut">première visite</span>'}</td><td>${trendTxt(c.trend)}</td><td class="num">${c.next_earnings?dfr(c.next_earnings):D}</td></tr>`).join('')}</tbody></table></div>`;
+    rows.map(({c,since})=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk">${esc(c.ticker)}</a> <span class="mut">${esc(c.name)}</span></td><td class="num">${pxFmt(liveVal(c,'last_px'),c)}</td><td class="num">${pctC(liveVal(c,'chg_1d'))}</td><td class="num">${pctC(c.perf_1w)}</td><td class="num">${bgen?pctC(since):'<span class="mut">première visite</span>'}</td><td>${trendTxt(c.trend)}</td><td class="num">${c.next_earnings?dfr(c.next_earnings):D}</td></tr>`).join('')}</tbody></table></div>`;
   const al=evs.length?`<div class="wnev">${evs.slice(0,12).map(x=>`<div class="wnevi">${wnEvHTML(x)}</div>`).join('')}</div>`:`<p class="mut">Rien de marquant : pas de forte variation, pas de résultats dans les 14 prochains jours.</p>`;
   T.innerHTML=head+`<div class="gtitle">À signaler</div>${al}${notedAll().length?`<div class="gtitle">Vos notes</div>${noteCards(notedAll())}`:''}<div class="gtitle">Vos actions</div>${tb}<div class="gtitle">Articles pour vous</div><div id="wnArts" class="nfeed"></div>`;
   wnArts(list);
@@ -3640,8 +3657,8 @@ function pfRows(P,byid,fx){
   const rows=[];
   Object.values(P).forEach(x=>{const c=byid[x.sid];const k=c?fxUsd(c.px_ccy||c.currency,fx):null;
     if(x.q<=0&&!x.real)return;
-    const px=c&&c.last_px>0?c.last_px:null,val=x.q>0&&px&&k?x.q*px*k:x.q>0?null:0,cost=k?x.cost*k:null;
-    const day=val&&c&&c.chg_1d!=null&&c.chg_1d>-1?val*c.chg_1d/(1+c.chg_1d):null;
+    const L=k=>c?(typeof liveVal==='function'?liveVal(c,k):c[k]):null,ch=L('chg_1d'),px=L('last_px')>0?L('last_px'):null,val=x.q>0&&px&&k?x.q*px*k:x.q>0?null:0,cost=k?x.cost*k:null;
+    const day=val&&ch!=null&&ch>-1?val*ch/(1+ch):null;
     rows.push({sid:x.sid,c:c||null,q:x.q,avg:x.q>0?x.cost/x.q:null,val,cost,pl:val!=null&&cost!=null&&x.q>0?val-cost:null,plp:val!=null&&cost>0&&x.q>0?val/cost-1:null,
       real:k?x.real*k:null,day,first:x.first,open:x.q>0,over:x.over});});
   const tot=rows.reduce((s,r)=>s+(r.open&&r.val>0?r.val:0),0);
@@ -3774,7 +3791,7 @@ const PFV={
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Répartition par position</div>${pfDonut(open.map(r=>({n:r.c?r.c.ticker+' · '+r.c.name:r.sid,v:r.val})),{title:'Positions',center:'Valeur'})}</div>
       <div id="pfHist"><div class="chartc"><div class="ct">Valeur du portefeuille</div><div class="mut">Chargement de l'historique des cours…</div></div></div></div>
       <div class="gtitle">Positions</div><div class="card pftab"><table class="biztab"><thead><tr><th class="l">Titre</th><th>Quantité</th><th>Prix de revient ${qi('pf_avg')}</th><th>Cours</th><th>Valeur</th><th>+/- value ${qi('pf_pl')}</th><th>%</th><th>Poids ${qi('pf_w')}</th><th>Séance</th></tr></thead><tbody>${
-        open.map(r=>{const c=r.c;return `<tr><td class="l"><a data-open="${esc(r.sid)}" class="wntk">${esc(c?c.ticker:r.sid)}</a> <span class="mut">${esc(c?c.name:'titre sorti des indices')}</span></td><td class="num">${fr(r.q,r.q%1?3:0)}</td><td class="num">${c?pxFmt(r.avg,c):fr(r.avg,2)}</td><td class="num">${c?pxFmt(c.last_px,c):D}</td><td class="num">${nul(r.val)?D:plain(money(r.val))}</td><td class="num">${moneyS2(r.pl)}</td><td class="num">${pctC(r.plp)}</td><td class="num">${nul(r.w)?D:plain(pct(r.w,1))}</td><td class="num">${c?pctC(c.chg_1d):D}</td></tr>`;}).join('')}</tbody></table></div>
+        open.map(r=>{const c=r.c;return `<tr><td class="l"><a data-open="${esc(r.sid)}" class="wntk">${esc(c?c.ticker:r.sid)}</a> <span class="mut">${esc(c?c.name:'titre sorti des indices')}</span></td><td class="num">${fr(r.q,r.q%1?3:0)}</td><td class="num">${c?pxFmt(r.avg,c):fr(r.avg,2)}</td><td class="num">${c?pxFmt(liveVal(c,'last_px'),c):D}</td><td class="num">${nul(r.val)?D:plain(money(r.val))}</td><td class="num">${moneyS2(r.pl)}</td><td class="num">${pctC(r.plp)}</td><td class="num">${nul(r.w)?D:plain(pct(r.w,1))}</td><td class="num">${c?pctC(c.chg_1d):D}</td></tr>`;}).join('')}</tbody></table></div>
       ${rows.some(r=>r.over)?`<div class="dnote"><div>Une vente porte sur plus de titres que détenus à sa date : la quantité vendue en trop est ignorée. Vérifiez l'onglet Opérations.</div></div>`:''}`;},
   alloc:(rows)=>{const cc=pfConc(rows),cap=r=>{const m=r.c&&r.c.mcap;return r.c&&r.c.etf?'ETF':!m?null:m>=2e11?'Méga (> 200 Md$)':m>=1e10?'Grandes (10-200 Md$)':m>=2e9?'Moyennes (2-10 Md$)':'Petites (< 2 Md$)';};
     const ch=(t,key)=>`<div class="chartc nozoom"><div class="ct">${t}</div>${pfDonut(pfGroup(rows,key).map(g=>({n:g.k,v:g.v})),{title:t})}</div>`;
@@ -3998,7 +4015,7 @@ function exportWatch(){
   exportCSV(list,'ma_liste',[['Ajoutée le',c=>WL.get(c.id).d],['Cours à l\'ajout',c=>WL.get(c.id).px],['Performance depuis l\'ajout (%)',c=>{const p=wlPerf(WL.get(c.id),c.last_px);return nul(p)?null:p*100;}],...(featOn('notes')?[['Note',c=>(noteOf(c.id)||{}).n||null],['Date de la note',c=>((noteOf(c.id)||{}).nd||'').slice(0,10)||null]]:[])]);
 }
 COL.wl_d={t:"Ajoutée le",cls:"c",v:c=>(WL.get(c.id)||{}).d||null,h:c=>{const d=(WL.get(c.id)||{}).d;return d?`<span class="mut">${dfr(d)}</span>`:D;}};
-COL.wl_perf={t:"Depuis l'ajout",tip:"Variation du cours depuis l'ajout à la liste (devise de cotation, hors dividendes)",v:c=>wlPerf(WL.get(c.id),c.last_px),h:c=>pctC(wlPerf(WL.get(c.id),c.last_px))};
+COL.wl_perf={t:"Depuis l'ajout",tip:"Variation du cours depuis l'ajout à la liste (devise de cotation, hors dividendes)",v:c=>wlPerf(WL.get(c.id),liveVal(c,'last_px')),h:c=>pctC(wlPerf(WL.get(c.id),liveVal(c,'last_px')))};
 
 COL.wl_note={t:"Ma note",tip:"Votre note, sa date et la variation du cours depuis (hors dividendes)",v:c=>(WL.get(c.id)||{}).nd&&WL.get(c.id).n?WL.get(c.id).nd:null,h:c=>noteCell(c)};
 
@@ -4339,7 +4356,7 @@ const ETCOL=[ // clé, titre, valeur de tri, affichage, définition
   ['ticker','ETF',e=>e.ticker,null],['cat','Catégorie',e=>e.cat,e=>esc(e.cat)],['reg','Région',e=>e.reg,e=>e.reg?esc(e.reg):D],
   ['fee','Frais',e=>e.fee,e=>etFee(e.fee),'etf_fee'],['aumu','Encours',e=>e.aumu,etAum,'etf_aum'],['rep','Réplication',e=>ET_REP[e.rep],e=>ET_REP[e.rep]||D,'etf_rep'],
   ['dis','Dividendes',e=>ET_DIS[e.dis],e=>ET_DIS[e.dis]||D,'etf_dis'],['pea','PEA',e=>e.pea==='oui'?2:e.pea==='non'?1:null,etPea,'etf_pea'],
-  ['chg_1d','Séance',e=>e.chg_1d,e=>pctC(e.chg_1d)],['perf_ytd','Depuis janv.',e=>e.perf_ytd,e=>pctC(e.perf_ytd)],['perf_1y','1 an',e=>e.perf_1y,e=>pctC(e.perf_1y)],
+  ['chg_1d','Séance',e=>liveVal(e,'chg_1d'),e=>pctC(liveVal(e,'chg_1d'))],['perf_ytd','Depuis janv.',e=>e.perf_ytd,e=>pctC(e.perf_ytd)],['perf_1y','1 an',e=>e.perf_1y,e=>pctC(e.perf_1y)],
   ['perf_3y','3 ans / an',e=>e.perf_3y,e=>pctC(e.perf_3y),'etf_perf'],['perf_5y','5 ans / an',e=>e.perf_5y,e=>pctC(e.perf_5y),'etf_perf']];
 const ETF_FK={ec:'etcat',er:'etreg',ez:'etz',ef:'etfee',ea:'etaum',ep:'etrep',ed:'etdis',eo:'etpea',eq:'etq',es:'ets'};
 Object.values(ETF_FK).forEach(k=>{st[k]='';}); st.etd=-1;
@@ -4679,7 +4696,7 @@ function init(){
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   renderMethod(); refreshAll(); switchTab('home');
   if(DATA.split&&window.__fetchJSON){ // cartes en continu (mode site seulement)
-    const poll=()=>{if(document.hidden)return;window.__fetchJSON('data/live.json',Date.now()).then(d=>{if(!liveApply(d,BYID))return;if(st.tab==='map')renderMap();if(st.tab==='home')homeMaps();}).catch(()=>{});};
+    const poll=()=>{if(document.hidden)return;window.__fetchJSON('data/live.json',Date.now()).then(d=>{if(liveApply(d,liveMap()))liveShow();}).catch(()=>{});};
     poll();setInterval(poll,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
   }
   $('#shareBtn').onclick=copyLink;

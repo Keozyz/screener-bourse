@@ -272,6 +272,9 @@ Changer les clés VAPID annule tous les abonnements : chacun doit alors désacti
 - **Sécurité** : `tests/test_lot8.py` ajoute une balise piégée à tous les textes des données et vérifie qu'aucune n'arrive dans la page.
 - **Dernière séance vide** : la nuit, l'historique de Yahoo laisse parfois la séance du jour vide. `refresh_stale` la complète avec le
   dernier cours de la même source, seulement si la date et la clôture précédente concordent ; sinon l'alerte de fraîcheur reste.
+- **Cours en séance** (`live.py`, `data/live.json`) : relevés toutes les ~10 minutes chez Yahoo et relus par la page toutes les 5 minutes.
+  Ils s'affichent dans les cartes, listes, fiches, indices, ETF et portefeuille, avec l'heure du relevé. Alertes, notes, tendances et
+  graphiques restent calculés à la clôture.
 - **Limite connue** : les KPI sectoriels trimestriels dépendent de Yahoo, qui publie parfois le détail d'un trimestre plusieurs
   semaines après la société.
 
