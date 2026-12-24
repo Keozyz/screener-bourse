@@ -1245,6 +1245,7 @@ const G = {
   ev_fcf:{n:"VE / FCF",d:"Années de free cash-flow nécessaires pour « racheter » l'entreprise, dette comprise.",f:"Valeur d'entreprise / free cash-flow",r:"< 15 : attractif ; > 35 : exigeant.",dir:-1},
   fcf_yield:{n:"Rendement FCF",d:"Trésorerie disponible générée chaque année en % de la capitalisation : le « vrai » rendement de l'entreprise.",f:"Free cash-flow / capitalisation",r:"> 6 % : attractif ; 3-6 % : correct ; < 2 % : le marché paie surtout la croissance future.",dir:1,i:v=>lvl(v,[0,.02,.04,.07],["Négatif : l'entreprise consomme du cash","Faible","Correct","Attractif","Très élevé : vérifier la durabilité"])},
   earn_yield:{n:"Rendement bénéficiaire",d:"Inverse du PER, comparable au rendement d'une obligation.",f:"Bénéfice net / capitalisation",r:"À comparer au taux d'État à 10 ans.",dir:1},
+  target:{n:"Objectif de cours moyen",d:"Moyenne des objectifs de cours publiés par les analystes, dans la devise de cotation (Londres : en pence).",r:"Relevé à chaque collecte complète, chaque semaine ; à lire avec le nombre d'analystes et l'écart entre le plus bas et le plus haut.",dir:0},
   upside:{n:"Potentiel selon les analystes",d:"Écart entre l'objectif de cours moyen des analystes et le cours actuel.",f:"Objectif moyen / cours − 1",r:"Indication du consensus, souvent optimiste ; à lire avec le nombre d'analystes et la dispersion.",dir:1},
   rev_growth:{n:"Croissance du CA",d:"Variation du chiffre d'affaires du dernier trimestre sur un an.",f:"CA trim. / CA même trim. N-1 − 1",r:"> 10 % : forte ; 3-10 % : solide ; < 0 : en déclin.",dir:1,i:v=>lvl(v,[0,.03,.1,.25],["En déclin","Faible","Solide","Forte","Très forte"])},
   eps_growth:{n:"Croissance du BPA",d:"Variation du bénéfice par action sur un an.",f:"BPA trim. / BPA même trim. N-1 − 1",r:"Doit idéalement suivre ou dépasser la croissance du CA (levier opérationnel).",dir:1},
@@ -1438,6 +1439,7 @@ const MET = {
   perf_1w:["1 sem.",pctC],perf_1m:["1 mois",pctC],perf_3m:["3 mois",pctC],perf_6m:["6 mois",pctC],perf_ytd:["YTD",pctC],perf_1y:["1 an",pctC],
 };
 Object.entries(MET).forEach(([k,[t,f]])=>COL[k]=k in PERFK?{t,g:k,v:c=>pv(c,k),h:c=>f(pv(c,k))}:{t,g:k,v:c=>c[k],h:c=>f(c[k])});
+COL.target={t:"Objectif",g:"target",v:c=>tgtOf(c)?c.tgt[0]:null,h:c=>tgtOf(c)?`<span class="num">${tgtFmt(c.tgt[0],c)}</span>`:D};
 COL.macd={t:"MACD",g:"macd",cls:"c",v:c=>c.macd_hist_pct,h:c=>nul(c.macd_pos)?D:`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'▲':'▼'}</span>${c.macd_cross?` <span class="mut">crois.</span>`:''}`};
 COL.sma_cross={t:"Croisement",g:"sma_cross",cls:"c",v:c=>c.sma_cross==='golden'?1:c.sma_cross==='death'?-1:0,h:c=>c.sma_cross==='golden'?`<span class="pos">Golden</span> <span class="mut">${c.sma_cross_days} j</span>`:c.sma_cross==='death'?`<span class="neg">Death</span> <span class="mut">${c.sma_cross_days} j</span>`:D};
 COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nuage":0,"en dessous":-1}[c.ichimoku]),h:c=>!c.ichimoku?D:`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${esc(c.ichimoku)}</span>`};
@@ -1445,7 +1447,7 @@ COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nu
 const VIEWS = {
   essential:["Essentielle",["ticker","sector","last_px","chg_1d","moat","trend","spark","ai","mcap","pe","rev_growth","roic","fcf_yield","upside"]],
   themes:["Thèmes & MOAT",["ticker","sector","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
-  valuation:["Valorisation",["ticker","sector","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","upside"]],
+  valuation:["Valorisation",["ticker","sector","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","target","upside"]],
   quality:["Qualité & rentabilité",["ticker","sector","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
   growth:["Croissance",["ticker","sector","rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40","revenue"]],
   health:["Solidité du bilan",["ticker","sector","net_debt_ebitda","debt_eq","interest_cov","current_ratio","piotroski","altman_z"]],
@@ -2084,12 +2086,13 @@ const dayV=c=>isLive(c)&&!fxActive()?liveVal(c,'chg_1d'):pv(c,'chg_1d'); // perf
 const pxNow=c=>nul(c.last_px)?'':`<div class="px">${pxFmt(liveVal(c,'last_px'),c)}</div><div class="pc">${chgPill(liveVal(c,'chg_1d'))}</div><div class="pd">${isLive(c)?`cours de ${liveTime(c.id)}`:`clôture du ${dfr(c.last_date)}`}</div>`;
 // Nouveaux cours : la page affichée est mise à jour sur place (ni tri, ni défilement, ni saisie perdus)
 function liveShow(){
+  tgtNow(ALL);
   tblDirty();buildSide();markSide();
   if(st.tab==='map')renderMap();
   if(st.tab==='home'){const y=scrollY;renderHome();scrollTo(0,y);}
   if(st.tab==='etf'&&!/^(INPUT|SELECT)$/.test((document.activeElement||{}).tagName||''))renderEtf();
   const T=window._tbl;
-  if(T){ROWC=new Map();document.querySelectorAll('#tbl tbody tr[data-id]').forEach(tr=>{const c=BYID[tr.dataset.id];if(c)T.cols.forEach((k,i)=>{if((k==='last_px'||k==='chg_1d'||k==='wl_perf')&&tr.cells[i+1])tr.cells[i+1].innerHTML=COL[k].h(c);});});}
+  if(T){ROWC=new Map();document.querySelectorAll('#tbl tbody tr[data-id]').forEach(tr=>{const c=BYID[tr.dataset.id];if(c)T.cols.forEach((k,i)=>{if((k==='last_px'||k==='chg_1d'||k==='wl_perf'||k==='upside')&&tr.cells[i+1])tr.cells[i+1].innerHTML=COL[k].h(c);});});}
   const p=$('#drawer.open .dprice');if(p&&window._dc)p.innerHTML=pxNow(window._dc);
 }
 function drawMap(box,list,key,legendEl){
@@ -2501,15 +2504,22 @@ function hbarsCmp(rows,o){
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="leg"><span><i style="background:var(--bar)"></i>${esc(o.a)}</span><span><i style="background:var(--neutral)"></i>${esc(o.b)}</span></div>`;
 }
+// Objectifs des analystes : tgt = [moyen, bas, haut] en prix (devise de cotation), tgt_d = date du relevé. Le potentiel suit le cours affiché.
+// Données d'avant l'enregistrement des prix : seul le potentiel calculé à la collecte est connu.
+const tgtFmt=(v,c)=>pxFmt(v,c).replace(/[.,]0+(?=\s)/,''); // 350 $ plutôt que 350,0 $
+const tgtOf=c=>Array.isArray(c.tgt)&&c.tgt[0]>0?c.tgt:null;
+function tgtNow(L){L.forEach(c=>{const g=tgtOf(c),p=g&&liveVal(c,'last_px');if(!(p>0))return;c.upside=g[0]/p-1;c.target_low=g[1]>0?g[1]/p-1:null;c.target_high=g[2]>0?g[2]/p-1:null;});}
 function analystBox(c){
+  tgtNow([c]);
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
-  const lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
-  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">Potentiel vers l'objectif moyen</div><div style="font-size:28px;font-weight:750;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}">${plain(pct(c.upside,0,true))}</div></div>
+  const g=tgtOf(c),lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
+  const end=(k,v,p)=>nul(v)?'':`${k} ${g?`<b>${plain(tgtFmt(p,c))}</b> (${plain(pct(v,0,true))})`:plain(pct(v,0,true))}`;
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:28px;font-weight:750${g?'':`;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}`}">${g?`${plain(tgtFmt(g[0],c))} <span class="${c.upside>=0?'pos':'neg'}" style="font-size:17px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11.5px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
     <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
-    <div style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
+    <div class="tgtbar" style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
       <div title="Objectif moyen" style="position:absolute;left:${X(c.upside)};top:9px;width:14px;height:14px;border-radius:50%;background:var(--accent-2);border:2px solid var(--surface);transform:translateX(-50%)"></div>
-      <span class="mut" style="position:absolute;left:0;top:28px;font-size:11px">bas ${plain(pct(c.target_low,0,true))}</span><span class="mut" style="position:absolute;right:0;top:28px;font-size:11px">haut ${plain(pct(c.target_high,0,true))}</span>
+      <span class="mut" style="position:absolute;left:0;top:28px;font-size:11px">${end('bas',c.target_low,g&&g[1])}</span><span class="mut" style="position:absolute;right:0;top:28px;font-size:11px">${end('haut',c.target_high,g&&g[2])}</span>
       <span style="position:absolute;left:${X(0)};top:-6px;font-size:11px;transform:translateX(-50%)" class="mut">cours</span></div>`;
 }
 function techCard(c){
@@ -3173,11 +3183,11 @@ function wlIds(){return new Set(WL.keys?[...WL.keys()]:[...WL]);}
 const calF=()=>({mine:st.cmine==='wl'?wlIds():st.cmine==='pf'?pfIds():st.cmine==='my'?myIds():null,idx:st.cidx,sec:st.csec});
 function calTools(){
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`,secs=[...new Set(ALL.map(c=>c.sector))].filter(Boolean).sort();
-  return `<select id="cmine" aria-label="Sociétés affichées">${opt('','Toutes les sociétés',st.cmine)}${opt('wl','Ma liste',st.cmine)}${opt('pf','Mon portefeuille',st.cmine)}${opt('my','Ma liste et mon portefeuille',st.cmine)}</select>
-    <select id="cidx" aria-label="Indice">${opt('','Tous les indices',st.cidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.cidx)).join('')}</select>
-    <select id="csec" aria-label="Secteur">${opt('','Tous les secteurs',st.csec)}${secs.map(x=>opt(x,x,st.csec)).join('')}</select>`;
+  return `<select data-cf="cmine" aria-label="Sociétés affichées">${opt('','Toutes les sociétés',st.cmine)}${opt('wl','Ma liste',st.cmine)}${opt('pf','Mon portefeuille',st.cmine)}${opt('my','Ma liste et mon portefeuille',st.cmine)}</select>
+    <select data-cf="cidx" aria-label="Indice">${opt('','Tous les indices',st.cidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.cidx)).join('')}</select>
+    <select data-cf="csec" aria-label="Secteur">${opt('','Tous les secteurs',st.csec)}${secs.map(x=>opt(x,x,st.csec)).join('')}</select>`;
 }
-function calWire(go){['cmine','cidx','csec'].forEach(k=>{$('#'+k).onchange=e=>{st[k]=e.target.value;go();writeHash();const n=$('#'+k);if(n)n.focus();};});}
+function calWire(T,go){T.querySelectorAll('[data-cf]').forEach(s=>s.onchange=()=>{const k=s.dataset.cf;st[k]=s.value;go();writeHash();const n=T.querySelector(`[data-cf=${k}]`);if(n)n.focus();});}
 function renderCal(){
   if(!st.cday)st.cday=TODAY;if(!st.cview)st.cview='w';
   const m=st.cview==='m',I=calItems(ALL,TODAY),f=calF(),my=myIds(),mo=st.cday.slice(0,7);
@@ -3198,7 +3208,7 @@ function renderCal(){
   T.querySelectorAll('[data-cstep]').forEach(b=>b.onclick=()=>{const n=+b.dataset.cstep;st.cday=n?calStep(st.cday,st.cview,n):TODAY;go();T.querySelector(`[data-cstep="${n}"]`).focus();});
   T.querySelectorAll('[data-calmore]').forEach(b=>b.onclick=()=>{st.cview='w';st.cday=b.dataset.calmore;go();});
   T.querySelectorAll('[data-cores]').forEach(b=>b.onclick=()=>openDetail(b.dataset.cores,featOn('results')?'res':undefined));
-  calWire(renderCal);
+  calWire(T,renderCal);
 }
 function renderDivs(){
   const f=calF(),my=myIds(),L=divItems(ALL,TODAY).filter(c=>calMatch(c,f));
@@ -3206,7 +3216,7 @@ function renderDivs(){
     ${L.length?`<div class="card tscroll" tabindex="0" role="region" aria-label="Dividendes à venir"><table class="biztab"><thead><tr><th class="l">Société</th><th>Détachement</th><th>Paiement</th><th>Dernier versement</th><th>Fréquence</th><th>Rendement</th></tr></thead><tbody>${
       L.map(c=>`<tr class="${my.has(c.id)?'mine':''}"><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span></td><td>${dfr(c.ex_div)}</td><td>${c.pay_div?dfr(c.pay_div):D}</td><td class="num">${nul(c.div_last)?D:pxFmt(c.div_last,c)}</td><td>${c.div_freq||D}</td><td class="num">${c.div_yield>0?pct(c.div_yield,2):D}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Aucun détachement annoncé ne correspond.</div>'}
     `;
-  dropND($('#tab-divs'));calWire(renderDivs);
+  dropND($('#tab-divs'));calWire($('#tab-divs'),renderDivs);
 }
 
 /* ============ méthodologie ============ */
@@ -4349,7 +4359,7 @@ function cmpTray(msg,note){
   if(msg){clearTimeout(window._ctm);window._ctm=setTimeout(()=>cmpTray(),note?7000:2600);}
 }
 const CMPROWS = [
-  ['Valorisation', [['pe',0,-1],['fpe',0,-1],['peg',0,-1],['ev_ebitda',0,-1],['ps',0,-1],['pb',0,-1],['fcf_yield',0,1],['div_yield',0,1],['upside',0,1]]],
+  ['Valorisation', [['pe',0,-1],['fpe',0,-1],['peg',0,-1],['ev_ebitda',0,-1],['ps',0,-1],['pb',0,-1],['fcf_yield',0,1],['div_yield',0,1],['tgt','Objectif de cours moyen',0,c=>tgtOf(c)?tgtFmt(c.tgt[0],c):D],['upside',0,1]]],
   ['Croissance', [['rev_growth',0,1],['rev_cagr3',0,1],['eps_growth',0,1],['eps_fwd_growth',0,1],['ni_cagr3',0,1]]],
   ['Marges & rentabilité', [['gross_margin',0,1],['op_margin',0,1],['net_margin',0,1],['fcf_margin',0,1],['roic',0,1],['roe',0,1]]],
   ['Bilan & risque', [['debt_eq',0,-1],['net_debt_ebitda',0,-1],['interest_cov',0,1],['piotroski',0,1],['altman_z',0,1],['volatility',0,-1],['max_dd',0,1]]],
@@ -4818,7 +4828,7 @@ function init(){
   $('#side').addEventListener('click',e=>{if(document.body.classList.contains('dopen')&&e.target.closest('a'))closeDetail();},true);
   /*<SIDEPEEK*/
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
-  renderMethod(); refreshAll(); switchTab('home');
+  tgtNow(ALL);renderMethod(); refreshAll(); switchTab('home');
   if(DATA.split&&window.__fetchJSON){ // cartes en continu (mode site seulement)
     const poll=()=>{if(document.hidden)return;window.__fetchJSON('data/live.json',Date.now()).then(d=>{if(liveApply(d,liveMap()))liveShow();}).catch(()=>{});};
     poll();setInterval(poll,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});

@@ -220,6 +220,19 @@ def safe_div(a, b):
     return a / b if (a is not None and b not in (None, 0)) else None
 
 
+def targets(mean, low, high, price, day):
+    """Objectifs des analystes en prix, dans la devise de cotation (Londres : pence), avec la date du relevé, et potentiel
+    par rapport au cours. Objectif sans rapport avec le cours (autre unité) ou bornes incohérentes : None."""
+    ok = lambda v: v if (v and price and price > 0 and 0.05 < v / price < 11) else None
+    mean, low, high = ok(mean), ok(low), ok(high)
+    if mean is None:
+        return {"tgt": None, "tgt_d": None, "upside": None, "target_low": None, "target_high": None}
+    low = low if low and low <= mean * 1.0001 else None
+    high = high if high and high >= mean * 0.9999 else None
+    up = lambda v: v / price - 1 if v else None
+    return {"tgt": [mean, low, high], "tgt_d": day.isoformat(), "upside": up(mean), "target_low": up(low), "target_high": up(high)}
+
+
 def fundamentals(info, fx, fin, today=None):
     """Toutes les grandeurs monétaires sont converties en USD. Les ratios sont recalculés
     pour éviter les incohérences de devise (cotation en GBp, comptes en USD, etc.)."""
@@ -240,7 +253,7 @@ def fundamentals(info, fx, fin, today=None):
     equity = usd_f(fin.get("equity")) if fin.get("equity") else None
     ev = (mcap + debt - cash) if (mcap and debt is not None and cash is not None) else usd_q(g("enterpriseValue"))
 
-    price, target = g("currentPrice") or g("regularMarketPrice"), g("targetMeanPrice")
+    price = g("currentPrice") or g("regularMarketPrice")
     eps_t, eps_f = g("trailingEps"), g("forwardEps")
     pe = safe_div(mcap, ni) if (ni and ni > 0) else None
     if pe and eps_t and eps_f and eps_t > 0 and eps_f > 0:
@@ -280,9 +293,7 @@ def fundamentals(info, fx, fin, today=None):
         "insiders": g("heldPercentInsiders"), "institutions": g("heldPercentInstitutions"),
         "reco": info.get("recommendationKey"), "reco_mean": g("recommendationMean"),
         "n_analysts": g("numberOfAnalystOpinions"),
-        "upside": (target / price - 1) if (target and price) else None,
-        "target_low": (g("targetLowPrice") / price - 1) if (g("targetLowPrice") and price) else None,
-        "target_high": (g("targetHighPrice") / price - 1) if (g("targetHighPrice") and price) else None,
+        **targets(g("targetMeanPrice"), g("targetLowPrice"), g("targetHighPrice"), price, today or date.today()),
         "summary": (info.get("longBusinessSummary") or "")[:900],
         "website": info.get("website"),
         "yahoo_sector": info.get("sector"), "yahoo_industry": info.get("industry"),
