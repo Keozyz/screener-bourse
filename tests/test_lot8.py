@@ -64,6 +64,8 @@ def test_methodology_covers_every_feature():
                   "Taux de chevauchement", "Tendance des cours", "Nombre effectif de positions", "liste arrêtée au"):
             assert w in txt, w
         assert "Xtrackers" not in txt
+        assert ch.js("[...document.querySelectorAll('#method p')].filter(p=>/^Lecture\\s*:\\s*$/.test(p.textContent.trim())).length") == 0
+        assert "PEA : actions" in txt
 
 
 @need_web
