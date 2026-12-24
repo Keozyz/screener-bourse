@@ -87,8 +87,12 @@ def test_no_british_or_swiss_company_marked_pea():
     assert bad == []
 
 
-def test_pea_stays_off_until_validated():
-    assert "pea:false" in TPL.split("const FEATURES=")[1][:400]
+def test_pea_validated_list():
+    """Liste validée le 24 décembre 2026 : badge actif, cinq sociétés dirigées ou imposées hors UE sans badge."""
+    assert "pea:true" in TPL.split("const FEATURES=")[1][:400]
+    ov, seats = FI.overrides(), FI.load("sieges.json")
+    assert all(FI.pea(k, seats[k]["c"], None, ov)[0] is None for k in ("AON", "LIN", "LYB", "PNR", "WTW"))
+    assert all(FI.pea(k, seats[k]["c"], None, ov)[0] is True for k in ("MC.PA", "SAP.DE", "ACN", "STMPA.PA"))
 
 
 def test_sec_state_codes():

@@ -181,8 +181,8 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   ceux de l'univers affiché.
 - **Sièges** (`seats.py`, `sieges.json`) : registre mondial des LEI (GLEIF, CC0) et SEC, jamais le préfixe de l'ISIN.
   `.venv/bin/python seats.py` ne demande que les sociétés absentes : à lancer après un changement de composition des indices.
-- **PEA** (`fiscal.py`, `pea_overrides.csv`) : règle du BOI-RPPM-RCM-40-50-20-20. Drapeau `pea` coupé tant que la liste n'est
-  pas validée. Chaque ligne de `pea_overrides.csv` doit avoir une source, sinon la construction échoue.
+- **PEA** (`fiscal.py`, `pea_overrides.csv`) : règle du BOI-RPPM-RCM-40-50-20-20. Règle et liste validées le 24 décembre
+  2026 (drapeau `pea` actif). Chaque ligne de `pea_overrides.csv` doit avoir une source, sinon la construction échoue.
 - **Dividende net** (`retenue_source.json`, tenu à la main) : retenue prélevée, plafond de la convention, récupération,
   prélèvement forfaitaire, avec source et date. Un taux sans source vaut `null` et rien ne s'affiche. À revérifier chaque
   janvier (tableau du BZSt, notice 2047, service-public.fr).
