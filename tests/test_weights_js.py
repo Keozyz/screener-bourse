@@ -1,4 +1,4 @@
-"""Pondérations personnalisables : le recalcul fait dans le navigateur (template.html, reweight)
+"""Pondérations personnalisables : le recalcul fait dans le navigateur (src/, reweight)
 doit donner exactement les mêmes notes et rangs que scoring.score() pour les mêmes poids.
 Exécute le JavaScript avec node ou, sur macOS, JavaScriptCore (osascript) ; ignoré sinon."""
 import json

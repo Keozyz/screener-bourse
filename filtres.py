@@ -16,7 +16,7 @@ from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.environ.get("SCREENER_DATA") or os.path.join(ROOT, "data"), "table.json")
-# métriques des filtres, dans l'ordre de la page (FM dans template.html, comparé par tests/test_filtres.py) ; « % » : multipliée par 100
+# métriques des filtres, dans l'ordre de la page (FM dans src/, comparé par tests/test_filtres.py) ; « % » : multipliée par 100
 METRICS = ("pe fpe peg ps pb ev_ebitda ev_fcf fcf_yield% pe_vs_avg% eve_vs_avg% "
            "roic% roe% roa% gross_margin% op_margin% net_margin% fcf_margin% fcf_conv% "
            "rev_growth% eps_growth% eps_fwd_growth% rev_cagr3% ni_cagr3% rule40% "

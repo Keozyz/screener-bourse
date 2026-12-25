@@ -5,7 +5,7 @@ import encrypt_page as EP
 import site_build as SB
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+TEMPLATE = SB.template()
 PAYLOAD = {"generated": "2026-12-16 14:00", "news": {"items": []},
            "companies": [{"id": "MC.PA", "score": 71, "spark": [1, 2], "chart": {"c": [1, 2]}, "summary": "LVMH",
                           "news": [{"t": "x"}], "seg": {}, "series": {"years": []}},
@@ -40,6 +40,18 @@ def test_fields_never_read_by_the_page_stay_out():
         assert f'"{k}"' not in src, f"{k} sert à la note"
     main, det = SB.split_payload({"companies": [{"id": "A", "chg_5d": 1, "pe_norm": 2}], "etfs": [{"id": "B", "spark": [1, 2]}]})
     assert main["companies"] == [{"id": "A", "pe_norm": 2}] and "spark" not in main["etfs"][0] and SB.sparks(det) == {"B": [0, 44]}
+
+
+def test_page_is_the_exact_assembly_of_its_sources():
+    import glob
+    import re
+    src = os.path.join(ROOT, "src")
+    rd = lambda n: open(os.path.join(src, n), encoding="utf-8").read()
+    page = rd("page.html")
+    names = re.findall(r"(?m)^/\*@@ (\S+) \*/$", page)
+    assert sorted(names) == sorted(os.path.relpath(f, src) for f in glob.glob(os.path.join(src, "*", "*")))      # aucun fichier oublié ni en double
+    assert "/*@@" not in TEMPLATE and all(rd(n).endswith("\n") and TEMPLATE.count(rd(n)) == 1 for n in names)
+    assert len(TEMPLATE) == len(page) + sum(len(rd(n)) - len(f"/*@@ {n} */\n") for n in names)
 
 
 def test_file_ids_are_safe():

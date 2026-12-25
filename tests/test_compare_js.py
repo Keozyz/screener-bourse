@@ -1,4 +1,4 @@
-"""Comparateur : base 100 du graphique de performance et « meilleure valeur » par ligne (template.html)."""
+"""Comparateur : base 100 du graphique de performance et « meilleure valeur » par ligne (src/)."""
 from jsengine import block, run
 
 JS = block("COMPARE")

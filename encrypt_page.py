@@ -157,7 +157,7 @@ def decrypt_blob(key, blob):
 
 
 def i18n_flag(html):
-    """Version anglaise activée dans l'interface (FEATURES.i18n de template.html) : la page de mot de passe suit."""
+    """Version anglaise activée dans l'interface (FEATURES.i18n de src/) : la page de mot de passe suit."""
     if isinstance(html, bytes):
         html = html.decode("utf-8", "replace")
     m = re.search(r"const FEATURES=\{i18n:(true|false)\}", html or "")

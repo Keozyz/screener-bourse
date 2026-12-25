@@ -13,7 +13,7 @@ import site_build as SB
 from jsengine import block, run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TPL = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+TPL = SB.template()
 TODAY = date(2026, 12, 19)
 DIR = [("Doe Jane", True, False, False, "")]
 BIG = [("Grand Fonds", False, False, True, "")]

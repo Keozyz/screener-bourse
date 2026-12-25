@@ -9,7 +9,12 @@
 !sector_kpi.py
 !knowledge.py
 !encrypt_page.py
-!template.html
+!src/
+!src/page.html
+!src/js/
+!src/js/*.js
+!src/styles/
+!src/styles/*.css
 !requirements.txt
 !run_weekly.sh
 !install_weekly.sh

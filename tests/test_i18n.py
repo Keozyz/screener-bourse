@@ -1,4 +1,5 @@
 """Lot 1.2 : version anglaise — dictionnaire, formats, détection du français codé en dur, parcours du site en anglais."""
+import site_build as SB
 import json
 import os
 import re
@@ -42,8 +43,7 @@ def test_no_hardcoded_french_without_translation():
 
 def test_neutral_vocabulary():
     bad = re.compile(r"\b(acheter|vendre|opportunit\w*|à saisir|top picks?)\b", re.I)
-    for f in ("template.html", "knowledge.py"):
-        txt = open(os.path.join(ROOT, f), encoding="utf-8").read()
+    for f, txt in (("src/", SB.template()), ("knowledge.py", open(os.path.join(ROOT, "knowledge.py"), encoding="utf-8").read())):
         txt = re.sub(r"/\^\(a\|achat\|b\|buy\|acheter\)\$/|/\^\(v\|vente\|s\|sell\|vendre\)\$/", "", txt)  # lecture d'un CSV importé
         assert not bad.findall(txt), (f, bad.findall(txt)[:5])
     for k, v in EN.items():

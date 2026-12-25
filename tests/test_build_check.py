@@ -1,4 +1,5 @@
 """C1 : le build doit refuser des données d'une autre version du code ou incomplètes."""
+import site_build as SB
 import json
 import os
 import subprocess
@@ -9,7 +10,7 @@ import pytest
 import build_check as BC
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TPL = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+TPL = SB.template()
 
 
 def good():

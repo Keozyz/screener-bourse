@@ -1,7 +1,7 @@
 """Contrôles de recette chiffrés sur data/screener.json (bug bounty du 16/12/2026).
 
 Usage : python recette.py [chemin du JSON]   -> imprime les contrôles 2, 3, 4, 5, 6 et 14.
-Le contrôle 6 exécute la fonction reweight() de template.html (JavaScriptCore / node) sur toutes les sociétés.
+Le contrôle 6 exécute la fonction reweight() de src/ (JavaScriptCore / node) sur toutes les sociétés.
 """
 import json
 import os

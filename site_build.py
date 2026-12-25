@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Mode « site » : page légère + données découpées, chargées à la demande.
 
-    web/index.html              interface (template.html) + petit script de chargement
+    web/index.html              interface (src/, assemblée par template()) + petit script de chargement
     web/data/main.json          liste, notes, thèmes, marchés, actualités (accueil, listes, cartes)
     web/data/charts/<id>.json   détail d'une fiche : graphique, actualités de la société, description,
                                 ventilation du CA, séries financières… chargé à l'ouverture de la fiche
@@ -118,6 +118,14 @@ def file_id(cid):
     return re.sub(r"[^A-Za-z0-9._-]", "_", cid)
 
 
+def template():
+    """Page complète : src/page.html, où chaque ligne « /*@@ fichier */ » est remplacée par ce fichier de src/, tel quel et dans l'ordre."""
+    def rd(name):
+        with open(os.path.join(ROOT, "src", name), encoding="utf-8") as f:
+            return f.read()
+    return re.sub(r"(?m)^/\*@@ (\S+) \*/\n", lambda m: rd(m[1]), rd("page.html"))
+
+
 def small_chart(v, levels=44):
     """Mini-graphique de 22 px de haut : 45 niveaux suffisent. Le sens (dernier point au-dessus ou au-dessous du premier) est conservé."""
     if not v or len(v) < 2:
@@ -193,7 +201,7 @@ def split_payload(payload):
 
 def app_shell(template):
     """Interface du mode site : le script principal attend DATA (chargé par BOOT)."""
-    assert template.count(APP_OPEN) == 1, "script principal introuvable dans template.html"
+    assert template.count(APP_OPEN) == 1, "script principal introuvable dans src/page.html"
     html = template.replace("/*__DATA__*/null", "window.__DATA__")
     html = html.replace("\n<title>", "\n" + PWA_HEAD + "\n<title>", 1)  # mode site seulement (le fichier unique n'a pas d'icônes à côté)
     html = html.replace(APP_OPEN, '<script type="text/x-screener-app" id="app">\nconst DATA = ', 1)

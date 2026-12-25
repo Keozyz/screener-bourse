@@ -74,7 +74,6 @@ CACHE_DIR = os.path.join(DATA_DIR, "cache")
 FIN_DIR = os.path.join(CACHE_DIR, "fin")
 Q_DIR = os.path.join(CACHE_DIR, "quarterly")
 A_DIR = os.path.join(CACHE_DIR, "annual")
-TEMPLATE = os.path.join(ROOT, "template.html")
 OUTPUT_HTML = os.environ.get("SCREENER_HTML") or os.path.join(ROOT, "screener.html")
 OUTPUT_SITE = os.environ.get("SCREENER_SITE") or os.path.join(ROOT, "web")  # mode site (défaut)
 SINGLE_FILE = False  # --single-file : tout dans screener.html (ancien mode)
@@ -1087,8 +1086,7 @@ def attach_news(payload):
 def build_html(payload, collected=False):
     """collected=True : la page suit une collecte (complète ou du jour), la date de génération doit être neuve."""
     payload = attach_news(payload)
-    with open(TEMPLATE, encoding="utf-8") as f:
-        tpl = f.read()
+    tpl = SB.template()
     try:
         BC.check(payload, tpl, os.path.join(DATA_DIR, "last_build.json"), require_new=collected)
     except BC.BuildError as e:

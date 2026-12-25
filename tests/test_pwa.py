@@ -37,7 +37,7 @@ def test_manifeste():
 
 
 def test_mode_site_seulement():
-    shell = SB.app_shell(open(os.path.join(ROOT, "template.html"), encoding="utf-8").read())
+    shell = SB.app_shell(SB.template())
     assert shell.count('rel="manifest"') == 1 and 'apple-mobile-web-app-capable' in shell
     assert 'rel="manifest"' in E.password_page(b"0" * 16, site=True)
     assert 'rel="manifest"' not in E.password_page(b"0" * 16, b"0" * 12, b"x")  # fichier unique : pas d'icônes à côté

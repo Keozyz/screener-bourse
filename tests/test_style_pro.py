@@ -1,8 +1,9 @@
 """Style « outil d'analyse » : pas de petites majuscules espacées, coins quasi carrés, pas d'ombres décoratives."""
+import site_build as SB
 import re
 from pathlib import Path
 
-TPL = (Path(__file__).resolve().parent.parent / "template.html").read_text(encoding="utf-8")
+TPL = SB.template()
 CSS = TPL[TPL.index("<style>"):TPL.index("</style>")]
 
 

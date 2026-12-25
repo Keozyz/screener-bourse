@@ -1,4 +1,5 @@
 """Configuration des comptes injectée au chiffrement : jamais de clé secrète, comptes inactifs si un secret manque."""
+import site_build as SB
 import json
 
 import encrypt_page as E
@@ -26,4 +27,4 @@ def test_invalid_or_secret_values_are_refused():
 
 
 def test_marker_present_in_template():
-    assert open("template.html", encoding="utf-8").read().count("/*__SUPA__*/null") == 1
+    assert SB.template().count("/*__SUPA__*/null") == 1

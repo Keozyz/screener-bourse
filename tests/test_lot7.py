@@ -1,4 +1,5 @@
 """Lot 7 : carnet de notes, alertes et notifications. Aucun accès réseau, aucune vraie clé."""
+import site_build as SB
 import base64
 import json
 import os
@@ -16,7 +17,7 @@ from jsengine import block, run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(ROOT, p), encoding="utf-8").read()
-TPL, FN, SQL = rd("template.html"), rd("supabase/functions/alertes/index.ts"), rd("supabase/alertes.sql")
+TPL, FN, SQL = SB.template(), rd("supabase/functions/alertes/index.ts"), rd("supabase/alertes.sql")
 part = lambda s, n: s[s.index(f"/*{n}>*/"):s.index(f"/*<{n}*/")]
 JS = part(FN, "AL")
 NOW = datetime(2026, 12, 18, 22, 0, tzinfo=timezone.utc)
