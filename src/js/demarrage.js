@@ -17,7 +17,6 @@ function init(){
   const markMode=()=>{const m=pick(store.get('theme'),['light','dark'],'auto');document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();
-  $('#snav').addEventListener('click',e=>{if(e.target.closest('[data-settings]')){e.stopPropagation();document.body.classList.remove('sideopen');setOpen(true);}});
   document.addEventListener('click',()=>setOpen(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false);});
   const markCsv=()=>{const m=pick(store.get('csvfmt'),['fr','intl'],'fr');document.querySelectorAll('#optCsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};markCsv();
@@ -42,7 +41,7 @@ function init(){
   [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=st.view==='risk'?'perf_1y':'mcap';st.dir=-1}renderTable()};
   document.querySelectorAll('.fidx').forEach(s=>s.onchange=e=>{setIdx(e.target.value);$('#ptitle').textContent=st.watch?listTitle():ixT()+(st.tab==='list'?listTitle():TTITLE[st.tab]||'');writeHash();});
-  $('#tbl thead').onclick=e=>{if(e.target.closest('.q,.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
+  $('#tbl thead').onclick=e=>{if(e.target.closest('.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
   $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl],[data-note]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');
@@ -59,6 +58,7 @@ function init(){
   $('#cmdk').onclick=e=>{if(e.target.id==='cmdk')ckClose();};
   $('#gq').onkeydown=e=>{const box=$('#gres'),items=[...box.querySelectorAll('a')];let i=items.findIndex(x=>x.classList.contains('on'));
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,j)=>x.classList.toggle('on',j===i));}
+    else if(e.key==='Enter'&&st.tab==='list'&&!items.length&&window._rows&&_rows.length&&$('#gq').value){e.preventDefault();openDetail(_rows[0].id);}
     else if(e.key==='Enter'){e.preventDefault();if(items[i]){openDetail(items[i].dataset.open);$('#gq').value='';box.style.display='none';$('#gq').blur();}}
     else if(e.key==='Escape'){box.style.display='none';$('#gq').blur();}};
   document.addEventListener('click',e=>{
@@ -122,11 +122,13 @@ function init(){
   const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
   let TIPPIN=false;
   const pinTip=q=>{const el=q.closest('[data-g]'),h=el&&tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(!h)return false;const r=q.getBoundingClientRect();showTip({clientX:r.left,clientY:r.bottom},h);TIPPIN=true;return true;};
-  document.addEventListener('click',e=>{const q=e.target.closest('.qi,th .q');if(q&&pinTip(q)){e.preventDefault();e.stopPropagation();return;}if(TIPPIN){TIPPIN=false;hideTip();}},true);
+  document.addEventListener('click',e=>{const q=e.target.closest('.qi');if(q&&pinTip(q)){e.preventDefault();e.stopPropagation();return;}if(TIPPIN){TIPPIN=false;hideTip();}},true);
   document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.qi')){e.preventDefault();pinTip(e.target);}else if(e.key==='Escape'&&TIPPIN){TIPPIN=false;hideTip();}});
   document.addEventListener('mousemove',e=>{const tr=e.target.closest('[data-tr]');if(tr){const f=TTR[+tr.dataset.tr];if(f){showTip(e,f(+tr.dataset.i,+tr.dataset.j));return;}}
     const el=e.target.closest('[data-g]');if(!el){if(!TIPPIN&&!e.target.closest('.tm-cell,#chHit'))hideTip();return;}
     const h=tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(h)showTip(e,h);});
+  // définition d'une colonne : survol du titre ; clic droit ou appui long quand il n'y a pas de survol
+  $('#tbl thead').addEventListener('contextmenu',e=>{const th=e.target.closest('th[data-g]');if(th&&pinTip(th))e.preventDefault();});
   /*SIDEPEEK>*/
   $('#sideHot').addEventListener('mouseenter',()=>{if(document.body.classList.contains('dopen'))document.body.classList.add('sidepeek');});
   $('#side').addEventListener('mouseleave',()=>document.body.classList.remove('sidepeek'));

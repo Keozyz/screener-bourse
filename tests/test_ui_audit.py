@@ -105,7 +105,7 @@ def test_u2_pas_de_vide_a_gauche_du_symbole(site):
 def test_u3_clavier_ouvre_et_ferme_la_fiche(site):
     with Chrome() as ch:
         open_list(ch, site, "SP500")
-        ch.js("document.getElementById('q').value='AAPL';st.q='AAPL';renderTable();document.querySelector('#q').focus();true")
+        ch.js("document.getElementById('q').value='AAPL';st.q='AAPL';renderTable();document.querySelector('#critBtn').focus();true")
         for _ in range(60):  # Tab jusqu'à la ligne AAPL
             ch.key("Tab")
             if ch.js("document.activeElement.matches('tr[data-id]')"):

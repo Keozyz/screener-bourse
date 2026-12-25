@@ -88,6 +88,8 @@ const MAPLBL={chg_1d:"Variation du jour",score:"Note fondamentale",perf_1w:"Perf
 st.hix='SP500';
 function sessTxt(){
   const F=DATA.freshness||{},M=DATA.markets||{};
+  const L=IXK.map(k=>(F[k]&&F[k].last_date)||(M[k]&&M[k].last_date)).filter(Boolean);
+  if(L.length&&L.every(d=>d===L[0]))return `Séance du ${dfr(L[0])}`;  // même séance partout : dite une seule fois
   return IXK.map(k=>{const d=(F[k]&&F[k].last_date)||(M[k]&&M[k].last_date);return d?`${esc((DATA.indices||{})[k]||k)} : séance du ${dfr(d)}`:''}).filter(Boolean).join(' · ');
 }
 function freshBanner(){
@@ -103,12 +105,11 @@ function idxCard(k){
   const up=C.filter(c=>V(c)>0).length,dn=C.filter(c=>V(c)<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
   const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark;
   return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}${benchName(k)!==DATA.indices[k]?` <small class="mut">${esc(benchName(k))}</small>`:''}</div>
-    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span></div>
-    <div class="meta2"><span>${m.live?`Cours de ${m.live}`:`Séance du ${dfr(m.last_date)}`}</span></div>
-    <div class="spk">${spark(sp,150,58)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
+    <div class="lvl2"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span>${m.live?`<span class="mut lvt" title="Cours de ${m.live}">${m.live}</span>`:''}</div>
+    <div class="spk">${spark(sp,150,34)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
-    <div class="meta2"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus de la MM200</span></div></div>`;
+    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
 }
 const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
 function moversHTML(){

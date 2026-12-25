@@ -39,7 +39,7 @@ def test_level_new_visitor_beginner_existing_advanced():
 
 def test_beginner_hides_advanced_indicators():
     tt = TPL[TPL.index("function techTable"):]
-    assert "if(!BEG)add('macd'" in tt and "if(!BEG){add('pct_b'" in tt and tt.index("add('bb_squeeze'") < tt.index("add('atr_pct'")
+    assert "if(!BEG)add('macd'" in tt and "if(!BEG)add('pct_b'" in tt and "if(!BEG)add('bb_squeeze'" in tt and tt.index("add('bb_squeeze'") < tt.index("add('atr_pct'")
     assert "DTABS.filter(([k])=>!(BEG&&k==='sk')" in TPL
     assert '<div class="charts2 adv"' in TPL  # Piotroski et Altman
     key6 = re.search(r"const KEY6=\[([\s\S]*?)\]\];", TPL).group(1)

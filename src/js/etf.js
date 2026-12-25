@@ -49,9 +49,9 @@ function renderEtf(){
 const ETABS=[['gen',"Vue d'ensemble"],['hold','Composition']];
 function etHead(c){
   return `<div class="mut dmeta" style="font-size:12px">${[c.z==='US'?'ETF coté aux États-Unis':c.etc?'ETC coté en Europe (hors UCITS)':'ETF UCITS coté en Europe',c.cat,c.reg].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join(' · ')}${c.isin?` · <span class="notr">${esc(c.isin)}</span>`:''}</div>
-    <div class="dact">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}">Ajouter au portefeuille</button>${c.full&&featOn('etfx')?`<button type="button" class="cmpbtn" data-ovadd="${esc(c.id)}">Chevauchement</button>`:''}${simBtn(c)}</div>`;
+    <div class="dact">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}" title="Ajouter au portefeuille">Portefeuille</button>${c.full&&featOn('etfx')?`<button type="button" class="cmpbtn" data-ovadd="${esc(c.id)}">Chevauchement</button>`:''}${simBtn(c)}</div>`;
 }
-const simBtn=c=>featOn('sim')&&featOn('etf')?`<button type="button" class="cmpbtn" data-sim="${esc(c.id)}">Et si j'avais investi</button>`:'';
+const simBtn=c=>featOn('sim')&&featOn('etf')?`<button type="button" class="cmpbtn" data-sim="${esc(c.id)}" title="${"Et si j'avais investi"}">Simuler</button>`:'';
 const etRows=(t,L)=>`<div class="card"><h4>${t}</h4><table class="biztab"><tbody>${L.filter(r=>r[1]!=null&&r[1]!==''&&!isND(String(r[1]))).map(([l,v,g])=>`<tr><td class="l" style="font-weight:400">${l}${g?' '+qi(g):''}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
 function etGen(c){
   const cur=c.px_ccy==='GBp'?'GBP (pence)':c.px_ccy||'',dt=s=>s?` <small class="mut">${dfrY(s)}</small>`:'',p=k=>nul(c[k])?null:pctC(c[k]);

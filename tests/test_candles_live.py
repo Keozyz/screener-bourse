@@ -233,7 +233,7 @@ def test_live_prices_shown_on_every_page():
         assert "888,3" in t.replace("888,25", "888,3") and "-1,23" in t and "cours de" in t and "clôture" not in t
         ch.js("closeDetail();navTo('home');true")
         home = ch.js("$('#tab-home').textContent")
-        assert "9 123" in home.replace("\u202f", " ").replace("\u00a0", " ") and "Cours de" in home
+        assert "9 123" in home.replace("\u202f", " ").replace("\u00a0", " ") and ch.js("document.querySelectorAll('#tab-home .lvt[title^=\"Cours de\"]').length") >= 1
         ch.js("navTo('etf');true")
         ch.wait("document.querySelector('#tab-etf table')")
         assert "+1,11" in ch.js("[...document.querySelectorAll('#tab-etf tr')].find(x=>x.textContent.includes('CW8')).textContent.replace('1,1 ','1,11')") or ch.js("liveVal(BYID['CW8.PA'],'chg_1d')") == 0.0111

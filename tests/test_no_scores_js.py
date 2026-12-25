@@ -34,7 +34,7 @@ def test_every_metric_has_a_definition():
 
 
 def test_help_button_is_clickable_not_only_hover():
-    assert "document.addEventListener('click',e=>{const q=e.target.closest('.qi,th .q');if(q&&pinTip(q))" in TPL
+    assert "document.addEventListener('click',e=>{const q=e.target.closest('.qi');if(q&&pinTip(q))" in TPL
     assert 'role="button" tabindex="0"' in TPL
-    # cliquer le « ? » d'un en-tête ne trie pas la colonne
-    assert "$('#tbl thead').onclick=e=>{if(e.target.closest('.q,.qi'))return;" in TPL
+    # la définition d'une colonne s'ouvre depuis son titre : survol, clic droit ou appui long ; le clic trie
+    assert "$('#tbl thead').addEventListener('contextmenu'" in TPL and '<span class="q">?</span>' not in TPL
