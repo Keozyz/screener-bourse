@@ -79,7 +79,7 @@ const peaTag = c => peaOK(c)?`<span class="tag aiG" title="${PEA_T}">PEA</span>`
 function netTiles(c){
   const d=featOn('divnet')?divNet(c,DATA.tax):null;if(!d)return '';
   const P=v=>{const x=+(v*100).toFixed(2);return pct(v,(String(x).split('.')[1]||'').length);},r=d.r;
-  const t=(k,l,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${l} ${qi(k,c)}</div><div class="kv2">${pct(v,2)}</div><div class="ks"><span>${sub}</span></div></div>`;
+  const t=(k,l,v,sub)=>nul(v)?'':`<div class="kt ksub" role="row"><div class="kl" role="rowheader">${l} ${qi(k,c)}</div><div role="cell" class="kv2">${pct(v,2)}</div><div class="ks" role="cell"><span>${sub}</span></div></div>`;
   return (r.w>0?t('div_net','Après retenue étrangère',d.after,`<span>Retenue ${P(r.w)}</span>${r.r&&r.cap<r.w?` · <span>${P(r.w-r.cap)} récupérables</span>`:''}`):'')
     +t('div_fr','Après impôt français',d.fr,'Estimation, hors situation personnelle');
 }

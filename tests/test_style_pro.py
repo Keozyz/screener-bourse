@@ -129,3 +129,39 @@ def test_texte_des_graphiques_a_taille_reelle(w, mobile, attendu):
         r = ch.js("""[...new Set([...document.querySelectorAll('#drawer svg[viewBox] text')].filter(t=>t.getBoundingClientRect().width).map(t=>{
           const s=t.ownerSVGElement;return Math.round(parseFloat(getComputedStyle(t).fontSize)*s.getBoundingClientRect().width/s.viewBox.baseVal.width*10)/10}))]""")
         assert r and set(r) <= attendu, r
+
+
+# ---------- Lot 3 : blocs sans cadre, menu de 184 px, en-tête d'une ligne, indicateurs en tables
+def test_blocs_sans_cadre():
+    for c in ("card", "hcard", "icard", "chartc"):
+        r = [m.group(1) for m in re.finditer(r"(?<![\w. >+-])\." + c + r"\{([^}]*)\}", CSS)]
+        assert any("border-top:1px solid var(--border)" in x for x in r), c
+        assert not any(re.search(r"(?:^|;)(?:border|background):", x) for x in r), (c, r)
+
+
+@need_chrome
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web/data/main.json")), reason="site local absent")
+def test_structure_de_la_fiche_et_du_menu():
+    with served(ROOT) as base, Chrome(1440, 900) as ch:
+        ready = "typeof ALL!=='undefined'&&document.querySelector('#tab-home .icard')"
+        ch.goto(base + "/web/index.html", ready)
+        ch.js("localStorage.setItem('level','adv');true")
+        ch.goto(base + "/web/index.html", ready)
+        assert ch.js("document.querySelector('#side').offsetWidth") == 184
+        assert ch.js("[...document.querySelectorAll('#snav .ic')].every(e=>!e.offsetWidth)")
+        # un seul titre visible par page
+        for p in ("home", "ALL/list:all", "news", "pf", "wn", "cal", "al", "compare", "method"):
+            ch.js(f"navTo('{p}');true")
+            n = ch.js("[...document.querySelectorAll('.main h1,#ptitle')].filter(e=>e.offsetWidth).length")
+            assert n == 1, (p, n)
+        ch.js("openDetail('AAPL','health');true")
+        ch.wait("document.querySelector('#dbody .kt')", 15)
+        assert ch.js("document.querySelector('.dhead').offsetHeight") <= 49
+        t = ch.js("document.querySelector('.dhead').innerText")
+        assert all(x in t for x in ("MOAT", "IA :", "Prochains résultats", "clôture du")), t
+        h = ch.js("[...document.querySelector('.ktiles .kth').children].map(e=>e.textContent)")
+        assert h == ["Indicateur", "Société", "Médiane", "Percentile"]
+        # chaque valeur est alignée à droite sous son en-tête
+        r = ch.js("""(()=>{const t=document.querySelector('.ktiles'),R=e=>Math.round(e.getBoundingClientRect().right),H=[...t.querySelector('.kth').children].map(R);
+          return [...t.querySelectorAll('.kt')].every(k=>[...k.children].slice(1).every((c,i)=>Math.abs(R(c)-H[i+1])<=1))})()""")
+        assert r is True

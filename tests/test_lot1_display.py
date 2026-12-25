@@ -80,7 +80,7 @@ def test_index_cards_format_change_with_language_formatter():
 
 
 def test_portfolio_does_not_promise_real_time():
-    pf = TPL[TPL.index('<h2>Mon portefeuille</h2>'):][:400]
+    pf = TPL[TPL.index('<h1>Mon portefeuille</h1>'):][:400]
     assert "temps réel" not in pf and "dernier cours de clôture" in pf
 
 

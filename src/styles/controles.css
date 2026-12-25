@@ -25,6 +25,7 @@ svg text[font-weight="600"]{font-size:calc(12px*var(--k,1))}
 @media (min-width:701px){
   .abtn,.cmpbtn,.tbtn,.setbtn,.chip,.live,.ctool .live,.pgo,#critBtn,#colBtn,#cmpTray .go{min-height:28px}
   .bar input,.bar select,.ntool input,.ntool select,.gsearch input,.pff input,.pff select,.algrid select,.cmpadd input,.cmppop input,#pgQ{height:28px;min-height:0;padding-top:0;padding-bottom:0;font-size:12px;border:1px solid var(--field);border-radius:2px}
+  .snav .ic{display:none!important}
   .topbar .in{height:40px;padding:0 16px}
   .snav a,.snav summary{min-height:26px;padding:0 8px;font-size:12px}
   .dtabs button{height:32px;padding:0 12px;font-size:12px}

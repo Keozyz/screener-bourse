@@ -4,6 +4,7 @@
   .mvr{min-height:44px}
   .topbar .in{padding:8px 8px;gap:8px}
   .ptitle{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptitle.dup~.setw{margin-left:auto}
   .setw{margin-left:0}
   .setbtn b{display:none}
   .setbtn{padding:4px 8px}
@@ -17,10 +18,10 @@
   .tbtn{padding:4px 8px}
   .hhead h1{font-size:16px}
   .icards{grid-template-columns:minmax(0,1fr)}
-  .icard{grid-template-columns:1fr 110px;padding:12px 12px}
+  .icard{grid-template-columns:1fr 110px;padding:12px 0}
   .icard .lv{font-size:22px}
   .hmap{height:340px}
-  .hcard{padding:12px}
+  .hcard{padding:12px 0}
   .mv{grid-template-columns:minmax(0,1fr)}
   .mv>div+div{margin-top:8px}
   .hbar{grid-template-columns:110px 1fr 56px}
@@ -50,8 +51,8 @@
   .dhead{gap:8px;flex-wrap:wrap}
   .dhead .t{font-size:16px;line-height:1.25}
   .dhead .t span{display:block;font-size:13px}
-  .dhead>div:nth-child(2){flex:1 1 calc(100% - 140px)}
-  .dhead>div:nth-child(2)::before{content:"";float:right;width:46px;height:44px}
+  .dhead .dmain{flex:1 1 calc(100% - 140px);min-width:0}
+  .dhead .dmain::before{content:"";float:right;width:46px;height:44px}
   .dlg .logo{width:46px !important;height:46px !important}
   .dprice{order:5;margin-left:0;text-align:left;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
   .dprice .px{font-size:16px}
@@ -62,13 +63,20 @@
   .dgrid>*{min-width:0}
   .card div[style*="grid-template-columns"]:not(.kv){grid-template-columns:minmax(0,1fr) !important;gap:12px !important}
   .card svg{max-width:100%;height:auto}
-  .ktiles{grid-template-columns:1fr 1fr;gap:8px}
+  .kt,.kth{grid-template-columns:minmax(0,1fr) 60px 56px 64px;gap:0 8px;min-height:32px;font-size:13px}
+  .key6>*{grid-template-columns:minmax(0,1fr) 84px 72px}
+  .kn>*,.kn>.kth{grid-template-columns:minmax(0,1fr) auto}
+  .kn>.kth>:nth-child(3){display:none}
+  .kn>.kt{padding:4px 0}
+  .kn .ks,.ksub>.ks{grid-column:1/-1;font-size:12px}
+  .kq>*{grid-template-columns:minmax(0,1fr) 68px 60px 56px}
+  .kth{font-size:12px}
+  .kt .kl,.kt .ks{font-size:13px}
+  .kp .pb{display:none}
   .bizg{grid-template-columns:minmax(0,1fr);gap:12px}
   .biztab .shr{width:36px}
   .biztab td,.biztab th{padding:4px 4px}
-  .kt{padding:8px 12px}
-  .kt .ks{flex-direction:column;gap:1px}
-  .card{padding:12px 12px}
+  .card{padding:12px 0}
   .card h4{flex-wrap:wrap}
   .card h4 .r{margin-left:0;width:100%}
   .kv{font-size:12px;gap:4px 8px}

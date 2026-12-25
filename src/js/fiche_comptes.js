@@ -51,7 +51,7 @@ function bizCard(c,key,title){
 function bizKpis(c){
   const S=c.seg||{},A=S.A||{},Q=S.Q||{},tiles=[];
   const main=A.products||A.segments||Q.products||Q.segments;
-  const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:16px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
+  const tile=(l,v,sub)=>`<div class="kt" role="row"><div class="kl" role="rowheader">${l}</div><div role="cell" class="kv2">${v}</div><div class="ks" role="cell"><span>${sub||''}</span></div></div>`;
   if(main){const P=Object.keys(main.data).sort(),dl=P[P.length-1],row=main.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
     tiles.push(tile('Activité n° 1',`<span class="notr" lang="en">${esc(main.names[0][1])}</span>`,`${fr(row[0]/t*100,0)} % du chiffre d'affaires`));
     const top3=row.slice(0,3).reduce((s,v)=>s+(v||0),0)/t;
@@ -69,7 +69,7 @@ function bizKpis(c){
   const qt=Q.total&&Object.keys(Q.total).sort();
   if(qt&&qt.length){const dl=qt[qt.length-1],dp=qt.find(d=>Math.abs((new Date(dl)-new Date(d))/864e5-364)<25);
     if(dp)tiles.push(tile('Dernier trimestre',plain(pct(Q.total[dl]/Q.total[dp]-1,1,true)),`chiffre d'affaires vs même trimestre ${dp.slice(0,4)} · ${plain(money(Q.total[dl]))}`));}
-  return tiles.length?`<div class="ktiles">${tiles.join('')}</div>`:'';
+  return tiles.length?`<div class="ktiles kn" role="table">${KHN()}${tiles.join('')}</div>`:'';
 }
 function opsFmt(sr){return v=>{if(nul(v))return D;if(sr.pct)return v.toLocaleString(LOC,{maximumFractionDigits:2})+' %';
   if(sr.money)return Math.abs(v)>=1e5?money(v):`${(v*fxv()).toLocaleString(LOC,{maximumFractionDigits:2})} ${st.ccy==='EUR'?'€':'$'}`;
@@ -207,7 +207,7 @@ function hSrc(H){
   return `${n} exercice${n>1?'s':''}, ${A.y[0]} à ${A.y[n-1]} · ${s}${H.cur&&H.cur!=='USD'?`, publiés en ${H.cur}`:''}`;
 }
 const hNo=c=>`<div class="card"><h4>Historique</h4><p class="mut" style="margin:0">Historique des comptes indisponible pour ce titre.</p></div>`;
-function hTile(l,v,sub){return `<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:16px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;}
+function hTile(l,v,sub){return `<div class="kt" role="row"><div class="kl" role="rowheader">${l}</div><div role="cell" class="kv2">${v}</div><div class="ks" role="cell"><span>${sub||''}</span></div></div>`;}
 const cagr=(v,ys,s)=>gcagr(v,ys,s);
 const hmean=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;};
 const hsum=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0):null;};
@@ -221,10 +221,10 @@ function histNotes(c){ // D2 / D3 / D4 : avertissements de comparabilité
 const evNote=c=>c.sector==='Finance'?`<div class="dnote"><div>Valeur d'entreprise et multiples VE non calculés pour les financières : la dette et la trésorerie font partie de leur activité (dépôts, prêts), la VE n'a pas de sens. La valorisation se lit au PER et au cours / actif net.</div></div>`:'';
 function growthKpis(c){ // indicateurs actuels (ex-onglet « Croissance & rentabilité »)
   const sub=t=>`<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">${t}</span>`;
-  return `<div class="gtitle">Croissance</div>
-    <div class="ktiles">${ktile(c,'rev_growth','Croissance du CA (1 an)',pctS)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctS)}${ktile(c,'eps_growth','Croissance du BPA',pctS)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctS)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctS)}${ktile(c,'rule40','Règle des 40',pctS)}</div>
-    <div class="gtitle">Rentabilité</div>
-    <div class="ktiles">${ktile(c,'roic','ROIC',v=>pct(v))}${ktile(c,'roe','ROE',v=>pct(v))}${ktile(c,'roa','ROA',v=>pct(v))}${ktile(c,'gross_margin','Marge brute',v=>pct(v))}${ktile(c,'op_margin','Marge opérationnelle',v=>pct(v))}${ktile(c,'net_margin','Marge nette',v=>pct(v))}${ktile(c,'fcf_margin','Marge FCF',v=>pct(v))}${ktile(c,'fcf_conv','Conversion FCF / bénéfice',v=>pct(v,0))}${ktile(c,'rd_intensity','Intensité R&D',v=>pct(v))}</div>`;
+  return `<div><div class="gtitle">Croissance</div>
+    <div class="ktiles" role="table">${KH()}${ktile(c,'rev_growth','Croissance du CA (1 an)',pctS)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctS)}${ktile(c,'eps_growth','Croissance du BPA',pctS)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctS)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctS)}${ktile(c,'rule40','Règle des 40',pctS)}</div>
+    </div><div><div class="gtitle">Rentabilité</div>
+    <div class="ktiles" role="table">${KH()}${ktile(c,'roic','ROIC',v=>pct(v))}${ktile(c,'roe','ROE',v=>pct(v))}${ktile(c,'roa','ROA',v=>pct(v))}${ktile(c,'gross_margin','Marge brute',v=>pct(v))}${ktile(c,'op_margin','Marge opérationnelle',v=>pct(v))}${ktile(c,'net_margin','Marge nette',v=>pct(v))}${ktile(c,'fcf_margin','Marge FCF',v=>pct(v))}${ktile(c,'fcf_conv','Conversion FCF / bénéfice',v=>pct(v,0))}${ktile(c,'rd_intensity','Intensité R&D',v=>pct(v))}</div></div>`;
 }
 const hOpen=o=>`<div class="chartc"${o.hk?` data-hk="${o.hk}"`:''}>`;
 /*HCTL>*/
@@ -274,7 +274,7 @@ function histPart(k,c){ // un graphique (ou le tableau) de l'onglet, avec ses pr
   return '';
 }
 function histTab(c){
-  const H=c.hist; if(!H||!H.A||!H.A.y) return growthKpis(c)+hNo(c);
+  const H=c.hist; if(!H||!H.A||!H.A.y) return `<div class="kcols">${growthKpis(c)}</div>`+hNo(c);
   const A=hDerive(H),V=hView(A,H.Q,'A',10,qLbl),ys=V.y,g=k=>V[k]||ys.map(()=>null),s0=histStart(ys,H.flags),t=[];
   const r=cagr(g('rev'),ys,s0),e=cagr(g('eps'),ys,s0),sh=g('sh'),si=sh.findIndex((x,i)=>i>=s0&&!nul(x));
   if(r) t.push(hTile("Chiffre d'affaires",plain(pct(r.g,1,true))+' / an',`croissance moyenne ${r.from}-${r.to}`));
@@ -284,9 +284,9 @@ function histTab(c){
   const fs=hsum(g('fcf'));if(!nul(fs)) t.push(hTile('Free cash-flow cumulé',plain(money(fs)),`sur ${g('fcf').filter(x=>!nul(x)).length} ${plur(g('fcf').filter(x=>!nul(x)).length,'exercice')}`));
   if(si>=0&&!nul(sh[sh.length-1])&&si<sh.length-1) t.push(hTile("Nombre d'actions",plain(pct(sh[sh.length-1]/sh[si]-1,1,true)),`de ${ys[si]} à ${ys[ys.length-1]} (${sh[sh.length-1]<sh[si]?'rachats nets':'dilution'})`));
   const rt=hsum(V.ret);if(!nul(rt)&&rt>0) t.push(hTile('Rendu aux actionnaires',plain(money(rt)),'dividendes + rachats d\'actions cumulés'));
-  return `${growthKpis(c)}
-    <div class="gtitle">Historique des comptes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>
-    ${histNotes(c)}<div class="ktiles">${t.join('')}</div>
+  return `${histNotes(c)}<div class="kcols k3">${growthKpis(c)}
+    <div><div class="gtitle">Historique des comptes</div>
+    <div class="ktiles kn" role="table">${KHN()}${t.join('')}</div><div class="help"><span>Source</span> <span>· ${hSrc(H)}</span></div></div></div>
 
     <div class="charts2" style="margin-top:12px">${hchKeys().filter(k=>k!=='tab').map(k=>histPart(k,c)).join('')}</div>
     ${histPart('tab',c)}`;
@@ -310,7 +310,7 @@ function expTab(c){
   if(inv) t.push(hTile('Investi au total',plain(money(inv)),`R&D + capex + acquisitions, ${ys[0]}-${ys[li]}`));
   const qx=Q.end||[],qL=qx.map(qLbl);
   return `<div class="gtitle">Dépenses &amp; investissements <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${hSrc(H)}</span></div>${histNotes(c)}
-    <div class="ktiles">${t.join('')}</div>
+    <div class="ktiles kn" role="table">${KHN()}${t.join('')}</div>
     <div class="charts2" style="margin-top:12px">
       ${hasCost?hstack({opt:1,labels:ys,title:"Où va le chiffre d'affaires",g:'h_cost',fmt:money,pctOf:rev,parts:[{n:'Coût des ventes',v:g('cogs'),c:HC.cogs},{n:'R&D',v:rd,c:HC.rd},...opx,{n:'Autres charges',v:oth,c:HC.oth},{n:'Résultat opérationnel',v:g('op').map(v=>v>0?v:null),c:HC.op}]}):''}
       ${hlines({opt:1,labels:ys,title:"Dépenses en % du chiffre d'affaires",g:'h_opxp',fmt:(v,d=1)=>pct(v,d),clip:2,series:[{n:'R&D',v:pr(rd),c:HC.rd},{n:useSplit?'Marketing & ventes':'Commerciaux & généraux',v:pr(useSplit?A._sm:A._sga),c:HC.sm},...(useSplit?[{n:'Généraux & admin.',v:pr(A._ga),c:HC.ga}]:[]),{n:'Capex',v:pr(g('capex')),c:HC.capex},{n:'Rém. en actions',v:pr(g('sbc')),c:HC.sbc}]})}

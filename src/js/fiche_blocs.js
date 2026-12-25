@@ -7,12 +7,13 @@ function pctile(c,k,dir){
   const worse=peers.filter(x=>dir>0?x<v:x>v).length;
   return worse/(peers.length-1);
 }
+// Indicateurs en tables : une ligne par indicateur, colonnes alignées. Médiane et percentile sont ceux du secteur.
+const kHead=(...L)=>`<div class="kth" role="row">${L.map(x=>`<div role="columnheader">${x}</div>`).join('')}</div>`;
+const KH=()=>kHead('Indicateur','Société','Médiane','Percentile'),KHN=()=>kHead('Indicateur','Valeur','Détail'),KH6=()=>kHead('Indicateur','Société','Percentile'),KHS=()=>kHead('Indicateur','Société','Précédent','Pairs');
 function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[uni(c)+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
-  return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
-    ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:var(--text-3)"></i></div>`}
-    <div class="ks"><span>${p===null?(o.sub||''):''}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
+  return `<div class="kt" role="row"><div class="kl" role="rowheader">${label} ${G[k]?qi(k,c):''}</div><div class="kv2" role="cell">${fmt(v)}</div><div class="ks" role="cell">${nul(md)||typeof md!=='number'||o.nomed?'':plain(fmt(md))}</div><div class="kp" role="cell"${p===null?'':` title="mieux que ${Math.round(p*100)} % du secteur"`}>${p===null?'':`<div class="pb" aria-hidden="true"><i style="width:${Math.max(3,p*100)}%;background:var(--text-3)"></i></div>${Math.round(p*100)}`}</div></div>`;
 }
 // Lot 2.4 : mode Débutant, 6 indicateurs clés expliqués chacun en une phrase
 const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice annuel : plus il est bas, moins l'action est chère par rapport à ses profits."],
@@ -23,7 +24,7 @@ const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice 
   ['net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v,1),"Années de résultat d'exploitation qu'il faudrait pour rembourser la dette nette ; « Tréso. nette » : plus de cash que de dettes."]];
 function keyCard(c){
   const t=KEY6.map(([k,l,f,why])=>{const h=ktile(c,k,l,f,{nomed:true});return h?h.replace(/<\/div>$/,`<div class="kwhy">${why}</div></div>`):'';}).join('');
-  return t?`<div class="card full"><h4>L'essentiel</h4><div class="ktiles key6">${t}</div></div>`:'';
+  return t?`<div class="card full"><h4>L'essentiel</h4><div class="ktiles key6" role="table">${KH6()}${t}</div></div>`:'';
 }
 function bigBars(labels,vals,fmt,title){
   if(!vals||!vals.length||vals.every(nul)) return `<div class="chartc"><div class="ct">${title}</div><div class="mut">Données indisponibles.</div></div>`;

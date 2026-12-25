@@ -3,7 +3,7 @@
 .hhead h1{margin:0}
 .hhead .mut{font-size:12px}
 .icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.icard{background:var(--surface);border:1px solid var(--border);display:grid;grid-template-columns:1fr 150px;position:relative;overflow:hidden}
+.icard{border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 150px;position:relative;overflow:hidden}
 .icard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent-2)}
 .icard .nm2{letter-spacing:0;text-transform:none}
 .icard .lv{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -13,7 +13,7 @@
 .breadth{display:flex;overflow:hidden;gap:2px;grid-column:1/-1;margin-top:4px}
 .breadth i{display:block;height:100%}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.hcard{background:var(--surface);border:1px solid var(--border);min-width:0}
+.hcard{border-top:1px solid var(--border);min-width:0}
 .hcard>h3{margin:0 0 8px;text-transform:none;display:flex;align-items:center;gap:8px}
 .hcard>h3 .r{margin-left:auto;font-size:12px;text-transform:none;letter-spacing:0}
 .hcard>h3 .r a,.lnk{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600}
@@ -156,18 +156,44 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .dtabs button{background:none;border:0;cursor:pointer;color:var(--text-2);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .dtabs button:hover{color:var(--text)}
 .dtabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
-.ktiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.kt{background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
+/* indicateurs : une table, une ligne de 24 px par indicateur */
+.ktiles{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.ktiles:not(:has(.kt)){display:none}
+.kt,.kth{display:grid;grid-template-columns:minmax(0,1fr) 84px 72px 92px;gap:0 12px;align-items:center;min-height:24px;border-bottom:1px solid var(--border)}
+.kth{min-height:26px;font-size:11px;font-weight:500;color:var(--text-3)}
+.kth>*+*,.kt>.kv2,.kt>.ks,.kt>.kp{text-align:right}
+.kn>*{grid-template-columns:minmax(0,1.1fr) minmax(84px,auto) minmax(0,1.4fr)}
+.kn>.kth{grid-template-columns:minmax(0,1.1fr) minmax(84px,auto) minmax(0,1.4fr)}
+.kn>*>:nth-child(3){text-align:left}
+.key6>*{grid-template-columns:minmax(0,1fr) 84px 92px}
+.key6 .ks{display:none}
+.kwhy{grid-column:1/-1;padding-bottom:4px}
+.kp{display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--text-2)}
+.ksub>.ks{grid-column:3/-1}
+@media (min-width:901px){
+  #dbody>.ktiles,#pfbody>.ktiles{max-width:760px}
+  table.cmp.vht{font-size:12px}
+  table.cmp.vht th,table.cmp.vht td{padding:4px}
+  table.cmp.vht th:first-child,table.cmp.vht td:first-child{min-width:0}
+}
+.kcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start;margin-bottom:12px}
+.kcols .gtitle{margin-top:0}
+@media (min-width:1200px){
+  .kcols.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .kcols{grid-template-columns:minmax(0,1fr)}
+}
 .kt .kl{display:flex;align-items:center;gap:4px}
-.kt .kv2{font-variant-numeric:tabular-nums;line-height:1.15}
+.kt .kv2{line-height:16px;overflow-wrap:anywhere}
 .kt .kv2 .delta{font-size:12px}
-.kt .pb{height:6px;border-radius:2px;background:var(--surface-3);overflow:hidden;margin-top:4px}
+.kt .pb{width:48px;height:4px;background:var(--surface-3);overflow:hidden}
 .kt .pb i{display:block;height:100%}
-.kt .ks{font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;gap:8px}
+.kt .ks{color:var(--text-2);line-height:16px}
 .gtitle{text-transform:none;display:flex;align-items:center;gap:8px}
 .gtitle:first-child{margin-top:0}
 .charts2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.chartc{background:var(--surface);border:1px solid var(--border);min-width:0}
+.chartc{border-top:1px solid var(--border);min-width:0}
 .chartc .ct{display:flex;justify-content:space-between;gap:8px}
 .chartc .ct b{color:var(--text)}
 .chartc svg text{font-variant-numeric:tabular-nums}

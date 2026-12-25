@@ -418,7 +418,7 @@ function renderWN(){
   const who=e?`Connecté avec <b class="notr">${esc(e)}</b> : votre liste et vos visites sont synchronisées sur vos appareils.`
     :acctOn()?`Votre liste est enregistrée sur cet appareil. <a class="alink" data-acct-open="1">Se connecter</a> pour la retrouver partout.`
     :'Votre liste est enregistrée sur cet appareil.';
-  const head=`<div class="wnhead"><div><h2>Quoi de neuf pour vous</h2><div class="mut">${who}</div></div><div class="mut wnd">Données du ${esc(dateFR(DATA.generated))}${bgen?` · comparées à votre visite précédente (données du ${esc(dateFR(bgen))})`:''}</div></div>`;
+  const head=`<div class="wnhead"><div><h1>Quoi de neuf pour vous</h1><div class="mut">${who}</div></div><div class="mut wnd">Données du ${esc(dateFR(DATA.generated))}${bgen?` · comparées à votre visite précédente (données du ${esc(dateFR(bgen))})`:''}</div></div>`;
   if(!list.length){T.innerHTML=head+`<div class="card wnempty"><p><b>Vous ne suivez encore aucune action.</b></p><p>Ajoutez-en avec l'étoile ☆ dans les listes ou sur une fiche : vous verrez ici leurs variations de cours, les prochains résultats et les articles qui les concernent.</p><button class="abtn" data-nav-go="${esc(st.idx)}/list:all">Parcourir les actions</button></div>`;return;}
   const rows=list.map(c=>({c,...wnEvents(c,base[c.id],today)}));
   const evs=rows.flatMap(r=>r.ev.map(x=>({...x,c:r.c}))).sort((a,b)=>b.w-a.w);

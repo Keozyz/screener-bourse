@@ -12,5 +12,11 @@
 "Séance du {0} · mis à jour le {1} · actualités {2}": "Session of {0} · updated {1} · news {2}",
 "Séance du {0} · mis à jour le {1}": "Session of {0} · updated {1}",
 "Choisissez un secteur dans le filtre « Secteur » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des {0} de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent. Pour les sociétés qui ne publient que tous les six mois, ils portent sur les comptes annuels (mention « annuel »).": "Pick a sector in the “Sector” filter to show its own KPIs (e.g. banks' cost-income ratio, REITs' P/FFO, tech's rule of {0}). KPIs are recomputed at each quarterly release; ▲▼ = change from the previous quarter. For companies that only report every six months, they use the annual accounts (marked “annual”).",
-"{0} % au-dessus MM200": "{0}% above MA200"
+"{0} % au-dessus MM200": "{0}% above MA200",
+"Indicateur": "Metric",
+"Médiane": "Median",
+"Percentile": "Percentile",
+"Détail": "Detail",
+"Précédent": "Previous",
+"Pairs": "Peers"
 }

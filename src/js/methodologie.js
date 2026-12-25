@@ -101,12 +101,14 @@ function exportCSV(list,label,more){
 /* ============ navigation ============ */
 const TABS=['al','etf','etfx','sim','funds','cal','divs','home','news','list','themes','map','sectors','method','compare','wn','pf'];
 const TTITLE={al:'Alertes',etf:'ETF',etfx:"Chevauchement d'ETF",sim:"Et si j'avais investi",funds:'Grands fonds',cal:'Calendrier des résultats',divs:'Dividendes à venir',pf:'Mon portefeuille',wn:'Quoi de neuf',compare:'Comparateur',home:'Accueil',news:'Actualités',themes:'Thèmes',map:'Carte du marché',sectors:'Secteurs',method:'Méthodologie & glossaire'};
+const OWNT=['al','etf','etfx','sim','funds','cal','divs','home','news','wn','pf']; // pages qui écrivent leur titre : la barre du haut ne le répète pas
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
   if(t!=='list'){st.watch=false;if(document.activeElement!==$('#gq'))$('#gq').value='';}
   const ixt=GLOBAL_NAV.includes(t)||st.watch?'':ixT();
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
+  $('#ptitle').classList.toggle('dup',OWNT.includes(t));
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
   if(t==='home') renderHome(); if(t==='news') renderNews(); if(t==='wn') renderWN(); if(t==='pf') renderPF(); if(t==='cal') renderCal(); if(t==='divs') renderDivs(); if(t==='funds') renderFunds(); if(t==='etf') renderEtf(); if(t==='etfx') renderOv(); if(t==='sim') renderSim(); if(t==='al') renderAl();

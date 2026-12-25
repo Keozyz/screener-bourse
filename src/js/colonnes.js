@@ -29,11 +29,11 @@ function vcCard(c){
 }
 function valHistCard(c){
   const ys=(c.val_hist||[]).filter(y=>!nul(y.pe)||!nul(y.ev_ebitda));
-  const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:fr(y[k],1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:avg.toFixed(1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:fr(now,1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
+  const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:fr(y[k],1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:fr(avg,1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:fr(now,1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
   const fx=v=>fr(v,1)+'×';
   const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 4px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${fr(Math.abs(vs*100),0)} %</b> par rapport à son historique.</div>`;
   const syn=sum('PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)+sum('VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg);
-  const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:11px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
+  const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp vht" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:11px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
       ${line('pe','PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)}${line('ev_ebitda','VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg)}</tbody></table></div>`
     :`<div class="mut">Historique insuffisant pour cette société (comptes annuels ou cours de clôture indisponibles).</div>`;
   return `<div class="chartc" style="margin-top:12px"><div class="ct">Valorisation par rapport à son propre historique ${qi('pe_vs_avg',c)}</div>${body}

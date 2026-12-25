@@ -1,14 +1,15 @@
 /* ===== Style « outil d'analyse » : plat, dense, les données d'abord (inspiré de Finviz / Koyfin) ===== */
 body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 .card,.chartc,.hcard,.kt,.icard,.sec,.tcard,.pfhero{border-radius:0;box-shadow:none}
-.card h4,.hcard>h3,.chartc .ct{font-size:12px;font-weight:600;color:var(--text);letter-spacing:0;border-bottom:1px solid var(--border)}
+.card h4,.hcard>h3,.chartc .ct{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0}
 .card h4 .r,.hcard>h3 .r{font-weight:500;color:var(--text-2)}
 .chartc .ct b{font-size:13px}
 .gtitle{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0;padding-bottom:4px;border-bottom:1px solid var(--border-2)}
 .gtitle .mut,.gtitle span.mut{font-size:12px}
 .hhead h1{font-size:16px;font-weight:600;letter-spacing:0}
-.kt .kl,.kl{font-size:11px;font-weight:500;color:var(--text-2)}
-.kt .kv2,.kv2{font-weight:600;letter-spacing:0}
+.kl{font-size:11px;font-weight:500;color:var(--text-2)}
+.kt .kl{font-size:12px;font-weight:400;line-height:16px}
+.kv2{font-weight:600;letter-spacing:0}
 .pb{height:3px;border-radius:0}
 .kt .pb i{border-radius:0}
 .icard::before{display:none}
@@ -43,6 +44,13 @@ table.cmp tr.grp td{font-size:11px;letter-spacing:0;font-weight:600;color:var(--
 .dtabs button{font-weight:500;border-bottom-width:2px}
 .dtabs button.on{font-weight:600}
 .dhead .t{font-size:16px;font-weight:600}
+/* dans l'en-tête de la fiche, MOAT, IA et PEA se lisent en texte */
+.dhead .dtags,.dhead .dmeta{font-size:12px;color:var(--text-2)}
+.dhead .tag{display:inline;padding:0;border:0;color:inherit;font-weight:400}
+.dhead .dtags>*+*::before{content:"· "}
+@media (min-width:1340px){
+  .dhead .dtags>*::before{content:"· "}
+}
 /* contrôles */
 .bar input,.bar select,.abtn,.cmpbtn,.setbtn,.chip,.sdl,.hseg,.seg,.sopt,.wlbtn{border-radius:2px}
 .bar input,.bar select{padding:4px 8px;font-size:12px}
@@ -54,9 +62,9 @@ th .q{opacity:.7}
 .legendbar,.help{color:var(--text-3)}
 /* liste : une ligne par société, comme un screener */
 /* accueil compact : 3 colonnes qui s'empilent, pas de bloc étiré à vide */
-.hdash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;margin-bottom:8px}
+.hdash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;align-items:start;margin-bottom:8px}
 .hcol{display:flex;flex-direction:column;gap:8px;min-width:0}
-.hcard{padding:8px 12px}
+.hcard{padding:8px 0}
 .hsub{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:0;text-transform:none}
 .mv.mv1{grid-template-columns:minmax(0,1fr) !important;gap:2px}
 .mv h4{margin:4px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);text-transform:none;letter-spacing:0}
@@ -71,11 +79,11 @@ th .q{opacity:.7}
 .hbar .trk{height:9px}
 .hmap{height:400px}
 .icards{margin-bottom:8px}
-.hgrid{gap:8px;margin-bottom:8px}
+.hgrid{gap:12px 24px;margin-bottom:8px}
 .hhead{margin:0 0 8px}
 @media (max-width:1100px){
   .hdash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .hcol:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .hcol:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;align-items:start}
 }
 @media (max-width:700px){
   .hdash,.hcol:nth-child(3){grid-template-columns:minmax(0,1fr);display:flex}
@@ -103,7 +111,8 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 .breadth i{border-radius:0}
 @media (max-width:700px){
   .wrap{padding:8px 8px 40px}
-  .kt .kv2,.kv2{font-size:16px}
+  .kv2{font-size:16px}
+  .kt .kv2{font-size:13px}
   #tbl .nm{display:block;margin-left:0;max-width:118px}
 }
 /* ===== U3 / U4 : focus visible partout, textes >= 11 px (12 px sur téléphone) ===== */
