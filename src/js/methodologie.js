@@ -7,7 +7,7 @@ function qualityHTML(){
   const fr=Object.entries(Q.freshness||{}).map(([k,v])=>`<div>${esc(DATA.indices[k]||k)} : séance du <b>${dfr(v.last_date)}</b> (attendue : ${dfr(v.expected)})${v.alert?' <span class="tag cyc">retard</span>':''} · ${v.n_late} titre(s) en retard · ${v.n_missing} sans cours</div>`).join('');
   return `<div class="tcat">Qualité des données (génération du ${esc(String(Q.generated||'').replace(' ',' à '))})</div>
   <div class="dgrid" style="margin-bottom:6px">
-    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:12.5px"><thead><tr><th class="l" style="text-align:left">Champ</th>${IXK.map(k=>`<th>${esc(IDXLAB[k])}</th>`).join('')}</tr></thead><tbody>
+    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:13px"><thead><tr><th class="l" style="text-align:left">Champ</th>${IXK.map(k=>`<th>${esc(IDXLAB[k])}</th>`).join('')}</tr></thead><tbody>
       ${(Q.fill||[]).filter(r=>!/^(score|rank|s_|signal|tech_raw)/.test(r.k||'')&&!/^Note\b/.test(r.label||'')).map(r=>`<tr><td style="text-align:left">${esc(r.label)}</td>${IXK.map(k=>`<td style="text-align:right">${pc(r[k])}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>
     <div class="card"><h4>Contrôles du run</h4><div class="summary" style="margin:0">

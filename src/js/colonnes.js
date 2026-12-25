@@ -5,7 +5,7 @@ const COL = {
   country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
   last_px:{t:"Cours",g:"last_px",v:c=>liveVal(c,'last_px'),h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(liveVal(c,'last_px'),c)}</b>`},
   chg_1d:{t:"Jour",g:"chg_1d",v:c=>dayV(c),h:c=>chgPill(dayV(c))},
-  trend:{t:"Tendance",g:"trend",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
+  trend:{t:"Tendance",g:"trend",cls:"l",v:c=>c.dist_sma200,h:c=>!c.trend?D:`<span class="${/Baiss/.test(c.trend)?'neg':''}">${c.trend}</span>`},
   spark:{t:"12 mois",g:"spark",cls:"c opt2",v:c=>c.perf_1y,h:c=>!c.spark&&SPK.wait?`<i class="spk0" data-spk="${esc(c.id)}"></i>`:spark(c.spark)},
   moat:{t:"MOAT",g:"moat",cls:"l opt",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
   mstruct:{t:"Structure",g:"mstruct",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||NEV},
@@ -41,13 +41,13 @@ function valHistCard(c){
 }
 const MET = {
   pe:["PER",xx],pe_vs_avg:["PER vs moy.",vsAvg],eve_vs_avg:["VE/EBITDA vs moy.",vsAvg],fpe:["PER att.",xx],peg:["PEG",v=>n(v,2)],ps:["P/S",xx],pb:["P/B",xx],ev_ebitda:["VE/EBITDA",xx],ev_fcf:["VE/FCF",xx],
-  fcf_yield:["Rdt FCF",pctC],upside:["Potentiel",pctC],rev_growth:["Croiss. CA",pctC],eps_growth:["Croiss. BPA",pctC],eps_fwd_growth:["BPA att.",pctC],
-  rev_cagr3:["CAGR CA 3a",pctC],ni_cagr3:["CAGR RN 3a",pctC],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctC],net_margin:["Mg nette",pctC],
-  fcf_margin:["Mg FCF",pctC],roic:["ROIC",pctC],roe:["ROE",pctC],roa:["ROA",pctC],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctC],
-  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
-  debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
-  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${fr(v,1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
+  fcf_yield:["Rdt FCF",pctF],upside:["Potentiel",pctF],rev_growth:["Croiss. CA",pctF],eps_growth:["Croiss. BPA",pctF],eps_fwd_growth:["BPA att.",pctF],
+  rev_cagr3:["CAGR CA 3a",pctF],ni_cagr3:["CAGR RN 3a",pctF],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctF],net_margin:["Mg nette",pctF],
+  fcf_margin:["Mg FCF",pctF],roic:["ROIC",pctF],roe:["ROE",pctF],roa:["ROA",pctF],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctF],
+  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v<0?'neg':''}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
+  debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'Tréso. nette':xx(v)],interest_cov:["Couv. int.",xx],
+  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v<1.8?'neg':''}">${fr(v,1)}</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctF],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)} %</span>`],
   beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
   rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
   pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
@@ -84,8 +84,8 @@ const skFmt=(id,v)=>{const f=(SKD[id]||{}).fmt;if(nul(v))return D;
   if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${fr(v*100,1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${fr(v,0)} j`;if(f==='y')return v>=10?'> 10 ans':`${fr(v,1)} ${plur(v,'an')}`;return n(v,2);};
 const isAnn=c=>c&&c.sk_freq==='A';
 const prevLbl=c=>isAnn(c)?'Exercice précédent':'Trimestre précédent';
-const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
-  return `<span class="delta ${good===null?'mut':good?'pos':'neg'}" title="${prevLbl(c)} : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
+const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const up=v>p;
+  return `<span class="delta mut" title="${prevLbl(c)} : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
 Object.entries(SKD).forEach(([id,k])=>{
   G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (${prevLbl(c).toLowerCase()} : ${plain(skFmt(id,p))})${isAnn(c)?' — calculé sur les comptes annuels':''}`}`}};
   COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'],c)}`};
@@ -94,7 +94,7 @@ const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLo
 const annTag=c=>isAnn(c)?' <span class="tag" title="Pas de comptes trimestriels publiés (société qui publie tous les six mois) : KPI calculés sur les comptes annuels">annuel</span>':'';
 COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
 COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
-COL.next_earnings={t:"Prochains rés.",g:"next_earnings",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
+COL.next_earnings={t:"Prochains rés.",g:"next_earnings",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(dfrY(nextEarn(c)))}</span>`:'<span class="mut">non communiquée</span>'};
 VIEWS.sector=["KPI sectoriels",null];
 const isPhone = () => typeof matchMedia==='function' && matchMedia('(max-width:700px)').matches;
 // U2 : téléphone : Société, Cours, Jour d'abord ; le secteur passe après (il reste visible en faisant défiler)

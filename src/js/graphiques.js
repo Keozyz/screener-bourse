@@ -25,8 +25,9 @@ function gauge(v,lo,hi,stops,labels){
 /* ============ courbes ============ */
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:null};
 const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
+const curSym=cc=>({USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc);
 const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
-  const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return nfp(d).format(v)+' '+u;};
+  const u=curSym(cc);return nfp(d).format(v)+' '+u;};
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
@@ -35,7 +36,7 @@ function sectorKpiCard(c){
   const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
     let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
     return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p,c)}</span><span class="m">${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
-  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span></h4>
+  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(dfrY(c.next_earnings))}`:''}</span></h4>
     <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
       <div class="kv" style="grid-template-columns:1fr auto auto auto">${rows}</div>
       <div>${qBars(c)}</div>
@@ -46,7 +47,7 @@ function qBars(c){
   const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';const A=isAnn(c),lb=d=>A?d.slice(0,4):qDate(d);
   const N=q.rev.length,W=360,H=150,top=18,bh=H-top-30,mx=Math.max(...q.rev.filter(x=>!nul(x)).map(Math.abs),1),bw=W/N-8;
   const om=q.opm.filter(x=>!nul(x)),olo=Math.min(0,...om),ohi=Math.max(...om,0.01);
-  let g=`<text x="0" y="11" font-size="10.5" font-weight="700" fill="var(--text-2)">CA PAR ${A?'EXERCICE':'TRIMESTRE'}</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#d09a3c" font-weight="700">— marge opérationnelle</text>`, pts=[];
+  let g=`<text x="0" y="11" font-size="10.5" font-weight="600" fill="var(--text-2)">CA PAR ${A?'EXERCICE':'TRIMESTRE'}</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#d09a3c" font-weight="600">— marge opérationnelle</text>`, pts=[];
   q.rev.forEach((v,i)=>{const X=i*(W/N)+4;if(!nul(v)){const h=Math.abs(v)/mx*bh;g+=`<rect x="${X}" y="${top+bh-h}" width="${bw}" height="${h}" rx="3" fill="${i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${A?'Exercice '+lb(q.dates[i]):lb(q.dates[i])} : CA ${plain(money(v))}, bénéfice ${plain(money(q.ni[i]))}, marge op. ${plain(pct(q.opm[i]))}</title></rect>`}
     g+=`<text x="${X+bw/2}" y="${H-14}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${lb(q.dates[i]).replace(' ',' ')}</text>`;
     if(!nul(q.opm[i]))pts.push([X+bw/2,top+bh-(q.opm[i]-olo)/((ohi-olo)||1)*bh*.9]);});
@@ -182,7 +183,7 @@ function drawChart(c){
     g+=`<path d="${path(S.c,P.price,plo,phi)}" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linejoin="round"/>`;
   }
   const lastV=b100?M100[N-1]:S.c[N-1],ly=YP(lastV);
-  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:#fff;font-weight:700">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
+  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:#fff;font-weight:600">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
   const firstC=S.c.slice(i0).find(v=>v!=null),chg0=nul(firstC)||nul(S.c[N-1])?null:S.c[N-1]/firstC-1;
   g+=b100?`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Base 100 · <tspan style="fill:var(--accent-2)">${esc(c.ticker)} ${plain(pct(chg0,1,true))}</tspan>${cmpL.map(x=>` · <tspan style="fill:${x.col}">${esc(x.lab)} ${plain(pct(x.chg,1,true))}</tspan>`).join('')}</text>`
     :`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Cours${fxOk?' en '+st.ccy:''} ${chg0>=0?'▲':'▼'} ${plain(pct(chg0,1,true))}</text>`;
@@ -278,7 +279,7 @@ function wireChart(c){
 function openZoom(el){ZOOM_OPENER=el; // agrandit un graphique de la fiche ; les réglages et infobulles restent actifs
   const z=$('#zoom'),t=el.dataset.ztitle?`<div class="ct" style="margin-bottom:8px">${el.dataset.ztitle}</div>`:'';
   hideTip();z.innerHTML=`<div class="zbox"><button class="zclose" title="Fermer (Échap)" aria-label="Fermer le graphique agrandi">✕</button>${el.classList.contains('chartc')?el.outerHTML:`<div class="chartc">${t}${el.innerHTML}</div>`}</div>`;
-  z.classList.add('open');z.querySelector('.zclose').focus();
+  z.classList.add('open');svgFit(z);z.querySelector('.zclose').focus();
 }
 function closeZoom(){const z=$('#zoom'),was=z.classList.contains('open');z.classList.remove('open');z.innerHTML='';hideTip();
   if(was&&ZOOM_OPENER&&ZOOM_OPENER.isConnected){const o=ZOOM_OPENER;o.tabIndex=o.tabIndex<0?-1:o.tabIndex;o.focus({preventScroll:true});}ZOOM_OPENER=null;}

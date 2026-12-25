@@ -65,6 +65,8 @@ const nfp = d => NFP[d] || (NFP[d] = new Intl.NumberFormat(NFL,{minimumFractionD
 const fr = (v,d=1) => { const r=nf(d).format(Number(v)); return /^-0([.,]0+)?$/.test(r)?r.slice(1):r; };
 const pct = (v,d=1,s=false) => { if(nul(v)) return D; const f=fr(v*100,d); return `${s&&v>0&&f!=='0'&&!/^0[.,]0+$/.test(f)?'+':''}${f}${PSP}%`; };
 /*<NF*/
+// Chiffres des comptes : le vert est réservé aux variations de cours, seul un chiffre négatif est signalé
+const pctF = (v,d=1) => nul(v)?D:`<span class="${v<0?'neg':''}">${pct(v,d,true)}</span>`;
 const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${pct(v,d,true)}</span>`;
 const xx = (v,d=1) => nul(v)?D:`${fr(v,d)}×`;
 const n = (v,d=1) => nul(v)?D:fr(v,d);
