@@ -81,10 +81,9 @@
     <div id="wlEtf"></div>
     <div id="wBanner"></div>
     <div class="activetheme" id="activeTheme"></div>
-    <div class="chips" id="presets"></div>
     <div class="bar">
       <input type="search" id="q" aria-label="Rechercher un ticker, une société, une industrie…" placeholder="Rechercher un ticker, une société, une industrie…">
-      <button id="fBtn" type="button">Filtres</button>
+      <button id="fBtn" type="button" aria-expanded="false" aria-controls="presets">Filtres</button>
       <select id="fIdx" class="fidx" aria-label="Marché"></select>
       <select id="fTheme" aria-label="Thème"><option value="">Thème</option></select>
       <select id="fSector" aria-label="Secteur"><option value="">Secteur</option></select>
@@ -95,6 +94,7 @@
       <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
       <select id="fAI" aria-label="Exposition à l'IA"><option value="">IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
       <select id="fCap" aria-label="Capitalisation"><option value="">Capi.</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
+      <div class="chips" id="presets" role="group" aria-label="Sélections"></div>
       <button id="critBtn" type="button" aria-expanded="false" aria-controls="crit">Critères</button>
       <span class="lbl adv">Vue</span>
       <select id="view" aria-label="Colonnes affichées"></select>

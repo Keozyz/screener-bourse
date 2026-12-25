@@ -35,7 +35,7 @@ function init(){
     if(m==='auto'){delete r.dataset.theme;store.remove('theme');}else{r.dataset.theme=m;store.set('theme',m);}
     markMode();if(st.tab==='map')renderMap();if(st.tab==='home')renderHome();};
   $('#setp').querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{const v=b.dataset.csv;if(v==='watch')exportWatch();else if(v==='list')exportCSV(null,st.idx);else exportCSV(ALL.filter(c=>inIx(c,v)),v);});
-  $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.f){goFlt(b.dataset.f);chipsDraw();return;}const wasF=st.flt;st.crit=[];st.flt='';CR.rows=null;CR.v++;CR.f=1;if(wasF)goList('all');st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();renderTable();};
+  $('#presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.f){goFlt(b.dataset.f);chipsDraw();return;}const wasF=st.flt;st.crit=[];st.flt='';CR.rows=null;CR.v++;CR.f=1;if(wasF)goList('all');st.preset=st.preset===b.dataset.k?'':b.dataset.k;document.querySelectorAll('#presets .chip').forEach(x=>x.classList.toggle('on',x.dataset.k===st.preset));st.nav=st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all';$('#ptitle').textContent=ixT()+listTitle();markSide();renderTable();};
   $('#q').oninput=e=>{st.q=e.target.value;renderTable()};
   $('#fTheme').onchange=e=>setTheme(e.target.value);
   [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
@@ -118,7 +118,7 @@ function init(){
   document.addEventListener('change',e=>{if(st.tab==='al'&&alChange(e))return;if(e.target.id==='pfIx'){store.set('pf_ix',e.target.value);renderPF();const w=()=>$('#pfIx')?$('#pfIx').focus():0;setTimeout(w,80);return;}if(e.target.matches('[data-pfimport]')&&e.target.files[0]){pfImport(e.target.files[0]);e.target.value='';}});
   document.addEventListener('input',e=>{const i=e.target;if(!i.matches('[data-pfform] input[name=sid]'))return; // titre choisi : devise affichée et dernier cours proposé
     const c=pfFind(i.value),f=i.form;$('#pfCcy').textContent=c?pfCcy(c):'';if(c&&f&&!f.p.value&&c.last_px)f.p.value=String(c.last_px).replace('.',',');});
-  $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');$('#fBtn').classList.toggle('on',b.classList.contains('open'))};
+  $('#fBtn').onclick=()=>{const b=$('#fBtn').closest('.bar');b.classList.toggle('open');const o=b.classList.contains('open');$('#fBtn').classList.toggle('on',o);$('#fBtn').setAttribute('aria-expanded',o);};
   const saved=pick(store.get('theme'),['light','dark'],''); if(saved) document.documentElement.dataset.theme=saved;
   let TIPPIN=false;
   const pinTip=q=>{const el=q.closest('[data-g]'),h=el&&tipHTML(el.dataset.g,el.dataset.c?BYID[el.dataset.c]:null);if(!h)return false;const r=q.getBoundingClientRect();showTip({clientX:r.left,clientY:r.bottom},h);TIPPIN=true;return true;};

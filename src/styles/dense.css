@@ -133,7 +133,9 @@
   .hhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
   .hhead h1{margin:0}
 }
-#q{display:none!important}
+@media (min-width:701px){
+  #q{display:none}
+}
 /* un seul champ de recherche : celui du haut de page */
 /* vue Essentielle : toutes les colonnes tiennent sans défiler ; MOAT et IA restent dans la vue « Thèmes & MOAT », et ici sur les grands écrans */
 @media (min-width:901px) and (max-width:1699px){

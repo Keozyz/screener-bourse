@@ -93,7 +93,7 @@ function renderCompare(){
   const box=$('#cmpBox'), cs=CMP.map(id=>BYID[id]).filter(Boolean);
   const add=`<div class="cmpadd"><input type="search" id="cmpQ" aria-label="Ajouter une société (ticker ou nom)…" placeholder="${cs.length>=CMP_MAX?CMP_MAX+' titres au maximum':(ETFS.length?'Ajouter une action ou un ETF…':'Ajouter une société (ticker ou nom)…')}" ${cs.length>=CMP_MAX?'disabled':''} autocomplete="off"><div class="cmpres" id="cmpRes" hidden></div></div>`;
   if(cs.length<2){
-    box.innerHTML=`<div class="card"><h4>Comparateur</h4><p class="summary" style="margin:0 0 12px">Choisissez 2 à ${CMP_MAX} sociétés : bouton « Comparer » dans une fiche, case « + » devant le nom dans les listes, ou recherche ci-dessous.${cs.length?` Sélection actuelle : <b>${esc(cs[0].ticker)}</b>.`:''}</p>${add}</div>`;
+    box.innerHTML=`<div class="card"><h4>Comparateur</h4><p class="summary" style="margin:0 0 12px">Choisissez 2 à ${CMP_MAX} sociétés : bouton « Comparer » dans une fiche, ou recherche ci-dessous.${cs.length?` Sélection actuelle : <b>${esc(cs[0].ticker)}</b>.`:''}</p>${add}</div>`;
     bindCmpAdd(); return;
   }
   box.innerHTML=`${add}<div class="card" style="margin-bottom:12px"><h4>Performance comparée</h4><div id="cmpChart"><div class="mut">Chargement des historiques…</div></div></div>${cmpTable(cs)}`;

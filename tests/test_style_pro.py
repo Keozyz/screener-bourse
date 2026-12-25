@@ -190,3 +190,38 @@ def test_accueil(w, mobile):
         ch.js("document.querySelector('[data-hix=STOXX600]').click();true")
         assert ch.js("document.activeElement.dataset.hix") == "STOXX600"
         assert ch.js("[...document.querySelectorAll('#tab-home .mvr')].every(e=>inIx(BYID[e.dataset.open],'STOXX600'))")
+
+
+# ---------- Lot 5 : liste sur téléphone, trois colonnes dans l'écran, filtres et sélections repliés
+@need_chrome
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web/data/main.json")), reason="site local absent")
+@pytest.mark.parametrize("w", [390, 360])
+def test_liste_telephone(w):
+    over = "(()=>{const b=document.querySelector('.tablebox');return [b.scrollWidth-b.clientWidth,document.documentElement.scrollWidth-innerWidth]})()"
+    heads = "[...document.querySelectorAll('#tbl thead th')].filter(e=>e.offsetWidth).map(e=>e.dataset.k)"
+    vis = "(s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).length)"
+    with served(ROOT) as base, Chrome(w, 844) as ch:
+        ch.viewport(w, 844, True)
+        ch.goto(base + "/web/index.html", "typeof ALL!=='undefined'&&ALL.length>1000&&document.querySelector('.ixt')")
+        assert ch.js(vis + "('.gsearch')") == 0  # la recherche est dans la barre du bas
+        for nav in ("ALL/list:all", "ALL/preset:garp", "ALL/theme:compounders", "watch"):  # « watch » : liste vide
+            ch.js(f"navTo('{nav}');true")
+            assert max(ch.js(over)) <= 0, nav
+            assert ch.js(heads) == ["ticker", "last_px", "chg_1d"] + (["wl_perf"] if nav == "watch" else []), nav
+        ch.js("['AAPL','MC.PA','STAN.L'].forEach(i=>toggleWL(i));navTo('watch');true")
+        assert max(ch.js(over)) <= 0 and ch.js("document.querySelectorAll('#tbl tbody tr[data-id]').length") == 3
+        ch.js("wlClear();navTo('ALL/list:all');true")
+        assert ch.js("[...new Set([...document.querySelectorAll('#tbl tbody tr[data-id]')].map(e=>e.getBoundingClientRect().height))]") == [44]
+        # symbole et nom alignés sous l'en-tête, ni étoile ni « + » dans la liste
+        assert ch.js("""(()=>{const X=e=>{const r=document.createRange();r.selectNodeContents(e);return Math.round(r.getBoundingClientRect().left)},h=X(document.querySelector('#tbl th[data-k=ticker]'));
+          return [...document.querySelectorAll('#tbl .tk,#tbl .nm')].every(e=>Math.abs(X(e)-h)<=1)})()""")
+        assert ch.js(vis + "('#tbl .wlb,#tbl .cmpb')") == 0
+        # Filtres : tout est replié, puis menus, champ et sélections apparaissent ; aucun menu vide
+        z = "#tab-list .bar select,#q,#presets .chip"
+        assert ch.js(vis + f"('{z}')") == 0
+        ch.js("$('#fBtn').click();true")
+        assert ch.js("$('#fBtn').getAttribute('aria-expanded')") == "true" and ch.js(vis + "('#q')") == 1 and ch.js(vis + "('#presets .chip')") > 10
+        assert ch.js("[...document.querySelectorAll('#tab-list .bar select')].filter(e=>e.offsetParent&&!e.selectedOptions[0].textContent.trim()).length") == 0
+        assert max(ch.js(over)) <= 0
+        ch.js("$('#presets [data-k=garp]').click();true")
+        assert ch.js("$('#fBtn b').textContent") == "1" and ch.js("$('#ptitle').textContent") == "Qualité à prix raisonnable"

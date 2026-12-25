@@ -97,9 +97,11 @@ COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_grou
 COL.next_earnings={t:"Prochains rés.",g:"next_earnings",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
 VIEWS.sector=["KPI sectoriels",null];
 const isPhone = () => typeof matchMedia==='function' && matchMedia('(max-width:700px)').matches;
-// U2 : téléphone : Société, Cours, Jour d'abord ; le secteur passe après (il reste visible en faisant défiler)
+// U2 : téléphone : la vue Essentielle tient dans l'écran (Société, Cours, Jour ; « Depuis l'ajout » dans Ma liste), le reste est dans la fiche.
+// Une autre vue, choisie dans Filtres, garde ses colonnes : Société, Cours, Jour d'abord, puis la suite en faisant défiler.
 function phoneCols(cols){
   if(!isPhone()||st.view.startsWith('u_')) return cols; // vue composée par la personne : son ordre
+  if(st.view==='essential') return ['ticker','last_px','chg_1d',...(st.watch?['wl_perf']:[])];
   const i=cols.indexOf('sector'); if(i<0||!cols.includes('chg_1d')) return cols;
   const out=cols.filter(k=>k!=='sector'&&k!=='chg_1d'&&k!=='last_px'), head=['ticker'].filter(k=>cols.includes(k));
   const rest=out.filter(k=>k!=='ticker');

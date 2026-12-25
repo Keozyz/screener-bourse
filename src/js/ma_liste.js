@@ -49,7 +49,7 @@ function wlBanner(){
   wlEtfDraw();
   if(!st.watch){el.innerHTML='';return;}
   const n=wlShown().length, ne=wlEtfs().length, gone=WL.size-n-ne;
-  el.innerHTML=`<div class="wlbanner"><span><b>Ma liste</b> <span>· ${n} société${n>1?'s':''}</span>${ne?` <span class="notr">· ${ne} ETF</span>`:''}${gone>0?` <span>· ${gone} ne figure${gone>1?'nt':''} plus dans les indices</span>`:''}${n||ne?'':' <span>· Ajoutez des titres avec ☆ devant un nom ou « ☆ Ajouter à ma liste » dans une fiche.</span>'} <span>· ${ACCT.s?'Enregistrée dans votre compte.':'Gardée dans ce navigateur.'}</span></span><span class="sp"></span>${n?`<button type="button" data-wl-csv="1">⇩ Exporter en CSV</button><button type="button" data-wl-clear="1">Vider</button>`:''}</div>`;
+  el.innerHTML=`<div class="wlbanner"><span><b>Ma liste</b> <span>· ${n} société${n>1?'s':''}</span>${ne?` <span class="notr">· ${ne} ETF</span>`:''}${gone>0?` <span>· ${gone} ne figure${gone>1?'nt':''} plus dans les indices</span>`:''}${n||ne?'':' <span>· Ajoutez des titres avec le bouton « ☆ Ma liste » de leur fiche.</span>'} <span>· ${ACCT.s?'Enregistrée dans votre compte.':'Gardée dans ce navigateur.'}</span></span><span class="sp"></span>${n?`<button type="button" data-wl-csv="1">⇩ Exporter en CSV</button><button type="button" data-wl-clear="1">Vider</button>`:''}</div>`;
 }
 function exportWatch(){
   const list=wlShown(); if(!list.length){cmpTray('Ma liste est vide.');return;}

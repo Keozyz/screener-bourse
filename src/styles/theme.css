@@ -126,6 +126,7 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 @media (hover:none){
   .wlb:not(.on),.cmpb:not(.on){opacity:.5}
 }
+#presets{order:-1;flex:1 1 100%;min-width:0;margin-bottom:0}
 @media (min-width:901px){
   #presets{display:none}
 }
@@ -155,10 +156,6 @@ tr.more td{padding:0;height:1px;border:0}
   .mut,.chgpill,.cat,.arr,.tag,.flag,.tkchip,small,.kv .m,th{font-size:12px}
   #tbl th.c,#tbl td.c:first-child{display:none}
   /* rang : place gagnée pour Société, Cours, Jour */
-  #tbl .wlb,#tbl .cmpb{width:44px;height:44px;min-width:44px;margin:-8px 0;border-color:transparent;background:none}
-  #tbl .cmpb{margin-right:2px}
-  #tbl .cmpb.on{background:none;color:var(--accent-2);font-weight:600}
-  #tbl td.sticky{padding-left:0}
   #tbl th .q{display:none}
   /* définitions : « ? » de la fiche ; l'en-tête trie */
   .chip,#fBtn,.setbtn,#burger,.bar input,.bar select,.abtn,.cmpbtn,.seg button,.tbtn,.wlbanner button{min-height:44px;min-width:44px}

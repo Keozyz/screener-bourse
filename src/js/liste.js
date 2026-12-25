@@ -50,6 +50,8 @@ const showAllRows = () => { while($('#tbl tbody tr.more')) moreRows(); }; // imp
 // Repli si l'observateur ne se déclenche pas (onglet en arrière-plan, ancien navigateur) : contrôle au défilement
 function nearMore(){ const m=$('#tbl tbody tr.more'); if(m&&m.getBoundingClientRect().top<innerHeight+600){ moreRows(); watchMore(); } }
 /*<ROWS*/
+// nombre de filtres actifs, écrit sur le bouton « Filtres » (téléphone) : ils sont repliés dessous
+function fBtnDraw(){const n=[st.q,st.idx!=='ALL',st.preset,st.theme,st.sector,st.country,st.pea,st.moat,st.ai,st.cap].filter(Boolean).length;$('#fBtn').innerHTML=`<span>Filtres</span>${n?`<b class="notr">${n}</b>`:''}`;}
 function renderTable(){
   wlBanner();
   if(!COL[st.sort]){st.sort='mcap';st.dir=-1;}
@@ -65,6 +67,7 @@ function renderTable(){
     ||`<tr class="empty"><td colspan="${cols.length+1}" style="text-align:left;padding:12px 8px;cursor:default" class="mut">Aucune société ne correspond à ces critères. Élargissez la recherche ou retirez un filtre.</td></tr>`;
   {const gq=$('#gq');if(st.tab==='list'&&document.activeElement!==gq)gq.value=st.q;}
   $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`+(fxActive()?` · performances en ${st.ccy}, effet de change inclus`:'');
+  fBtnDraw();
   $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
   window._rows=rows;critSync(rows);
   watchMore();
@@ -73,7 +76,7 @@ function renderTable(){
   $('#activeTheme').classList.toggle('on',!!th);
   if(th) $('#activeTheme').innerHTML=`<b style="white-space:nowrap">Thème : ${esc(th.name)}</b><span class="mut">${esc(th.desc)}</span><button onclick="setTheme('')">✕ Retirer</button>`;
 }
-function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=ixT()+listTitle();markSide();}renderTable();}
+function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'&&!isPhone()){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=ixT()+listTitle();markSide();}renderTable();}
 
 /* ============ bandeau marché ============ */
 function renderMarket(){}
