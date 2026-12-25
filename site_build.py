@@ -170,7 +170,7 @@ def split_payload(payload):
         ch = m.get("chart")
         if isinstance(ch, dict) and "w" in ch:
             ext.setdefault("idx_w", {})[k] = ch["w"]
-            m["chart"] = {kk: vv for kk, vv in ch.items() if kk != "w"}
+            m["chart"] = {kk: vv for kk, vv in ch.items() if kk not in ("w", "p")}
         mk[k] = m
     if mk:
         main["markets"] = mk

@@ -226,7 +226,7 @@ def test_live_prices_shown_on_every_page():
         row = ch.js("document.querySelector('#tbl tr[data-id=\"MC.PA\"]').textContent")
         assert "999,5" in row and "+3,21" in row
         assert ch.js("[...document.querySelectorAll('#tbl tbody tr[data-id]')].slice(0,30).map(x=>x.dataset.id)") == order
-        assert "+2,34" in ch.js("$('#side').textContent")
+        assert "2,34" not in ch.js("$('#side').textContent")  # menu par type (Actions, ETF) : plus d'indice ni de variation à gauche
         ch.js("openDetail('AAPL');true")
         ch.wait("window._dc&&_dc.id==='AAPL'&&document.querySelector('#drawer .dprice')")
         t = ch.js("document.querySelector('#drawer .dprice').textContent")

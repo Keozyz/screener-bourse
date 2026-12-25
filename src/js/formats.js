@@ -1,5 +1,5 @@
 /* ============ état ============ */
-const st = {hv:hvLoad(store.get('hv')), idx:pick(store.get('idx'),IXK,'SP500'), ccy:pick(store.get('ccy'),['USD','EUR'],'USD'), q:"", theme:"", sector:"", country:"", pea:"", signal:"", grade:"", moat:"", ai:"", cap:"", crit:[], flt:"", preset:"", view:"essential", sort:"mcap", dir:-1, tab:"home"};
+const st = {hv:hvLoad(store.get('hv')), idx:'ALL', ccy:pick(store.get('ccy'),['USD','EUR'],'USD'), q:"", theme:"", sector:"", country:"", pea:"", signal:"", grade:"", moat:"", ai:"", cap:"", crit:[], flt:"", preset:"", view:"essential", sort:"mcap", dir:-1, tab:"home"};
 const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : ALL.filter(c=>inIx(c,st.idx));
 
 /* ============ formats ============ */

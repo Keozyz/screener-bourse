@@ -24,7 +24,8 @@ def test_every_metric_has_a_definition():
     # colonnes des vues standard (hors identité de la ligne)
     views = TPL[TPL.index("const VIEWS = {"):TPL.index("/* ============ KPI sectoriels")]
     cols = set(re.findall(r'"(\w+)"', "".join(re.findall(r",\[(.*?)\]\]", views)))) - {"ticker", "sector", "country", "tnote"}
-    used = set(re.findall(r"ktile\(c,'(\w+)'", TPL)) | set(re.findall(r'\["(\w+)","[^"]+",v?', TPL[TPL.index("function riskCard"):TPL.index("function riskCard") + 900]))
+    tt = TPL[TPL.index("function techTable"):TPL.index("function techTable") + 9000]
+    used = set(re.findall(r"ktile\(c,'(\w+)'", TPL)) | set(re.findall(r"(?:\badd|\bnum|\bP)\('(\w+)'", tt))
     missing = sorted(k for k in cols | used if k not in keys)
     assert not missing, missing
     # chaque graphique historique et chaque tuile du portefeuille a une définition

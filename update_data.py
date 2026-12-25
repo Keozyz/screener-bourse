@@ -669,6 +669,9 @@ def technicals(df, bench, weekly=None):
     w = weekly_chart(weekly)
     if w:
         chart["w"] = w
+    older = list(range(max(len(c) - 504, 0), max(len(c) - 252, 0)))
+    if len(older) > 20:  # plein graphique : l'année d'avant, pour deux ans de bougies et des moyennes longues complètes
+        chart["p"] = candles(df.index, older, o, h, l, c, v)
     wk = c.iloc[-252:].iloc[::5]
     spark = [round(float(x / wk.iloc[0] * 100), 1) for x in wk]
     f = lambda x: None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), 4)

@@ -250,8 +250,8 @@ def test_page_net_cash_finance_dual_classes_and_total_return():
         assert .85 < a < 1.15, a
         # performances dividendes réinvestis sur la fiche
         ch.js("Object.assign(BYID.KO,{tr_ytd:.123,tr_1y:.156});true")
-        h = ch.js("perfCard(BYID.KO).replace(/[\\u202f\\u00a0]/g,' ')")
+        h = ch.js("techTable(BYID.KO).replace(/[\\u202f\\u00a0]/g,' ')")
         assert "Dividendes réinvestis" in h and "12,3" in h and "15,6" in h
-        assert "Dividendes réinvestis" not in ch.js("perfCard({...BYID.KO,tr_ytd:null,tr_1y:null})")
+        assert "Dividendes réinvestis" not in ch.js("techTable({...BYID.KO,tr_ytd:null,tr_1y:null})")
         m = ch.js("(renderMethod(),document.querySelector('#tab-method').textContent)")
         assert "PER > 500" in m and "PEG > 20" in m

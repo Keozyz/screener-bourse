@@ -56,12 +56,12 @@ const etRows=(t,L)=>`<div class="card"><h4>${t}</h4><table class="biztab"><tbody
 function etGen(c){
   const cur=c.px_ccy==='GBp'?'GBP (pence)':c.px_ccy||'',dt=s=>s?` <small class="mut">${dfrY(s)}</small>`:'',p=k=>nul(c[k])?null:pctC(c[k]);
   const aum=nul(c.aumu)?null:money(c.aumu)+dt(c.aum_d),yl=c.div_yield>0?pct(c.div_yield,2):null,src=c.src?`<span class="wrap"><span>${esc(c.src)}</span>${dt(c.src_d)}</span>`:null;
-  const idx=c.idx?`<span class="notr">${esc(c.idx)}</span>`:null,td=nul(c.td5)?null:etPt(c.td5),vol=nul(c.volatility)?null:pct(c.volatility,0);
+  const idx=c.idx?`<span class="notr">${esc(c.idx)}</span>`:null,td=nul(c.td5)?null:etPt(c.td5);
   const K=[['Indice suivi',idx],['Frais courants',etFee(c.fee),'etf_fee'],['Encours du fonds',aum,'etf_aum'],['Réplication',ET_REP[c.rep],'etf_rep'],['Dividendes',ET_DIS[c.dis],'etf_dis'],['Rendement du dividende',yl],
     ['Éligible au PEA',etPea(c),'etf_pea'],['Domicile',esc(c.dom||'')],['Devise de cotation',esc(cur)],['Source des caractéristiques',src]];
   const P=[['Dernière séance',p('chg_1d')],['1 mois',p('perf_1m')],['Depuis le 1er janvier',p('perf_ytd')],['1 an',p('perf_1y')],['3 ans, par an',p('perf_3y'),'etf_perf'],['5 ans, par an',p('perf_5y'),'etf_perf'],['10 ans, par an',p('perf_10y'),'etf_perf'],
-    ["Écart avec l'indice sur 5 ans, par an",td,'etf_td'],['Volatilité sur 1 an',vol,'volatility'],['Baisse maximale sur 1 an',p('max_dd'),'max_dd']];
-  return `<div class="dgrid">${chartCard(c)}${etRows('Caractéristiques',K)}${etRows(`Performances <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· dividendes réinvestis, en ${esc(cur)}</span>`,P)}</div>`;
+    ["Écart avec l'indice sur 5 ans, par an",td,'etf_td']];
+  return `<div class="dgrid">${techTable(c)}${chartCard(c)}${etRows('Caractéristiques',K)}${etRows(`Performances <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· dividendes réinvestis, en ${esc(cur)}</span>`,P)}</div>`;
 }
 const etShare=(t,L,f)=>{if(!L||!L.length)return '';const mx=Math.max(...L.map(x=>x[1]));return `<div class="card"><h4>${t}</h4><table class="biztab shtab"><tbody>${L.map(([k,v])=>`<tr><td class="l" style="font-weight:400"><span class="notr">${esc(f?f(k):k)}</span></td><td><span class="shr"><i style="width:${Math.max(1,v/mx*100).toFixed(0)}%;background:var(--bar)"></i></span>${fr(v,1)}${NBSP}%</td></tr>`).join('')}</tbody></table></div>`;};
 const etTop=(L,n)=>{const r=L.slice(0,n),x=L.slice(n).reduce((s,y)=>s+y[1],0);return x>=.05?r.concat([[LANG==='en'?'Other':'Autres',+x.toFixed(2)]]):r;};
@@ -218,7 +218,7 @@ function setWeights(w, save){
 function refreshAll(){
   tblDirty(); wBanner();
   document.querySelectorAll('#optCcy button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.ccy));
-  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();
+  fillSelects(); buildSide(); renderTable(); if(st.tab==='list')$('#ptitle').textContent=(st.watch?'':ixT())+listTitle();
   if(st.tab==='pf'&&ACCT.s)acctShow({pf:1});
   if(st.tab==='map')renderMap(); if(st.tab==='themes')renderThemes(); if(st.tab==='sectors')renderSectors();
 }

@@ -48,7 +48,7 @@ function specNow(){
   const p=presetNow(),q=p?p.q:{},c=critNow().map(x=>[...x]);
   if(st.cap){const v=+st.cap/1e9,i=c.findIndex(x=>x[0]==='mcap');if(i<0)c.push(['mcap',v>0?v:null,v<0?-v:null]);
     else if(v>0)c[i][1]=Math.max(c[i][1]===null?v:c[i][1],v);else c[i][2]=Math.min(c[i][2]===null?-v:c[i][2],-v);}
-  return fltNorm({ix:st.idx,sec:st.sector,cty:st.country,pea:st.pea,moat:st.moat||q.moat,ai:st.ai,th:st.theme||q.th,c,y:st.ccy});
+  return fltNorm({ix:st.idx==='ALL'?'':st.idx,sec:st.sector,cty:st.country,pea:st.pea,moat:st.moat||q.moat,ai:st.ai,th:st.theme||q.th,c,y:st.ccy});
 }
 const specHas=q=>!!(q.c.length||q.sec||q.cty||q.pea||q.moat||q.ai||q.th);
 // Une sélection toute faite que l'on modifie devient un filtre ordinaire, avec les mêmes critères
@@ -57,7 +57,7 @@ function critDetach(){
   if(p.q.moat&&!st.moat){st.moat=p.q.moat;$('#fMoat').value=st.moat;}if(p.q.th&&!st.theme){st.theme=p.q.th;$('#fTheme').value=st.theme;}
   st.preset='';st.nav='list:all';document.querySelectorAll('#presets .chip').forEach(x=>x.classList.remove('on'));markSide();CR.v++;critTitle();
 }
-const critTitle=()=>{$('#ptitle').textContent=(st.watch?'':DATA.indices[st.idx]+' · ')+listTitle();};
+const critTitle=()=>{$('#ptitle').textContent=(st.watch?'':ixT())+listTitle();};
 function specApply(q){ // q : fltNorm
   goList('all');const set=(id,k,v)=>{if(v&&[...$(id).options].some(o=>o.value===v)){st[k]=v;$(id).value=v;}};
   set('#fSector','sector',q.sec);set('#fCountry','country',q.cty);if(q.pea)set('#fPea','pea','1');set('#fMoat','moat',q.moat);set('#fAI','ai',q.ai);if(q.th&&own(TBYID,q.th)){st.theme=q.th;$('#fTheme').value=q.th;}
@@ -68,7 +68,7 @@ const svAll=k=>Object.entries(SV.data.i).filter(([,x])=>x.k===k&&!x.x).sort((a,b
 const svGet=(id,k)=>{const x=own(SV.data.i,id)?SV.data.i[id]:null;return x&&x.k===k&&!x.x?x:null;};
 const fltCount=q=>ALL.filter(c=>fltOk(q,k=>k==='mcap'&&(q.y||'USD')!==st.ccy?(c.mcap>0?c.mcap/1e9/(q.y==='EUR'?(DATA.fx||{}).EUR||1.08:1):null):FG(c,k))).length;
 function goFlt(id){const x=svGet(id,'f');if(!x){goList('all');return;}
-  if(x.q.ix&&x.q.ix!==st.idx&&IXK.includes(x.q.ix)){st.idx=x.q.ix;store.set('idx',st.idx);refreshAll();}
+  setIdx(x.q.ix||'ALL');
   specApply(x.q);st.flt=id;st.nav='flt:'+id;critTitle();markSide();renderTable();}
 const fltMod=()=>{const x=st.flt&&svGet(st.flt,'f');return !!x&&canon({...specNow(),y:0})!==canon({...x.q,y:0});};
 /* ---- stockage : dans le compte si la personne est connectée, sinon sur l'appareil ---- */
@@ -164,6 +164,6 @@ function colClick(e){
   return false;
 }
 function colSave(form){const n=form.n.value.trim();if(!n||!CD.c.length)return;const id=svPut(CD.id,{k:'v',n,c:['ticker',...CD.c]});colClose();if(id){st.view='u_'+id;$('#view').value=st.view;if(!viewCols().includes(st.sort)){st.sort='mcap';st.dir=-1;}renderTable();}}
-function chipsDraw(){const mine=svAll('f').filter(([,x])=>!x.q.ix||x.q.ix===st.idx);
+function chipsDraw(){const mine=svAll('f').filter(([,x])=>st.idx==='ALL'||!x.q.ix||x.q.ix===st.idx);
   $('#presets').innerHTML=mine.map(([id,x])=>`<button class="chip mine ${st.flt===id?'on':''}" data-f="${id}"><span class="notr">${esc(x.n)}</span><b>${fltCount(x.q)}</b></button>`).join('')+presetsOf(st.idx).map(p=>`<button class="chip ${st.preset===p.k?'on':''}" data-k="${p.k}">${p.t}<b>${U().filter(p.f).length}</b></button>`).join('');}
 

@@ -28,7 +28,7 @@ function decodeState(h){
 let HASH_LOCK = true; // pas d'écriture pendant l'initialisation et la restauration
 function currentState(){
   const t=st.watch?'watch':st.tab, o={tab:t==='home'?'':t};
-  if(!GLOBAL_NAV.includes(t)) o.idx=st.idx;
+  if(!GLOBAL_NAV.includes(t)) o.idx=st.idx==='ALL'?'':st.idx;
   if(t==='list'||t==='watch') Object.assign(o,{preset:st.preset,theme:st.theme,q:st.q,sector:st.sector,country:st.country,pea:st.pea,signal:st.signal,grade:st.grade,moat:st.moat,ai:st.ai,cap:st.cap,crit:critStr(st.crit,st.ccy),view:st.view,sort:st.sort,dir:st.dir});
   if(t==='compare') o.cmp=CMP;
   if(t==='funds') o.fund=st.fund;
@@ -50,7 +50,7 @@ function writeHash(){
 function applyState(o){
   HASH_LOCK=true;
   try{
-    if(IXK.includes(o.idx)&&o.idx!==st.idx){st.idx=o.idx;refreshAll();}
+    setIdx(IXK.includes(o.idx)?o.idx:'ALL');
     const t=o.tab||'home', okP=PRESETS.some(p=>p.k===o.preset), okT=own(TBYID,o.theme);
     if(t==='list'||t==='watch'){
       if(t==='watch') goWatch(); else if(okP) goList('preset',o.preset); else if(okT) goList('theme',o.theme); else goList('all');

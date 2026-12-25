@@ -105,7 +105,7 @@ function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
   if(t!=='list') st.watch=false;
-  const ixt=GLOBAL_NAV.includes(t)||st.watch?'':DATA.indices[st.idx]+' · ';
+  const ixt=GLOBAL_NAV.includes(t)||st.watch?'':ixT();
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
   document.body.classList.remove('sideopen'); window.scrollTo(0,0);
@@ -120,5 +120,6 @@ function fillSelects(){
   st.sector=$('#fSector').value; st.country=$('#fCountry').value; $('#fPea').hidden=!featOn('pea'); if(!featOn('pea'))st.pea='';
   $('#fTheme').innerHTML='<option value="">Tous les thèmes</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
   $('#fTheme').value=st.theme;
+  document.querySelectorAll('.fidx').forEach(s=>{s.innerHTML=`<option value="ALL">Tous les marchés</option>${IXK.map(k=>`<option value="${k}">${esc(DATA.indices[k])}</option>`).join('')}`;s.value=st.idx;});
   chipsDraw();
 }
