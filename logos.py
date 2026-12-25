@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, urlparse
 
 import requests
+import sources as SRC
 
 CACHE = "data/cache/logos"
 OUT = "data/logos.json"
@@ -116,7 +117,7 @@ def main(budget=None, only=None):
     if only:
         prev.update(out)
         out = prev
-    json.dump({"updated": time.time(), "items": out}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("logos", OUT, out)
     kb = sum(len(v) for v in out.values()) / 1024
     log(f"Logos : {len(out)}/{len(comps)} sociétés, {kb:.0f} Ko")
 

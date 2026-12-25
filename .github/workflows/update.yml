@@ -14,6 +14,10 @@ on:
         type: choice
         options: [auto, news, quick, full]
         default: auto
+      accepter:
+        description: "Collecte complète : publier même si le garde-fou la refuse (changement voulu)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -110,8 +114,14 @@ jobs:
         run: python -W ignore live.py || echo "::warning::cours en séance indisponibles"
 
       - name: Collecte complète
+        id: full
         if: steps.plan.outputs.mode == 'full'
-        run: python -W ignore update_data.py
+        env:
+          ACCEPTER: ${{ inputs.accepter && '--accepter' || '' }}
+        # Code 3 : collecte refusée par garde.py ; la page est déjà construite avec les données précédentes, on la publie.
+        run: |
+          C=0; python -W ignore update_data.py $ACCEPTER || C=$?
+          if [ "$C" = 3 ]; then echo "refus=1" >> "$GITHUB_OUTPUT"; elif [ "$C" != 0 ]; then exit "$C"; fi
 
       - name: Cours et signaux du jour
         if: steps.plan.outputs.mode == 'quick'
@@ -121,7 +131,12 @@ jobs:
         if: steps.plan.outputs.mode == 'news'
         run: python -W ignore update_data.py --html-only
 
-      - run: python plan_run.py done ${{ steps.plan.outputs.mode }}
+      - run: python plan_run.py done ${{ steps.full.outputs.refus == '1' && 'refus' || steps.plan.outputs.mode }}
+
+      # Date du dernier succès de chaque source (sources.py) ; l'alerte éventuelle est donnée tout à la fin, après la publication.
+      - name: Suivi des sources
+        id: src
+        run: python sources.py check
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
@@ -196,6 +211,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.SUPBASE_URL }}
           ALERT_SECRET: ${{ secrets.ALERT_SECRET }}
         run: python alerts.py send || echo "::warning::notifications indisponibles"
+
+      # Le site est publié. L'exécution est marquée en échec, au plus une fois par jour, pour que GitHub envoie un e-mail.
+      - name: Source en retard ou collecte refusée
+        if: steps.src.outputs.alert == '1'
+        run: |
+          echo "::error::Le site est publié, mais une source est en retard ou une collecte a été refusée : voir l'étape Suivi des sources et LISEZMOI.md, En cas de panne"
+          exit 1
 
   # Les déclenchements programmés de GitHub sont irréguliers (parfois plusieurs heures d'écart) :
   # pendant les séances, chaque exécution en relance une autre une dizaine de minutes plus tard.

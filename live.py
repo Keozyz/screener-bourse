@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
 
 import freshness as FR
+import sources as SRC
 
 try:
     from zoneinfo import ZoneInfo
@@ -137,6 +138,8 @@ def main(now=None):
         at = now.strftime("%Y-%m-%d %H:%M")
         json.dump({"at": at, "t": {**(old.get("t") or {}), **{m: at for m in markets if any(FR.market_of(s) == m for s in new)}}, "q": q}, f, separators=(",", ":"))
     os.replace(tmp, LIVE_JSON)
+    if len(new) >= 0.5 * len(syms):  # selon l'heure, une ou deux places : la part compte, pas le nombre
+        SRC.mark_n("seance", len(new))
     print(f"Cours en séance : {len(new)}/{len(syms)} titres ({', '.join(sorted(markets))})")
     return 0
 

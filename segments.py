@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import requests
+import sources as SRC
 from lxml import etree
 
 UA = {"User-Agent": "screener-bourse research script admin@example.org", "Accept-Encoding": "gzip, deflate"}
@@ -70,6 +71,7 @@ GENERIC = {"ProductMember": "Produits", "ServiceMember": "Services", "ProductAnd
 
 _lock = threading.Lock()
 _last = [0.0]
+NET = [0, 0]  # requêtes réussies, requêtes en échec (suivi des sources)
 
 
 def get(url, **kw):
@@ -83,6 +85,7 @@ def get(url, **kw):
         try:
             r = requests.get(url, headers=UA, timeout=60, **kw)
             if r.status_code == 200:
+                NET[0] += 1
                 return r
             if r.status_code in (403, 429, 503):
                 time.sleep(2 + attempt * 3)
@@ -90,6 +93,7 @@ def get(url, **kw):
             return None
         except requests.RequestException:
             time.sleep(2)
+    NET[1] += 1
     return None
 
 
@@ -416,7 +420,7 @@ def main(tickers=None):
                 res[t] = d
             if i % 100 == 0:
                 log(f"  {i}/{len(todo)}")
-    json.dump({"updated": time.time(), "items": res}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("segments", OUT, res, NET)
     n = lambda k: sum(1 for v in res.values() if (v.get("A") or {}).get(k) or (v.get("Q") or {}).get(k))
     log(f"  {len(res)} sociétés avec une ventilation · produits {n('products')} · divisions {n('segments')} · zones {n('geo')}")
 

@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from dateutil.tz import gettz
 
 import segments as S
+import sources as SRC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = "data/events.json"
@@ -109,9 +110,10 @@ def collect():
             S.log(t, "erreur", e)
             return t, None
 
-    res = {}
+    res, got = {}, 0  # got : dates lues maintenant, sans compter celles reprises de la veille
     with ThreadPoolExecutor(6) as ex:
         for t, e in ex.map(one, ids):
+            got += bool(e)
             e = [dict(x, cik=int(ciks_of(ciks, t))) for x in e] if e else prev.get(t)
             if e:
                 res[t] = e
@@ -120,6 +122,7 @@ def collect():
     with open(tmp, "w") as f:
         json.dump({"updated": time.time(), "items": res}, f, separators=(",", ":"))
     os.replace(tmp, OUT)
+    SRC.mark("events", got, S.NET)
     S.log(f"  {len(res)} sociétés, {sum(len(v) >= N for v in res.values())} avec {N} publications")
 
 

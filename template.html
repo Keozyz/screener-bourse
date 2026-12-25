@@ -2169,8 +2169,9 @@ function sessTxt(){
 function freshBanner(){
   const F=DATA.freshness||{};
   const al=Object.entries(F).filter(([k,v])=>v&&v.alert);
-  if(!al.length) return '';
-  return `<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
+  const R=DATA.refused,rb=R?`<div class="fresh-banner" role="status">Collecte complète du ${esc(dateFR(R.at))} refusée par le contrôle automatique : les comptes affichés sont ceux de la collecte précédente.</div>`:'';
+  if(!al.length) return rb;
+  return rb+`<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
 }
 function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=liveAny(ALL)?liveNote():'';}
 function idxCard(k){
@@ -3283,6 +3284,13 @@ function qualityHTML(){
       <b>Titres sans la dernière séance attendue</b> : ${Q.n_stale?`${Q.n_stale} (${esc(Q.stale.slice(0,12).join(', '))})`:'aucun'}
     </div></div></div>`;
 }
+function sourcesHTML(){ // sources.py : dernier succès de chaque source, délai toléré
+  const L=DATA.sources||[],R=DATA.refused;if(!L.length&&!R)return '';
+  const late=L.filter(s=>s.late).length;
+  return `<div class="tcat">Suivi des sources</div>${R?`<div class="fresh-banner" role="status">Collecte complète du ${esc(dateFR(R.at))} refusée, données précédentes conservées.</div>`:''}
+  <div class="card tscroll" tabindex="0" role="region" aria-label="Suivi des sources"><table class="biztab srct"><thead><tr><th class="l">Source</th><th>Dernier succès</th><th>Obtenus</th><th>Délai toléré</th><th>État</th></tr></thead><tbody>${
+    L.map(s=>`<tr><td class="l">${s.f?`<span class="mut">Flux RSS :</span> <span class="notr">${esc(s.l)}</span>`:esc(s.l)}</td><td>${s.ok?dfrY(s.ok.slice(0,10)):'<span class="mut">pas encore relevé</span>'}</td><td class="num">${nul(s.n)?'':`${fr(s.n,0)} ${esc(s.u)}`}</td><td>${s.max} ${plur(s.max,'jour')}</td><td>${s.late?'<span class="tag cyc">retard</span>':s.ok?'à jour':''}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function renderMethod(){
   const w=DATA.weights;
   const groups=[["Valorisation",["pe","fpe","peg","ps","pb","ev_ebitda","ev_sales","ev_fcf","fcf_yield","earn_yield","upside"]],
@@ -3311,7 +3319,7 @@ function renderMethod(){
       <b>Devises :</b> montants convertis en USD au taux du jour (bouton €/$ pour l'affichage) ; ratios recalculés pour neutraliser les écarts entre devise de cotation et devise des comptes (ex. cotation en pence, comptes en dollars).<br>
       <b>Thèmes qualitatifs :</b> MOAT, structures de marché, exposition à l'IA et mégatendances sont des appréciations analytiques rédigées (fichier <code>knowledge.py</code>, modifiable), pas des données de marché.<br>
       <b>Limites :</b> données gratuites parfois incomplètes ou en retard ; outil d'aide à l'analyse, pas un conseil en investissement.</div></div></div>`;
-  h+=qualityHTML();
+  h+=qualityHTML()+sourcesHTML();
   h+=`<div class="tcat">Les 5 sources de MOAT</div><div class="glo">${Object.values(MOATSRC).map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
   h+=`<div class="tcat">Exposition à l'IA</div><div class="glo">${[["Gagnant","Profite directement de la vague IA : ventes de puces, cloud, énergie des data centers, logiciels qui monétisent l'IA."],["Résilient","Activité ancrée dans le monde physique, réglementée ou fondée sur la marque : l'IA ne remplace pas le produit."],["Débattu","L'IA peut à la fois soutenir et fragiliser le modèle ; le marché n'a pas tranché."],["Menacé","Modèle potentiellement remplacé ou déflaté par l'IA (services facturés au temps passé, centres d'appels, publicité, intérim, édition)."],["Modéré","Évaluation automatique par défaut : l'IA modifie les processus internes sans porter ni menacer le modèle."]].map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}</div>`;
   for(const [t,keys] of groups){

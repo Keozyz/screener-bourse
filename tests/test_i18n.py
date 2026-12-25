@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from chrome import Chrome, need_chrome, served
+from chrome import Chrome, need_chrome, served, SLOW
 from jsengine import TPL, block, run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -153,7 +153,7 @@ def test_language_setting_and_performance_in_english():
         r["open"] = ch.js("""(()=>{const T=f=>{const t=performance.now();f();document.body.offsetHeight;return performance.now()-t;};
           const a=%s.map(id=>{const t=T(()=>openDetail(id));closeDetail();return t;});return a.sort((x,y)=>x-y)[a.length>>1];})()""" % ids)
         print("EN", r)
-        assert r["list"] < 50 and r["weights"] < 150 and r["open"] < 200, r
+        assert r["list"] < 50 * SLOW and r["weights"] < 150 * SLOW and r["open"] < 200 * SLOW, r
 
 
 @need_chrome

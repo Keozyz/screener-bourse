@@ -61,6 +61,8 @@ import insiders as INS
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
 import build_check as BC
+import garde
+import sources as SRC
 import hist_rules as HR
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -739,6 +741,7 @@ def fx_history(prev=None):
             raise ValueError(f"{len(cl)} séances seulement")
         d0 = cl.index[0]
         out = {"d0": d0.strftime("%Y-%m-%d"), "dt": [int((d - d0).days) for d in cl.index], "v": [round(float(x), 5) for x in cl]}
+        SRC.mark("change", len(cl))
         log(f"Taux EUR/USD : {len(cl)} séances depuis {out['d0']}")
         return out
     except Exception as e:
@@ -1061,10 +1064,12 @@ def attach_news(payload):
         out["companies"] = [dict(c, hist=hist[c["id"]]) if c["id"] in hist else c for c in out.get("companies", [])]
     rules = FI.load("retenue_source.json")  # lot 4 : siège légal, PEA indicatif, retenue à la source
     out["tax"] = FI.compact(rules)
+    out["sources"] = SRC.table()
     out["companies"] = FI.attach(out.get("companies", []), FI.load("sieges.json"), {k: v["pays"] for k, v in rules["pays"].items()}, FI.overrides())
     today = datetime.now().date()  # lot 5 : transactions des dirigeants et positions des fonds suivis (SEC)
     out["companies"] = INS.attach(out["companies"], load_json(os.path.join(DATA_DIR, "insiders.json"), {}), today)
     out["companies"], out["funds"], out["fpages"], out["f13_cov"] = F13.attach(out["companies"], load_json(os.path.join(DATA_DIR, "funds13f.json"), {}))
+    out["refused"] = garde.last_refusal()
     if os.path.exists(ETF.OUT):  # lot 6 : ETF, compositions (N-PORT, SEC) et séries mensuelles du simulateur
         out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
     try:
@@ -1095,6 +1100,8 @@ def build_html(payload, collected=False):
         f.write(tpl.replace("/*__DATA__*/null", data).replace("/*__I18N_EN__*/{}", SB.dumps(SB.i18n_en()).replace("</", "<\\/"), 1))
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
 
+
+REFUSED = 3  # code de sortie : collecte complète refusée, page construite avec les données précédentes
 
 COMPACT_DROP = ("long_name", "yahoo_sector", "yahoo_industry", "city", "equity")
 
@@ -1129,6 +1136,7 @@ def quick_update():
         return False
     syms = [c["id"] for c in rows]
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    SRC.mark("cours", sum(1 for s in syms if _last_close_date(hist.get(s)) and s not in STALE))
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
     ok = repriced = 0
     spl = split_history(syms, hist, weekly, {r["id"]: r.get("spl") for r in rows})
@@ -1181,6 +1189,7 @@ def main():
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
     ap.add_argument("--quick", action="store_true", help="cours et signaux du jour seulement")
+    ap.add_argument("--accepter", action="store_true", help="publier la collecte complète même si le garde-fou la refuse (changement voulu)")
     ap.add_argument("--single-file", action="store_true",
                     help="un seul fichier screener.html (sinon : site web/ avec données chargées à la demande)")
     args = ap.parse_args()
@@ -1196,6 +1205,7 @@ def main():
 
     t0 = time.time()
     sp, st = get_sp500(), get_stoxx600()
+    SRC.mark("sp500", len(sp))
     if args.limit:
         sp, st = sp[: args.limit], st[: args.limit]
     if args.tickers:
@@ -1210,6 +1220,7 @@ def main():
     syms = [u["id"] for u in universe]
 
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    SRC.mark("cours", sum(1 for s in syms if _last_close_date(hist.get(s)) and s not in STALE))
     monthly = download_monthly(syms)
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
 
@@ -1230,6 +1241,7 @@ def main():
             for s, res in zip(missing, ex.map(fetch_info, missing)):
                 infos[s] = res
 
+    SRC.mark("comptes", sum(map(bool, infos.values())))
     today = date.today()
     no_date = [s for s in syms if infos.get(s) and not RT.pick_next_earnings(infos[s], today)]
     if no_date:
@@ -1363,6 +1375,15 @@ def main():
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     now = datetime.now()
     generated = now.strftime("%Y-%m-%d %H:%M")
+    why = garde.compare(prev_payload.get("companies") or [], companies, failed) if not (args.limit or args.tickers) else []
+    if why and not args.accepter:  # chute anormale : rien n'est écrasé, la page repart des données précédentes
+        for w in why:
+            log("ALERTE collecte refusée :", w)
+        print("::warning::Collecte complète refusée par le garde-fou, données précédentes conservées", flush=True)
+        garde.refuse(why, generated)
+        build_html(prev_payload)
+        sys.exit(REFUSED)
+    garde.accept()
     previous = history_and_previous(companies, generated)
     sperf = score_tracking(companies, hist)
     fr = FR.report(companies, markets)

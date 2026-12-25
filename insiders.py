@@ -30,6 +30,7 @@ from lxml import etree
 
 import events as EV
 import segments as S
+import sources as SRC
 
 OUT = "data/insiders.json"
 SETS = "https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets"
@@ -307,6 +308,7 @@ def collect(budget=25):
     store["updated"] = time.time()
     store["to"] = today.isoformat()
     save(store)
+    SRC.mark("insiders", len({r["c"] for q in store["q"].values() for r in q["rows"]}), S.NET)
     S.log(f"  {sum(len(q['rows']) for q in store['q'].values())} lignes P et S, {len(ciks)} sociétés")
 
 

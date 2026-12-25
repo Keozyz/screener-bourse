@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import hist_rules as HR
 import segments as S  # requêtes SEC (limite de débit, User-Agent générique)
+import sources as SRC
 
 CACHE = "data/cache/hist"
 OUT = "data/history.json"
@@ -546,7 +547,7 @@ def main(only=None):
                 res[t] = d
             if i % 100 == 0:
                 S.log(f"  {i}/{len(comps)}")
-    json.dump({"updated": time.time(), "items": res}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("history", OUT, res, S.NET)
     ny = [len(v["A"]["y"]) for v in res.values()]
     S.log(f"  {len(res)} sociétés · exercices : ≥10 ans {sum(n >= 10 for n in ny)}, ≥5 ans {sum(n >= 5 for n in ny)}")
 

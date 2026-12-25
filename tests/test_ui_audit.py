@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from chrome import Chrome, need_chrome, served
+from chrome import Chrome, need_chrome, served, SLOW
 from jsengine import TPL
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,8 +52,8 @@ def test_u1_temps_liste_et_ponderations(site):
           return {list:med(list),weights:med(w),n:window._rows.length,dom:document.querySelectorAll('#tbl tbody tr[data-id]').length};})()""")
         print("U1", r)
         assert r["n"] == 1103 or r["n"] > 1000
-        assert r["list"] < 250, r
-        assert r["weights"] < 150, r
+        assert r["list"] < 250 * SLOW, r
+        assert r["weights"] < 150 * SLOW, r
         assert r["dom"] == 100  # rendu progressif
 
 

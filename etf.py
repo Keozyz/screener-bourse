@@ -23,6 +23,7 @@ from lxml import etree
 import events as EV
 import funds13f as F13
 import segments as S
+import sources as SRC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(ROOT, "etf.json")
@@ -216,6 +217,7 @@ def collect_prices(L, prev, companies):
     out = {}
     with ThreadPoolExecutor(4) as ex:
         infos = dict(ex.map(fund_info, syms))
+    got = 0
     for t in syms:
         old = (prev.get("items") or {}).get(t) or {}
         b = hist.get(U.INDICES["SP500" if L[t]["z"] == "US" else "STOXX600"]["bench"])
@@ -224,6 +226,7 @@ def collect_prices(L, prev, companies):
         if tc:  # cours et graphique hors dividendes ; performances dividendes réinvestis, comme annoncé sur la fiche
             tr = U.total_returns(hist.get(t))
             tc.update({k: tr.get(k) for k in PX if k.startswith("perf_")})
+        got += bool(tc)
         o["px"] = {k: tc[k] for k in PX if k in tc} if tc else old.get("px")
         out[t] = o
     mo = EV.load(MONTHLY)
@@ -232,6 +235,7 @@ def collect_prices(L, prev, companies):
         ref = [c + "USD=X" for c in FX] + sorted(TR_INDEX.values())
         mo = {"updated": time.time(), "day": time.strftime("%Y-%m-%d"), "items": collect_monthly(syms + companies + ref, old)}
         U.save_json(MONTHLY, mo)
+    SRC.mark("etf", got)
     return {"items": out}
 
 
@@ -266,6 +270,7 @@ def collect(budget=15):
     U.log(f"ETF : {sum(1 for v in d['items'].values() if v.get('px'))}/{len(L)} avec des cours")
     h = collect_holdings(L, EV.load(HOLD), deadline)
     U.save_json(HOLD, h)
+    SRC.mark("etf_hold", len(h["items"]) if S.NET[0] else 0, S.NET)
     U.log(f"ETF : {len(h['items'])} compositions (SEC, N-PORT)")
 
 
