@@ -38,7 +38,7 @@ def test_write_site(tmp_path):
     out = tmp_path / "web"
     sizes = SB.write_site(PAYLOAD, TEMPLATE, str(out))
     assert set(sizes) == {"index.html", "data/main.json", "data/live.json", "data/i18n/en.json", "data/charts/MC.PA.json", "data/charts/BRK-B.json",
-                          "data/charts/OCTV-SDB.ST.json", "data/alerts.json"}
+                          "data/charts/OCTV-SDB.ST.json", "data/alerts.json", "data/table.json"}
     main = json.loads((out / "data" / "main.json").read_text())
     assert "chart" not in main["companies"][0]
 
@@ -53,7 +53,7 @@ def test_encrypted_site_roundtrip(tmp_path, monkeypatch):
                      "data/charts/BRK-B.json.bin", "data/charts/OCTV-SDB.ST.json.bin",
                      # appli installable : seuls le manifeste, les icônes et la police sont en clair
                      "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
-                     "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2", "fonts/OFL.txt", "sw.js", "data/alerts.json.bin"}
+                     "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2", "fonts/OFL.txt", "sw.js", "data/alerts.json.bin", "data/table.json.bin"}
     key = EP.derive("mot-de-passe-de-test", EP.site_salt())
     main = json.loads(EP.decrypt_blob(key, (site / "data" / "main.json.bin").read_bytes()))
     assert main["companies"][1]["id"] == "BRK-B"

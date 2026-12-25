@@ -19,6 +19,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+import filtres
 import freshness as FR
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -146,10 +147,11 @@ def send(env=None, post=None, now=None):
             return r.status_code, r.text
     tk, t = tickers(), (now or time.time()) - SEND
     L = [f + [tk.get(f[1]) or f[1].split(".")[0]] for f in load() if f[4] >= t]
+    table = filtres.recent(36 * 3600, now)
     after, users, sent = "", 0, 0
     for _ in range(MAX_CALLS):
         try:
-            code, text = post(url + "/functions/v1/alertes", json.dumps({"facts": L, "after": after}).encode(),
+            code, text = post(url + "/functions/v1/alertes", json.dumps({"facts": L, "after": after, "table": table}, separators=(",", ":")).encode(),
                               {"x-alert-secret": secret, "Content-Type": "application/json"})
             r = json.loads(text) if code == 200 else None
         except Exception as e:

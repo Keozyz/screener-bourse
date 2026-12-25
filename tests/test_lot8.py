@@ -38,7 +38,7 @@ def test_packages_and_actions_are_pinned():
 
 
 def test_alert_function_survives_a_missing_column():
-    assert "q(',lang').catch(()=>q(''))" in FN and "add column if not exists lang text" in rd("supabase/alertes.sql")
+    assert "q(',lang,saved').catch(()=>q(',lang')).catch(()=>q(''))" in FN and "add column if not exists lang text" in rd("supabase/alertes.sql")
     test = FN[FN.index("subs.length)return out({error:'abonnement'}"):]
     assert test.index("IO.profiles([id])") < test.index("IO.claim(id")  # une erreur de base ne consomme pas un envoi
 

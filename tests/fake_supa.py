@@ -114,7 +114,7 @@ def _handler(S, conf):
                         return self.out(200, [])
                     old.update(new)
                 elif old is None:
-                    S.rows[uid] = old = {"watchlist": [], "visits": {}, "portfolio": {}, "alerts": {}, "lang": None, **new, "user_id": uid}
+                    S.rows[uid] = old = {"watchlist": [], "visits": {}, "portfolio": {}, "alerts": {}, "saved": {}, "lang": None, **new, "user_id": uid}
                 elif "merge-duplicates" in prefer:
                     old.update(new)
                 else:

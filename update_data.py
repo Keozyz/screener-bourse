@@ -49,6 +49,7 @@ import sector_kpi as SK
 import site_build as SB
 import score_perf as SPF
 import snapshots as SN
+import valcurve as VC
 import valhist as VH
 import alerts as AL
 import etf as ETF
@@ -61,6 +62,7 @@ import insiders as INS
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
 import build_check as BC
+import filtres
 import garde
 import sources as SRC
 import hist_rules as HR
@@ -1072,8 +1074,11 @@ def attach_news(payload):
     out["refused"] = garde.last_refusal()
     if os.path.exists(ETF.OUT):  # lot 6 : ETF, compositions (N-PORT, SEC) et séries mensuelles du simulateur
         out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
+    curves = {c["id"]: VC.curve(c, c.get("hist"), c.get("mo"), out.get("fx_m")) for c in out["companies"]}  # PER et VE/EBITDA dans le temps
+    out["companies"] = [dict(c, vc=curves[c["id"]]) if curves[c["id"]] else c for c in out["companies"]]
     try:
         out["alerts"] = AL.build(out["companies"], out.get("etfs"))
+        out["ftable"] = filtres.build(out["companies"], out.get("etfs"), out.get("fx"))
     except Exception as e:  # jamais bloquant pour la publication
         log("Alertes indisponibles :", repr(e))
     return out

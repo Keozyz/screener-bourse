@@ -15,7 +15,7 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "tgt_d", "tr_ytd", "tr_1y")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "vc", "tgt_d", "tr_ytd", "tr_1y")
 ETF_DETAIL = ("chart", "mo", "sec", "top", "dvr", "hs", "logo")  # lot 6 : fiche ETF
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
@@ -158,6 +158,9 @@ def split_payload(payload):
     pages = main.pop("fpages", None)  # lot 5.2 : pages des fonds, lues seulement à leur ouverture
     if pages:
         details["__funds__"] = pages
+    ft = main.pop("ftable", None)  # valeurs des filtres aux deux dernières séances, lues seulement si une alerte en dépend
+    if ft:
+        details["__ftable__"] = ft
     al = main.pop("alerts", None)  # lot 7 : faits des 14 derniers jours, lus par le centre d'alertes
     if al:
         details["__alerts__"] = al
@@ -209,6 +212,7 @@ def write_site(payload, template, out_dir, live=None):
     pages = details.pop("__funds__", None)
     if pages:
         put("data/funds.json", dumps(pages))
+    put("data/table.json", dumps(details.pop("__ftable__", None) or {}))
     put("data/alerts.json", dumps(details.pop("__alerts__", None) or {"f": []}))
     hold = details.pop("__ehold__", None)
     if hold:  # compositions complètes : chevauchement et transparence du portefeuille, un fichier par ETF

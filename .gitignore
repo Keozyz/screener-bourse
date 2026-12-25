@@ -42,6 +42,8 @@
 !quality.py
 !sources.py
 !garde.py
+!filtres.py
+!valcurve.py
 !data_provider/
 !data_provider/*.py
 !site_build.py

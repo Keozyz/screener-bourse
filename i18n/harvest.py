@@ -121,13 +121,24 @@ def main(lang="fr"):
         ch.js("openSim('AAPL');true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur")
         ch.js("SIMF.reinv=false;SIMF.pct=1;renderSim();true"); ch.wait("document.querySelector('#simR .ktiles')"); col("simulateur frais")
         ch.js("SIMF.init=SIMF.monthly=0;renderSim();true"); col("simulateur sans montant"); ch.js("SIMF.init=1000;true")
+        # filtres chiffrés, vues, seuils
+        ch.js("navTo('SP500/preset:garp');true"); settle(); col("critères repliés")
+        ch.js("$('#critBtn').click();true"); settle(); col("critères")
+        ch.js("critSet([...CR.rows,['sk_new',1,null],['mcap',1,null],['insb',.01,null]]);true"); col("critères modifiés")
+        ch.js("document.querySelector('[data-cact=new]').click();true"); col("nom du filtre")
+        ch.js("$('#critAct input').value='ZZ1';$('#critAct form button').click();true"); settle(); col("filtre enregistré")
+        ch.js("critSet(CR.rows.slice(0,2));true"); col("filtre modifié"); ch.js("document.querySelector('[data-cact=upd]').click();true"); col("filtre mis à jour")
+        ch.js("$('#colBtn').click();$('#colDlg input').value='ZZ1';true"); col("colonnes"); ch.js("$('#colDlg form .abtn').click();$('#colBtn').click();true"); col("colonnes d'une vue"); ch.js("colClose();true")
+        ch.js("svPut('',{k:'t',id:'AAPL',o:'>',p:500,d:TODAY,a:1});svPut('',{k:'t',id:'AAPL',o:'<',p:50,d:TODAY,a:1});navTo('al');true"); ch.wait("AL.f"); col("seuils")
+        for v in ("zzzz|1", "AAPL|-1", "AAPL|500"):
+            ch.js("(()=>{const f=$('[data-thform]'),v='%s'.split('|');f.t.value=v[0];f.o.value='>';f.p.value=v[1];thSubmit(f);})();true" % v); col("seuil refusé")
         # lot 7 : notes et alertes (compte fictif, aucun appel réseau)
         ch.js("['AAPL','MSFT','CSPX.L'].forEach(i=>WL.has(i)||toggleWL(i));NOTE_ID='AAPL';noteSave('ZZ1');NOTE_ID='CSPX.L';noteSave('ZZ1');true"); col("ajout à la liste")
         ch.js("navTo('watch');true"); col("liste avec notes"); ch.js("navTo('wn');true"); col("quoi de neuf avec notes")
         ch.js("openDetail('AAPL');true"); time.sleep(0.4); col("fiche avec note"); ch.js("noteOpen('AAPL');true"); col("note"); ch.js("noteClose();closeDetail();true")
         ch.js("navTo('al');true"); ch.wait("AL.f"); time.sleep(0.3); col("alertes")
         ch.js("AL.f=[['res','AAPL','2026-12-18',null,9e9],['exp','AAPL','2026-12-18',1,9e9],['exp','MSFT','2026-12-18',0,9e9],['div','AAPL','2026-12-18','2026-12-22',9e9],"
-              "['ins','AAPL','2026-12-18',[1,50000],9e9],['ins','MSFT','2026-12-18',[2,5e6],9e9],['ma','AAPL','2026-12-18',1,9e9],['ma','MSFT','2026-12-18',-1,9e9],['mv','AAPL','2026-12-18',-.06,9e9]];"
+              "['ins','AAPL','2026-12-18',[1,50000],9e9],['ins','MSFT','2026-12-18',[2,5e6],9e9],['ma','AAPL','2026-12-18',1,9e9],['ma','MSFT','2026-12-18',-1,9e9],['mv','AAPL','2026-12-18',-.06,9e9],['th','AAPL','2026-12-18',[1,500,'USD'],9e9,'AAPL','a'],['th','AAPL','2026-12-18',[-1,50,'USD'],9e9,'AAPL','b'],['in','AAPL','2026-12-18','ZZ1',9e9,'AAPL','c'],['out','MSFT','2026-12-18','ZZ1',9e9,'MSFT','c']];"
               "store.set('al_seen','1');AL.edit='AAPL';renderAl();true"); col("alertes, tous les types")
         ch.js("AL.f=[];renderAl();true"); col("alertes vides")
         ch.js("AL.msg='Alerte de test envoyée.';AL.err='Autorisation refusée : aucune notification ne sera envoyée.';renderAl();AL.msg=AL.err='';WL.clear();AL.ids=null;true"); col("messages d'alerte")
