@@ -64,9 +64,9 @@ function renderTable(){
   $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
   window._tbl={rows,cols};
   $('#tbl tbody').innerHTML=(rows.length?rowsChunk(rows,cols,0,ROWS_FIRST)+(rows.length>ROWS_FIRST?`<tr class="more" data-n="${ROWS_FIRST}" aria-hidden="true"><td colspan="${cols.length+1}"></td></tr>`:''):'')
-    ||`<tr class="empty"><td colspan="${cols.length+1}" style="text-align:left;padding:12px 8px;cursor:default" class="mut">Aucune société ne correspond à ces critères. Élargissez la recherche ou retirez un filtre.</td></tr>`;
+    ||`<tr class="empty"><td colspan="${cols.length+1}" style="text-align:left;padding:12px 8px;cursor:default" class="mut">${st.watch&&!wlShown().length?'<p>Aucune action dans votre liste.</p><button type="button" class="abtn" data-nav-go="ALL/list:all">Parcourir les actions</button>':`<p>Aucune société ne correspond à ces critères. Élargissez la recherche ou retirez un filtre.</p><button type="button" class="abtn sec" data-nav-go="${st.watch?'watch':'ALL/list:all'}">Effacer les filtres</button>`}</td></tr>`;
   {const gq=$('#gq');if(st.tab==='list'&&document.activeElement!==gq)gq.value=st.q;}
-  $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`+(fxActive()?` · performances en ${st.ccy}, effet de change inclus`:'');
+  $('#count').textContent=`${rows.length} ${plur(rows.length,'société')} sur ${U().length}`+(fxActive()?` · performances en ${st.ccy}, effet de change inclus`:'');
   fBtnDraw();
   $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
   window._rows=rows;critSync(rows);

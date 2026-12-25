@@ -9,7 +9,7 @@ const ETCOL=[ // clé, titre, valeur de tri, affichage, définition
   ['ticker','ETF',e=>e.ticker,null],['cat','Catégorie',e=>e.cat,e=>esc(e.cat)],['reg','Région',e=>e.reg,e=>e.reg?esc(e.reg):D],
   ['fee','Frais',e=>e.fee,e=>etFee(e.fee),'etf_fee'],['aumu','Encours',e=>e.aumu,etAum,'etf_aum'],['rep','Réplication',e=>ET_REP[e.rep],e=>ET_REP[e.rep]||D,'etf_rep'],
   ['dis','Dividendes',e=>ET_DIS[e.dis],e=>ET_DIS[e.dis]||D,'etf_dis'],['pea','PEA',e=>e.pea==='oui'?2:e.pea==='non'?1:null,etPea,'etf_pea'],
-  ['chg_1d','Séance',e=>liveVal(e,'chg_1d'),e=>pctC(liveVal(e,'chg_1d'))],['perf_ytd','Depuis janv.',e=>e.perf_ytd,e=>pctC(e.perf_ytd)],['perf_1y','1 an',e=>e.perf_1y,e=>pctC(e.perf_1y)],
+  ['chg_1d','Séance',e=>liveVal(e,'chg_1d'),e=>pctC(liveVal(e,'chg_1d'))],['perf_ytd','1er janv.',e=>e.perf_ytd,e=>pctC(e.perf_ytd)],['perf_1y','1 an',e=>e.perf_1y,e=>pctC(e.perf_1y)],
   ['perf_3y','3 ans / an',e=>e.perf_3y,e=>pctC(e.perf_3y),'etf_perf'],['perf_5y','5 ans / an',e=>e.perf_5y,e=>pctC(e.perf_5y),'etf_perf']];
 const ETF_FK={ec:'etcat',er:'etreg',ez:'etz',ef:'etfee',ea:'etaum',ep:'etrep',ed:'etdis',eo:'etpea',eq:'etq',es:'ets'};
 Object.values(ETF_FK).forEach(k=>{st[k]='';}); st.etd=-1;
@@ -35,7 +35,7 @@ function renderEtf(){
     <div class="ntool${st.etopen?' open':''}"><input type="search" id="etQ" placeholder="Nom, code, ISIN ou indice" aria-label="Chercher un ETF" value="${esc(st.etq)}" autocomplete="off">
     <button type="button" id="etF" class="${st.etopen?'on':''}" aria-expanded="${!!st.etopen}"></button>
     ${sel('etz','Place de cotation','Toutes les places',[['EU','Europe (UCITS)'],['US','États-Unis']])}${sel('etcat','Catégorie','Toutes les catégories',ET_CAT.map(x=>[x,x]))}${sel('etreg','Région','Toutes les régions',uq('reg').map(x=>[x,x]))}
-    ${sel('etfee','Frais courants','Tous les frais',[['0.1','Frais ≤ 0,10 %'],['0.2','Frais ≤ 0,20 %'],['0.4','Frais ≤ 0,40 %']])}${sel('etaum','Encours','Tous les encours',[['1','Encours ≥ 1 Md$'],['10','Encours ≥ 10 Md$'],['100','Encours ≥ 100 Md$']])}
+    ${sel('etfee','Frais courants','Tous les frais',[['0.1','Frais ≤ 0,10 %'],['0.2','Frais ≤ 0,20 %'],['0.4','Frais ≤ 0,40 %']])}${sel('etaum','Encours','Tous les encours',[['1','Encours ≥ 1 Md$'],['10','Encours ≥ 10 Md$'],['100','Encours ≥ 100 Md$']])}
     ${sel('etrep','Réplication','Toutes les réplications',Object.entries(ET_REP))}${sel('etdis','Dividendes','Capitalisant ou distribuant',[['C','Capitalisant'],['D','Distribuant']])}${sel('etpea','PEA','PEA ou non',[['1','Éligible au PEA']])}
     <button type="button" class="chip" data-etcsv="1">Exporter (CSV)</button></div><div id="etT"></div>`;
   const nF=()=>{const n=[...T.querySelectorAll('[data-etfk]')].filter(s=>s.value).length;$('#etF').innerHTML=`<span>Filtres</span>${n?` <b class="notr">${n}</b>`:''}`;};nF();
@@ -63,7 +63,7 @@ function etGen(c){
     ["Écart avec l'indice sur 5 ans, par an",td,'etf_td']];
   return `<div class="dgrid">${techTable(c)}${chartCard(c)}${etRows('Caractéristiques',K)}${etRows(`Performances <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· dividendes réinvestis, en ${esc(cur)}</span>`,P)}</div>`;
 }
-const etShare=(t,L,f)=>{if(!L||!L.length)return '';const mx=Math.max(...L.map(x=>x[1]));return `<div class="card"><h4>${t}</h4><table class="biztab shtab"><tbody>${L.map(([k,v])=>`<tr><td class="l" style="font-weight:400"><span class="notr">${esc(f?f(k):k)}</span></td><td><span class="shr"><i style="width:${Math.max(1,v/mx*100).toFixed(0)}%;background:var(--bar)"></i></span>${fr(v,1)}${NBSP}%</td></tr>`).join('')}</tbody></table></div>`;};
+const etShare=(t,L,f)=>{if(!L||!L.length)return '';const mx=Math.max(...L.map(x=>x[1]));return `<div class="card"><h4>${t}</h4><table class="biztab shtab"><tbody>${L.map(([k,v])=>`<tr><td class="l" style="font-weight:400"><span class="notr">${esc(f?f(k):k)}</span></td><td><span class="shr"><i style="width:${Math.max(1,v/mx*100).toFixed(0)}%;background:var(--bar)"></i></span>${fr(v,1)}${PSP}%</td></tr>`).join('')}</tbody></table></div>`;};
 const etTop=(L,n)=>{const r=L.slice(0,n),x=L.slice(n).reduce((s,y)=>s+y[1],0);return x>=.05?r.concat([[LANG==='en'?'Other':'Autres',+x.toFixed(2)]]):r;};
 const coNm=c=>c.name.replace(/ \(Class [A-C]\)$/,'');
 const etCo=(n,id)=>id&&BYID[id]?`<a data-open="${esc(id)}" class="wntk notr">${esc(BYID[id].ticker)}</a> <span class="mut notr">${esc(coNm(BYID[id]))}</span>`:`<span class="notr" style="font-weight:400">${esc(n)}</span>`;
@@ -75,8 +75,8 @@ function etHold(c){
     :c.etc||c.cat==='Matières premières et crypto'?''
     :syn?`<div class="mut f13note">Composition non disponible : fonds à réplication synthétique.</div>`
     :c.top?'<div class="mut f13note">Composition complète non disponible pour ce fonds : seules les principales positions sont connues.</div>':'<div class="mut f13note">Composition non disponible pour ce fonds.</div>';
-  const pos=L?`<div class="card"><h4>Principales positions<span class="r mut">${h.n} sociétés${h.cov<.97?` · ${fr(h.cov*100,0)} % de l'actif`:''}</span></h4><table class="biztab"><thead><tr><th class="l">Société</th><th>Poids</th></tr></thead><tbody>${L.map(([n,id,w])=>`<tr><td class="l">${etCo(n,id)}</td><td class="num">${fr(w,2)}${NBSP}%</td></tr>`).join('')}</tbody></table></div>`
-    :c.top?`<div class="card"><h4>Principales positions</h4><table class="biztab"><thead><tr><th class="l">Société</th><th>Poids</th></tr></thead><tbody>${c.top.map(([n,id,w])=>`<tr><td class="l">${etCo(n,id)}</td><td class="num">${fr(w,2)}${NBSP}%</td></tr>`).join('')}</tbody></table></div>`:'';
+  const pos=L?`<div class="card"><h4>Principales positions<span class="r mut">${h.n} sociétés${h.cov<.97?` · ${fr(h.cov*100,0)}${PSP}% de l'actif`:''}</span></h4><table class="biztab"><thead><tr><th class="l">Société</th><th>Poids</th></tr></thead><tbody>${L.map(([n,id,w])=>`<tr><td class="l">${etCo(n,id)}</td><td class="num">${fr(w,2)}${PSP}%</td></tr>`).join('')}</tbody></table></div>`
+    :c.top?`<div class="card"><h4>Principales positions</h4><table class="biztab"><thead><tr><th class="l">Société</th><th>Poids</th></tr></thead><tbody>${c.top.map(([n,id,w])=>`<tr><td class="l">${etCo(n,id)}</td><td class="num">${fr(w,2)}${PSP}%</td></tr>`).join('')}</tbody></table></div>`:'';
   const sh=etShare('Secteurs',c.sec,k=>sectorName(k,LANG))+(h?etShare('Nature des titres',h.bd,k=>LANG==='en'?BD_EN[k]||k:k)+etShare("Pays d'immatriculation",etTop(h.ctry||[],10),co)+etShare('Devises',etTop(h.ccy||[],8)):'');
   const none=!pos&&!sh&&!note;
   return none?`<div class="mut">Ce produit ne détient pas d'actions.</div>`:`${note}<div class="charts2">${pos?`<div>${pos}</div>`:''}${sh?`<div class="stk">${sh}</div>`:''}</div>`;
@@ -118,8 +118,8 @@ function renderOv(){
 function ovBody(E,H){
   const M=H.map(h=>ovMap(h.r)),N=E.length,P=E.map(e=>OVW[e.id]??100/N),X=ovExpo(H.map(h=>h.r),P),all=X.filter(x=>x.nb===N).length,est=E.filter(e=>e.twin);
   const hd=E.map(e=>`<th class="notr">${esc(e.ticker)}</th>`).join('');
-  const mat=`<div class="card"><h4>Taux de chevauchement ${qi('ov_rate')}</h4><div class="tscroll" tabindex="0" role="region" aria-label="Taux de chevauchement"><table class="biztab ovm"><thead><tr><th class="l">ETF</th>${hd}</tr></thead><tbody>${E.map((e,i)=>`<tr><td class="l notr">${esc(e.ticker)}</td>${E.map((f,j)=>{if(i===j)return '<td class="mut">—</td>';const o=ovRate(M[i],M[j]);return `<td class="num" style="background:color-mix(in srgb,var(--accent) ${Math.round(o.rate*.35)}%,transparent)"><b>${fr(o.rate,1)}${NBSP}%</b><br><small class="mut">${o.n} en commun</small></td>`;}).join('')}</tr>`).join('')}</tbody></table></div></div>`;
-  const tb=`<div class="card full"><h4>Exposition totale par société<span class="r mut">${fr(all,0)} sociétés communes à tous</span></h4><div class="tscroll" tabindex="0" role="region" aria-label="Exposition totale par société"><table class="biztab"><thead><tr><th class="l">Société</th><th>Exposition totale ${qi('ov_expo')}</th>${hd}</tr></thead><tbody>${X.slice(0,50).map(x=>`<tr><td class="l">${etCo(x.n,x.id)}</td><td class="num"><b>${fr(x.tot,2)}${NBSP}%</b></td>${x.w.map(w=>`<td class="num">${w>0?fr(w,2)+NBSP+'%':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  const mat=`<div class="card"><h4>Taux de chevauchement ${qi('ov_rate')}</h4><div class="tscroll" tabindex="0" role="region" aria-label="Taux de chevauchement"><table class="biztab ovm"><thead><tr><th class="l">ETF</th>${hd}</tr></thead><tbody>${E.map((e,i)=>`<tr><td class="l notr">${esc(e.ticker)}</td>${E.map((f,j)=>{if(i===j)return '<td class="mut">—</td>';const o=ovRate(M[i],M[j]);return `<td class="num" style="background:color-mix(in srgb,var(--accent) ${Math.round(o.rate*.35)}%,transparent)"><b>${fr(o.rate,1)}${PSP}%</b><br><small class="mut">${o.n} en commun</small></td>`;}).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  const tb=`<div class="card full"><h4>Exposition totale par société<span class="r mut">${fr(all,0)} sociétés communes à tous</span></h4><div class="tscroll" tabindex="0" role="region" aria-label="Exposition totale par société"><table class="biztab"><thead><tr><th class="l">Société</th><th>Exposition totale ${qi('ov_expo')}</th>${hd}</tr></thead><tbody>${X.slice(0,50).map(x=>`<tr><td class="l">${etCo(x.n,x.id)}</td><td class="num"><b>${fr(x.tot,2)}${PSP}%</b></td>${x.w.map(w=>`<td class="num">${w>0?fr(w,2)+NBSP+'%':'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   const per=`<div class="card"><h4>Compositions utilisées</h4><table class="biztab"><tbody>${E.map((e,i)=>`<tr><td class="l notr">${esc(e.ticker)}</td><td>${e.twin?`<span>estimation d'après</span> <span class="notr">${esc(e.twin)}</span>, `:''}${dfrY(H[i].per)}</td></tr>`).join('')}</tbody></table></div>`;
   return `<div class="dgrid">${mat}${per}${tb}</div>`;
 }
@@ -202,12 +202,12 @@ function wBanner(){
   $('#wBanner').innerHTML = false ? `<div class="wbanner" role="status"><span><b>Pondérations personnalisées</b> : ${weightsLine()}. Notes et rangs recalculés dans votre navigateur ; la variation par rapport à la note précédente reste calculée avec les pondérations par défaut.</span><button type="button" data-wreset="1">Réinitialiser</button></div>` : '';
 }
 function renderWeights(){
-  $('#wSliders').innerHTML = WKEYS.map(k=>`<label class="wrow${WCUR[k]?'':' off'}"><span title="${esc(PNAME[k])}">${esc(PSHORT[k]==='Timing'?'Timing tech.':PNAME[k].replace('Solidité du bilan','Bilan').replace('Rendement actionnaire','Rendement'))}</span><input type="range" min="0" max="${WMAX}" step="1" value="${WCUR[k]}" data-w="${k}" aria-label="Poids ${esc(PNAME[k])}"><b>${wPct(k)} %</b></label>`).join('');
+  $('#wSliders').innerHTML = WKEYS.map(k=>`<label class="wrow${WCUR[k]?'':' off'}"><span title="${esc(PNAME[k])}">${esc(PSHORT[k]==='Timing'?'Timing tech.':PNAME[k].replace('Solidité du bilan','Bilan').replace('Rendement actionnaire','Rendement'))}</span><input type="range" min="0" max="${WMAX}" step="1" value="${WCUR[k]}" data-w="${k}" aria-label="Poids ${esc(PNAME[k])}"><b>${wPct(k)}${PSP}%</b></label>`).join('');
   wMeta();
 }
 function wMeta(){
   const s=WKEYS.reduce((t,k)=>t+WCUR[k],0);
-  $('#wSum').innerHTML = (s!==100?`Total saisi ${s} : les poids sont ramenés à 100 %. `:'')+'Par défaut, le timing technique est à 0 % : la note reste purement fondamentale.'+(wCustom()?' <b>Réglage personnalisé.</b>':'');
+  $('#wSum').innerHTML = (s!==100?`Total saisi ${s} : les poids sont ramenés à 100 %. `:'')+'Par défaut, le timing technique est à 0 % : la note reste purement fondamentale.'+(wCustom()?' <b>Réglage personnalisé.</b>':'');
   $('#wReset').disabled = !wCustom();
 }
 function setWeights(w, save){

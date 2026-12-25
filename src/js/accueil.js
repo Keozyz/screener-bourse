@@ -134,9 +134,9 @@ function signalsHTML(){
   const os=C.filter(c=>!nul(c.rsi)&&c.rsi<30).sort((a,b)=>a.rsi-b.rsi).slice(0,5), ob=C.filter(c=>c.rsi>70).sort((a,b)=>b.rsi-a.rsi).slice(0,5);
   const row=(c,r)=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${r}</div>`;
   const h4=t=>`<h4 class="hsub">${t}</h4>`;
-  return `<div class="sg2"><div>${h4('Croisements de moyennes mobiles, 5 séances')}${gc.map(c=>row(c,c.sma_cross==='golden'?'<span class="tag aiG">Golden cross</span>':'<span class="tag aiM">Death cross</span>')).join('')||'<div class="mut">Aucun.</div>'}</div>
-    <div>${h4('Survendues (RSI &lt; 30)')}${os.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>'}
-    ${h4('Surachetées (RSI &gt; 70)')}${ob.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>'}</div></div>`;
+  return `<div class="sg2"><div>${h4('Croisements de moyennes mobiles, 5 séances')}${gc.map(c=>row(c,c.sma_cross==='golden'?'<span class="tag aiG">Golden cross</span>':'<span class="tag aiM">Death cross</span>')).join('')||'<div class="mut">Aucun croisement.</div>'}</div>
+    <div>${h4('Survendues (RSI &lt; 30)')}${os.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune société.</div>'}
+    ${h4('Surachetées (RSI &gt; 70)')}${ob.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune société.</div>'}</div></div>`;
 }
 function renderHome(){
   const nw=['macro','marches'].flatMap(k=>NEWS.filter(it=>it.c===k).slice(0,6)).sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -215,14 +215,14 @@ function renderNews2(){
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`;
   const secs=[...new Set(ALL.map(c=>c.sector))].filter(Boolean).sort(),ctrs=[...new Set(ALL.map(c=>c.country))].filter(Boolean).sort();
   const nm=myIds().size,upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
   <div class="ntool"><button class="chip ${st.nmine?'on':''}" id="nmine" aria-pressed="${!!st.nmine}" ${nm?'':'disabled title="Ajoutez des sociétés à votre liste ou à votre portefeuille"'}>Mes sociétés <b>${nm}</b></button>
     <select id="ntype" aria-label="Type d'actualité">${opt('','Tous les types',st.ntype)}${NTYPES.map(([k,t])=>opt(k,t,st.ntype)).join('')}</select>
     <select id="nidx" aria-label="Indice">${opt('','Tous les indices',st.nidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.nidx)).join('')}</select>
     <select id="nsec" aria-label="Secteur">${opt('','Tous les secteurs',st.nsec)}${secs.map(x=>opt(x,x,st.nsec)).join('')}</select>
     <select id="nctry" aria-label="Pays">${opt('','Tous les pays',st.nctry)}${ctrs.map(x=>opt(x,x,st.nctry)).join('')}</select>
     <select id="nsrc" aria-label="Source des actualités">${opt('','Toutes les sources',st.nsrc)}${Object.keys(srcs).sort().map(x=>`<option value="${esc(x)}" class="notr" ${st.nsrc===x?'selected':''}>${esc(tl(x))}</option>`).join('')}</select>
-    <input type="search" id="nq" placeholder="Rechercher dans les titres…" aria-label="Rechercher dans les actualités" value="${esc(st.nq)}"><span class="count">${L.length} article${L.length>1?'s':''}</span>
+    <input type="search" id="nq" placeholder="Rechercher dans les titres…" aria-label="Rechercher dans les actualités" value="${esc(st.nq)}"><span class="count">${L.length} ${plur(L.length,'article')}</span>
     ${st.nmine||st.ntype||st.nidx||st.nsec||st.nctry||st.nsrc||st.nq?'<button class="chip" id="nreset">Effacer les filtres</button>':''}</div>
 
   <div class="ncols"><div class="nfeed">${feed||'<div class="mut">Aucun article ne correspond.</div>'}</div>
@@ -244,10 +244,10 @@ function renderNews1(){
   L.slice(0,250).forEach(it=>{const d=dayKey(it.ts);if(d!==last){feed+=`<div class="nday">${esc(d)}</div>`;last=d;}feed+=newsItem(it,{desc:true});});
   const chips=[['','Toutes'],['macro','Macro-économie'],['cb','Banques centrales'],['marches','Marchés'],['soc','Sociétés citées'],['eco','Économie & société']];
   const upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
   <div class="ntool"><div class="chips" style="margin:0">${chips.map(([k,t])=>`<button class="chip ${st.ncat===k?'on':''}" data-ncat="${k}">${t}</button>`).join('')}</div>
     <select id="nsrc" aria-label="Source des actualités"><option value="">Toutes les sources</option>${Object.keys(srcs).sort().map(s=>`<option ${st.nsrc===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
-    <input type="search" id="nq" placeholder="Rechercher dans les titres…" value="${esc(st.nq)}"><span class="count">${L.length} article${L.length>1?'s':''}</span></div>
+    <input type="search" id="nq" placeholder="Rechercher dans les titres…" value="${esc(st.nq)}"><span class="count">${L.length} ${plur(L.length,'article')}</span></div>
   <div class="ncols"><div class="nfeed">${feed||'<div class="mut">Aucun article ne correspond.</div>'}</div>
     <div class="nside"><div class="hcard"><h3>Sociétés les plus citées</h3>${top.map(([id,k])=>{const c=BYID[id];return `<div class="mvr" data-open="${esc(id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><b class="num">${k}</b></div>`}).join('')||'<div class="mut">—</div>'}</div>
     </div></div>`;

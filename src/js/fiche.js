@@ -27,12 +27,12 @@ const DT={
     const tiles=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id];
       return `<div class="kt" role="row"><div class="kl" role="rowheader">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</div><div role="cell" class="kv2">${skFmt(id,v)} ${skDelta(id,v,p,c)}</div>
         <div class="ks" role="cell">${nul(p)?'':plain(skFmt(id,p))}</div><div class="ks" role="cell">${nul(m)?'':plain(skFmt(id,m))}</div></div>`}).join('');
-    return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
+    return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${dfr(c.next_earnings)}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
       <div class="ktiles kq" role="table">${KHS()}${tiles}</div>
       ${isAnn(c)?'<div class="help"><b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels.</div>':''}`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
     <div class="card prof"><h4>Synthèse</h4><p class="mut notr dplace">${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
-      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v||D]])}
+      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v?dfr(v):D]])}
       <p class="summary">${c.summary?orig(esc(c.summary)+(c.summary.length>=900?'…':''),'en'):''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
     <div class="card"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
       ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${orig(esc(c.moat.why),'fr')}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
@@ -40,7 +40,7 @@ const DT={
       ${c.ai?`<div>${aiTag(c)} ${orig(esc(c.ai.why),'fr')}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
       ${themesOf.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
-  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
+  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} ${plur(L.length,'article')}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
 };
 /* logos : téléchargés pendant la collecte (logos.py) et intégrés à la fiche ; sinon tuile aux initiales.
    Aucune requête vers un site tiers (U4). Seules des images data: en PNG/JPEG/GIF/WebP/ICO sont acceptées. */
@@ -109,7 +109,7 @@ function renderDTab(c){
 // Lot 5 : transactions des dirigeants (formulaires 4) et positions des fonds suivis (13F), sources SEC
 const FUNDS = (typeof DATA!=='undefined'&&DATA.funds)||[], FUNDK = Object.fromEntries(FUNDS.map(f=>[f.k,f]));
 const insPh = (s,one,many) => s?(s[1]>0?`${s[0]} ${s[0]>1?many:one} pour ${plain(money(s[1]))} sur 12 mois`:`${s[0]} ${s[0]>1?many:one} sur 12 mois`):'';
-const insRole = r => r.off&&r.t?`<span class="notr">${esc(r.t)}</span>`:r.off?'Responsable':r.dir?'Administrateur':'Plus de 10 % du capital';
+const insRole = r => r.off&&r.t?`<span class="notr">${esc(r.t)}</span>`:r.off?'Responsable':r.dir?'Administrateur':'Plus de 10 % du capital';
 const secDoc = (cik,a) => /^\d{10}-\d\d-\d{6}$/.test(a||'')&&+cik>0?`https://www.sec.gov/Archives/edgar/data/${+cik}/${a.replace(/-/g,'')}/${a}-index.htm`:'';
 const FMV = {new:['Nouvelle position','pos'],up:['Renforcée','pos'],dn:['Allégée','neg'],out:['Vendue','neg'],eq:['Stable','mut']};
 const fMove = r => { const m=FMV[r.m]; return m?`<span class="${m[1]}"><span>${m[0]}</span>${nul(r.d)||r.m==='eq'?'':` <span>${pct(r.d,0,true)}</span>`}</span>`:D; };
@@ -127,7 +127,7 @@ function insCard(c){
   const ph=[I.P&&`<b class="pos">${insPh(I.P,'achat de dirigeant','achats de dirigeants')}</b>`,I.S&&`<b class="neg">${insPh(I.S,'vente de dirigeant','ventes de dirigeants')}</b>${I.S[3]?`<span class="mut">dont ${I.S[3]} programmée${I.S[3]>1?'s':''}</span>`:''}`].filter(Boolean);
   const bg=[insPh(I.bP,'achat','achats'),insPh(I.bS,'vente','ventes')].filter(Boolean);
   return `<div class="card full"><h4>Transactions des dirigeants ${qi('ins_buy',c)}${I.rows&&I.n>I.rows.length?`<span class="r mut">${I.rows.length} affichées sur ${I.n}</span>`:''}</h4>${ph.length?`<div class="insum">${ph.join('')}</div>`:''}${I.rows?insTable(I.rows,c):''}</div>
-    ${bg.length?`<div class="card full"><h4>Actionnaires détenant plus de 10 %</h4><div class="insum">${bg.map(x=>`<b>${x}</b>`).join('')}</div>${insTable(I.big||[],c)}</div>`:''}`;
+    ${bg.length?`<div class="card full"><h4>Actionnaires détenant plus de 10 %</h4><div class="insum">${bg.map(x=>`<b>${x}</b>`).join('')}</div>${insTable(I.big||[],c)}</div>`:''}`;
 }
 function fundsCard(c){
   const L=c.f13||[]; if(!L.length) return '';
@@ -297,10 +297,11 @@ function renderCal(){
   const item=x=>`<button type="button" class="calb ${my.has(x.c.id)?'mine':''}" data-cores="${esc(x.c.id)}"><b class="notr">${esc(x.c.ticker)}</b> ${m?'':`<span class="notr">${esc(x.c.name)}</span> `}<small>${x.past?'publié':x.s?SESS[x.s]:x.est?'date estimée':''}</small></button>`;
   const cell=d=>`<div class="cald ${d===TODAY?'now':''} ${m&&d.slice(0,7)!==mo?'off':''} ${by[d].length?'':'void'}"><h4>${esc(F(d,m?{weekday:'short',day:'numeric'}:{weekday:'long',day:'numeric',month:'short'}))}</h4>${by[d].slice(0,cap).map(item).join('')}${by[d].length>cap?`<button type="button" class="calb lnk" data-calmore="${d}">+ ${by[d].length-cap} ${by[d].length-cap>1?'autres':'autre'}</button>`:''}</div>`;
   const ti=m?F(mo+'-01',{month:'long',year:'numeric'}):`${F(all[0],{day:'numeric',month:'short'})} – ${F(all[6],{day:'numeric',month:'short',year:'numeric'})}`;
-  $('#tab-cal').innerHTML=`<div class="hhead"><h1>Calendrier des résultats</h1><span class="mut">${N} publications</span></div>
+  const nx=N?'':Object.keys(I).filter(d=>d>=TODAY&&!all.includes(d)&&I[d].some(x=>calMatch(x.c,f))).sort()[0];
+  $('#tab-cal').innerHTML=`<div class="hhead"><h1>Calendrier des résultats</h1><span class="mut">${N} ${plur(N,'publication')}</span></div>
     <div class="ntool"><span class="sbtn" role="group" aria-label="Vue"><button data-cview="w" class="${m?'':'on'}" aria-pressed="${!m}">Semaine</button><button data-cview="m" class="${m?'on':''}" aria-pressed="${m}">Mois</button></span>
     <button class="chip" data-cstep="-1" aria-label="Période précédente">‹</button><b class="notr" aria-live="polite">${esc(ti)}</b><button class="chip" data-cstep="1" aria-label="Période suivante">›</button><button class="chip" data-cstep="0">Aujourd'hui</button>${calTools()}</div>
-    ${N?'':'<div class="mut" style="margin:8px 0">Aucune publication sur cette période.</div>'}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
+    ${N?'':`<div class="vide"><p>Aucune publication sur cette période.</p>${nx?`<button type="button" class="abtn sec" data-calmore="${nx}">Prochaine publication : ${dfr(nx)}</button>`:''}</div>`}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
     `;
   const T=$('#tab-cal'),go=()=>{renderCal();writeHash();};
   T.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{st.cview=b.dataset.cview;go();T.querySelector(`[data-cview=${st.cview}]`).focus();});
@@ -311,7 +312,7 @@ function renderCal(){
 }
 function renderDivs(){
   const f=calF(),my=myIds(),L=divItems(ALL,TODAY).filter(c=>calMatch(c,f));
-  $('#tab-divs').innerHTML=`<div class="hhead"><h1>Dividendes à venir</h1><span class="mut">${L.length} détachements annoncés dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
+  $('#tab-divs').innerHTML=`<div class="hhead"><h1>Dividendes à venir</h1><span class="mut">${L.length} ${plur(L.length,'détachement')} ${plur(L.length,'annoncé')} dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
     ${L.length?`<div class="card tscroll" tabindex="0" role="region" aria-label="Dividendes à venir"><table class="biztab"><thead><tr><th class="l">Société</th><th>Détachement</th><th>Paiement</th><th>Dernier versement</th><th>Fréquence</th><th>Rendement</th></tr></thead><tbody>${
       L.map(c=>`<tr class="${my.has(c.id)?'mine':''}"><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span></td><td>${dfr(c.ex_div)}</td><td>${c.pay_div?dfr(c.pay_div):D}</td><td class="num">${nul(c.div_last)?D:pxFmt(c.div_last,c)}</td><td>${c.div_freq||D}</td><td class="num">${c.div_yield>0?pct(c.div_yield,2):D}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Aucun détachement annoncé ne correspond.</div>'}
     `;

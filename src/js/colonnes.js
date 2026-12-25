@@ -15,7 +15,7 @@ const COL = {
   revenue:{t:"CA",g:"revenue",v:c=>c.revenue,h:c=>money(c.revenue)},
 };
 // écart à la moyenne historique : texte neutre (une décote n'est pas une recommandation)
-const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${fr(v*100,0)} %</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
+const vsAvg = v => nul(v) ? '<span class="mut" title="Moins de 3 exercices exploitables">non évalué</span>' : `<span class="num">${v>0?'+':''}${fr(v*100,0)}${PSP}%</span> <span class="mut">${v<0?'décote':'prime'}</span>`;
 // Moyenne et zone habituelle (la moitié centrale des mois) d'une série mensuelle ; null en dessous de 36 mois
 function vcStat(v){const a=v.filter(x=>!nul(x)).sort((x,y)=>x-y),q=p=>{const i=p*(a.length-1),k=Math.floor(i);return a[k]+(i-k)*((a[k+1]===undefined?a[k]:a[k+1])-a[k]);};
   return a.length<36?null:{n:a.length,avg:a.reduce((s,x)=>s+x,0)/a.length,lo:q(.25),hi:q(.75)};}
@@ -31,7 +31,7 @@ function valHistCard(c){
   const ys=(c.val_hist||[]).filter(y=>!nul(y.pe)||!nul(y.ev_ebitda));
   const line=(k,lab,now,avg,nn,vs)=>`<tr><td>${lab}</td>${ys.map(y=>`<td class="num">${nul(y[k])?D:fr(y[k],1)+'×'}</td>`).join('')}<td class="num"><b>${nul(avg)?D:fr(avg,1)+'×'}</b>${nn?`<div class="mut" style="font-size:11px">${nn} ${plur(nn,'exercice')}</div>`:''}</td><td class="num"><b>${nul(now)?D:fr(now,1)+'×'}</b></td><td>${vsAvg(vs)}</td></tr>`;
   const fx=v=>fr(v,1)+'×';
-  const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 4px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${fr(Math.abs(vs*100),0)} %</b> par rapport à son historique.</div>`;
+  const sum=(lab,now,avg,nn,vs)=>nul(vs)?'':`<div style="margin:2px 0 4px"><b>${lab}</b> : ${fx(now)} contre ${fx(avg)} en moyenne sur ${nn} ${plur(nn,'exercice')}, soit une <b>${vs<0?'décote':'prime'} de ${fr(Math.abs(vs*100),0)}${PSP}%</b> par rapport à son historique.</div>`;
   const syn=sum('PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)+sum('VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg);
   const body=ys.length?`${syn}<div style="overflow-x:auto"><table class="cmp vht" style="min-width:0"><thead><tr><th></th>${ys.map(y=>`<th>${esc(y.y)}<div class="mut" style="font-size:11px;font-weight:500">clôture ${esc(dfr(y.end))}</div></th>`).join('')}<th>Moyenne</th><th>Actuel</th><th>Écart</th></tr></thead><tbody>
       ${line('pe','PER',c.pe,c.pe_avg,c.pe_n,c.pe_vs_avg)}${line('ev_ebitda','VE / EBITDA',c.ev_ebitda,c.eve_avg,c.eve_n,c.eve_vs_avg)}</tbody></table></div>`
@@ -47,11 +47,11 @@ const MET = {
   op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)} pt</span>`],
   debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span>Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
   current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b>${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span>${fr(v,1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctS],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)} %</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctS],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)}${PSP}%</span>`],
   beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctS],
   rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctS],dist_sma200:["vs MM200",pctS],
   pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctS],mom_12_1:["Mom. 12-1",pctS],from_high:["vs + haut",pctS],obv_trend:["OBV",v=>nul(v)?D:`<span>${v>0?'▲':'▼'}</span>`],
-  perf_1w:["1 sem.",pctC],perf_1m:["1 mois",pctC],perf_3m:["3 mois",pctC],perf_6m:["6 mois",pctC],perf_ytd:["YTD",pctC],perf_1y:["1 an",pctC],
+  perf_1w:["1 sem.",pctC],perf_1m:["1 mois",pctC],perf_3m:["3 mois",pctC],perf_6m:["6 mois",pctC],perf_ytd:["1er janv.",pctC],perf_1y:["1 an",pctC],
 };
 Object.entries(MET).forEach(([k,[t,f]])=>COL[k]=k in PERFK?{t,g:k,v:c=>pv(c,k),h:c=>f(pv(c,k))}:{t,g:k,v:c=>c[k],h:c=>f(c[k])});
 COL.target={t:"Objectif",g:"target",v:c=>tgtOf(c)?c.tgt[0]:null,h:c=>tgtOf(c)?`<span class="num">${tgtFmt(c.tgt[0],c)}</span>`:D};
@@ -76,6 +76,7 @@ COL.insb_d={t:"Dernier achat",g:"insb_d",cls:"l",v:c=>c.insb?c.insb[2]:null,h:c=
 if(FEATURES.insiders||FEATURES.funds)VIEWS.own=["Dirigeants & fonds",["ticker","sector","last_px","chg_1d",...(FEATURES.insiders?["insb","insb_n","insb_d"]:[]),...(FEATURES.funds?["nf"]:[]),"mcap"]];
 /* ============ KPI sectoriels ============ */
 const SKD=(DATA.sector_kpi||{}).defs||{}, SKG=(DATA.sector_kpi||{}).groups||{};
+pctGlue(Object.values(SKD),['d','f','r']);
 const SKSHORT={roe_t:"ROE 12m",roa_t:"ROA 12m",eff:"Coef. exploit.",nii_g:"Marge int. a/a",prov:"Coût risque",eq_assets:"FP/actif",p_tbv:"P/ANT",cost_rev:"Charges/rev.",bv_g:"Actif net a/a",
   p_b_t:"P/B",rev_g:"CA trim. a/a",opm_t:"Mg op. 12m",gm_t:"Mg brute 12m",gm_d:"Δ mg brute",fcfm_t:"Mg FCF 12m",ebitdam:"Mg EBITDA",r40:"Règle 40",rd:"R&D/CA",sbc:"SBC/CA",
   defrev_g:"Rev. diff. a/a",sga:"SG&A/CA",runway:"Autonomie",inv_turn:"Rot. stocks",dio:"Jours stock",dso:"Délai clients",ccc:"Cycle cash",asset_turn:"Rot. actif",capex_s:"Capex/CA",
@@ -94,7 +95,7 @@ const qDate=s=>{if(!s)return '—';const d=new Date(s+'T12:00:00');return d.toLo
 const annTag=c=>isAnn(c)?' <span class="tag" title="Pas de comptes trimestriels publiés (société qui publie tous les six mois) : KPI calculés sur les comptes annuels">annuel</span>':'';
 COL.sk_last_q={t:"Dernier bilan",cls:"l",v:c=>c.sk_last_q,h:c=>c.sk_last_q?`${qDate(c.sk_last_q)}${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau</span>':''}`:D};
 COL.sk_group={t:"Modèle",cls:"l",v:c=>c.sk_group,h:c=>c.sk_group&&SKG[c.sk_group]?`<span class="mut">${esc(SKG[c.sk_group].name)}</span>`:D};
-COL.next_earnings={t:"Prochains rés.",g:"next_earnings",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${esc(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
+COL.next_earnings={t:"Prochains rés.",g:"next_earnings",cls:"l",v:c=>nextEarn(c),h:c=>nextEarn(c)?`<span class="mut">${dfr(nextEarn(c))}</span>`:'<span class="mut">non communiquée</span>'};
 VIEWS.sector=["KPI sectoriels",null];
 const isPhone = () => typeof matchMedia==='function' && matchMedia('(max-width:700px)').matches;
 // U2 : téléphone : la vue Essentielle tient dans l'écran (Société, Cours, Jour ; « Depuis l'ajout » dans Ma liste), le reste est dans la fiche.
@@ -119,10 +120,10 @@ function viewCols0(){
 }
 // Modèles : mêmes critères que les filtres chiffrés, donc modifiables ; une valeur n.d. ne passe pas
 const PRESETS = [
-  {k:"garp",t:"Qualité à prix raisonnable",d:"ROIC ≥ 15 %, PER entre 0 et 25, dette nette / EBITDA < 2,5",m:{c:[["roic",15,null],["pe",0,25],["net_debt_ebitda",null,2.5]]}},
+  {k:"garp",t:"Qualité à prix raisonnable",d:"ROIC ≥ 15 %, PER entre 0 et 25, dette nette / EBITDA < 2,5",m:{c:[["roic",15,null],["pe",0,25],["net_debt_ebitda",null,2.5]]}},
   {k:"wide",t:"MOAT large",m:{moat:"Large"}},
   {k:"compound",t:"Compounders",m:{th:"compounders"}},
-  {k:"value",t:"Décotées",d:"Rendement FCF ≥ 7 % et marge nette positive",m:{c:[["fcf_yield",7,null],["net_margin",0,null]]}},
+  {k:"value",t:"Décotées",d:"Rendement FCF ≥ 7 % et marge nette positive",m:{c:[["fcf_yield",7,null],["net_margin",0,null]]}},
   {k:"growth",t:"Forte croissance",m:{c:[["rev_growth",15,null],["eps_growth",15,null]]}},
   {k:"div",t:"Dividendes solides",m:{c:[["div_yield",3,null],["payout",0,80],["net_debt_ebitda",null,3]]}},
   {k:"mom",t:"Momentum",m:{c:[["trend_n",5,null],["rs_6m",0,null]]}},
@@ -131,7 +132,7 @@ const PRESETS = [
   {k:"overbought",t:"Surachetées (RSI > 70)",m:{c:[["rsi",70,null]]}},
   {k:"squeeze",t:"Compression Bollinger",m:{c:[["bb_squeeze",null,0.7]]}},
   {k:"pio",t:"Piotroski ≥ 8",m:{c:[["piotroski",8,null]]}},
-  {k:"upside",t:"Potentiel > 20 %",m:{c:[["upside",20,null],["n_analysts",8,null]]}},
+  {k:"upside",t:"Potentiel > 20 %",m:{c:[["upside",20,null],["n_analysts",8,null]]}},
   {k:"histlow",t:"Sous leur moyenne historique",m:{c:[["pe_vs_avg",null,-15],["eve_vs_avg",null,0]]}},
   {k:"newq",t:"Nouveaux résultats publiés",m:{c:[["sk_new",1,null]]}},
   ...(featOn('insiders')?[{k:"insb",t:"Achats récents de dirigeants",d:"Au moins 100 000 $ d'achats déclarés par des dirigeants sur 3 mois (États-Unis)",m:{c:[["insb",0.1,null]]},us:1}]:[]),

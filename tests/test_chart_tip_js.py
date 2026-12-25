@@ -13,18 +13,18 @@ def test_hovered_colour_shows_amount_and_share_of_total():
     assert '<div class="h">Rachats · 2025</div>' in h
     assert "<b>14.0 Md$</b> · <b>70,0 %</b> du total" in h or "<b>14.0 Md$</b> · <b>70,0 %</b> du total" in h
     assert h.count('class="tr on"') == 1 and "Vide" not in h  # couleur absente ce jour-là : non listée
-    assert "100 %" in h  # ligne Total
+    assert "100\u202f%" in h  # ligne Total ; espace fine insécable avant %
 
 
 def test_share_of_revenue_when_total_is_revenue():
     h = run(JS, f"segTip('2025',{ITEMS},0,60e9,'du chiffre d\\'affaires',fmt)")
     assert "10,0 %</b> du chiffre d" in h.replace(" ", " ")
-    assert "Chiffre d'affaires" in h.replace("&#39;", "'") and "100 %" not in h
+    assert "Chiffre d'affaires" in h.replace("&#39;", "'") and not re.search(r"\b100\s%", h)
 
 
 def test_no_share_without_total():
     h = run(JS, f"segTip('2025',{ITEMS},0,0,'du total',fmt)")
-    assert "%" not in h.replace("100 %", "") and "—" in h
+    assert "%" not in re.sub(r"\b100\s%", "", h) and "—" in h
 
 
 def test_registry_ids():

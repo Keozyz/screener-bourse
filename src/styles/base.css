@@ -256,7 +256,6 @@ body.sidecol #side{margin-left:-184px}
 .snav a .ic,.snav summary .ic{width:18px;display:inline-grid;place-items:center;opacity:.8;flex:none}
 .ico{display:block;flex:none}
 .setbtn .ico,.sdl .ico,.wnic .ico{display:inline-block;vertical-align:middle}
-.pfhero .pfic{color:var(--text-3);display:grid;place-items:center}
 .snav a .nb{margin-left:auto;font-size:11px;color:var(--hdr-mut);font-variant-numeric:tabular-nums}
 .snav a.on .nb{color:var(--text-2)}
 .snav details{border-radius:2px}
@@ -453,16 +452,14 @@ body.sidecol #side{margin-left:-184px}
 .wntab{overflow-x:auto;padding:4px 8px}
 .wntab td,.wntab th{white-space:nowrap}
 .wntab td.l{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
-.wnempty p{margin:0 0 8px}
 .pfhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .pfhead h1{margin:0 0 4px;font-size:16px}
 .pfbig{text-align:right}
 .pfbig .v{font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .pftabs{position:static;margin:0 0 12px;border-radius:2px}
-.pfhero{max-width:560px;margin:40px auto;text-align:center;background:var(--surface);border:1px solid var(--border);padding:30px 26px}
-.pfhero h1{margin:4px 0 8px;font-size:16px}
-.pfhero .pfic{font-size:22px}
-.pfempty p{margin:0 0 8px}
+/* états vides : une phrase et une action, à gauche en haut */
+.pfempty p,.wnempty p,.pfhero p,.vide p,tr.empty p{margin:0 0 8px;max-width:640px}
+.vide{margin:8px 0 12px}
 .pfdon{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .pfdon svg{flex:none;max-width:100%}
 .pfdon path,.pfdon circle{cursor:default}

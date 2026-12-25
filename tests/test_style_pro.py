@@ -1,6 +1,7 @@
 """Style « outil d'analyse » : pas de petites majuscules espacées, coins quasi carrés, pas d'ombres décoratives."""
 import os
 import re
+import time
 
 import pytest
 
@@ -225,3 +226,36 @@ def test_liste_telephone(w):
         assert max(ch.js(over)) <= 0
         ch.js("$('#presets [data-k=garp]').click();true")
         assert ch.js("$('#fBtn b').textContent") == "1" and ch.js("$('#ptitle').textContent") == "Qualité à prix raisonnable"
+
+
+# ---------- Lot 6 : dates, durées, pluriels et pourcentages au même format ; états vides avec une action
+@need_chrome
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web/data/main.json")), reason="site local absent")
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_libelles_et_etats_vides(lang):
+    fr = lang == "fr"
+    ready = "typeof ALL!=='undefined'&&ALL.length>1000&&document.querySelector('.ixt')"
+    txt = "(()=>{const r=document.querySelector('#drawer.open')||document.querySelector('.main');return r.innerText})()"
+    with served(ROOT) as base, Chrome(1440, 900) as ch:
+        ch.goto(base + "/web/index.html", "true")
+        ch.js(f"localStorage.setItem('lang','{lang}');localStorage.setItem('level','adv');true")
+        ch.goto(base + "/web/index.html", ready)
+        for go in ("navTo('home')", "navTo('news')", "navTo('ALL/list:all');st.view='sector';renderTable()", "st.view='valuation';renderTable()",
+                   "st.view='risk';renderTable()", "navTo('etf')", "navTo('method')", "openDetail('AAPL','sk')", "openDetail('AAPL','gen')"):
+            ch.js(go + ";true")
+            time.sleep(.3)
+            t = ch.js(txt)
+            assert not re.search(r"\b20\d\d-\d\d-\d\d\b", t), (go, re.findall(r".{30}\b20\d\d-\d\d-\d\d\b", t)[:3])
+            bad = re.findall(r".{20}\d[ ]?%" if fr else r".{20}(?:\d[ \u202f\u00a0]%|\d,\d{1,2}%)", t)
+            assert not bad, (go, bad[:3])
+            if not fr:
+                assert not re.search(r"\bil y a\b|\b(?:Since 1 Jan|Year to date|1Y)\b", t), go
+        assert ch.js("[plur(0,'an'),plur(1,'an'),plur(1.5,'an'),plur(2,'an')]") == (["an", "an", "an", "ans"] if fr else ["ans", "an", "ans", "ans"])
+        # états vides : une phrase et une action qui mène quelque part, alignées à gauche
+        ch.js("closeDetail();wlClear();true")
+        for go, box in (("navTo('watch')", "#tbl tr.empty"), ("navTo('al')", "#tab-al .wnempty"), ("navTo('wn')", "#tab-wn .wnempty"), ("navTo('pf')", "#tab-pf .pfhero")):
+            ch.js(go + ";true")
+            r = ch.js(f"(()=>{{const b=document.querySelector('{box}'),a=b.querySelector('.abtn'),p=b.querySelector('p');return [Math.round(a.getBoundingClientRect().left-p.getBoundingClientRect().left),getComputedStyle(b).textAlign,!!a.closest('[data-nav-go],[data-acct-open]')]}})()")
+            assert r[0] == 0 and r[1] != "center" and r[2], (go, r)
+        ch.js("navTo('ALL/list:all');st.q='zzzz';renderTable();document.querySelector('#tbl tr.empty .abtn').click();true")
+        assert ch.js("st.q===''&&document.querySelectorAll('#tbl tbody tr[data-id]').length") == 100

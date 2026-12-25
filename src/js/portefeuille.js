@@ -191,7 +191,7 @@ function pfDonut(items,o){ // anneau de répartition, infobulle : montant et par
   parts.forEach((p,j)=>{const da=p.v/T*Math.PI*2,a2=a+da,big=da>Math.PI?1:0,P=(rr,aa)=>`${(cx+rr*Math.cos(aa)).toFixed(2)},${(cy+rr*Math.sin(aa)).toFixed(2)}`;
     g+=parts.length===1?`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r}"${ttAttr(tid,0,j)}/>`
       :`<path d="M${P(R,a)} A${R},${R} 0 ${big} 1 ${P(R,a2)} L${P(r,a2)} A${r},${r} 0 ${big} 0 ${P(r,a)}Z" fill="${p.c}" stroke="var(--surface)" stroke-width="2"${ttAttr(tid,0,j)}/>`;a=a2;});
-  const leg=parts.map((p,j)=>`<div class="pfl"${ttAttr(tid,0,j)}><i style="background:${p.c}"></i><span>${esc(p.n)}</span><b>${fr(p.v/T*100,1)}${NBSP}%</b><em>${plain(money(p.v))}</em></div>`).join('');
+  const leg=parts.map((p,j)=>`<div class="pfl"${ttAttr(tid,0,j)}><i style="background:${p.c}"></i><span>${esc(p.n)}</span><b>${fr(p.v/T*100,1)}${PSP}%</b><em>${plain(money(p.v))}</em></div>`).join('');
   return `<div class="pfdon"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="${esc(o.title)}">${g}<text x="90" y="86" text-anchor="middle" font-size="12" fill="var(--text-3)">${esc(o.center||'Total')}</text><text x="90" y="104" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text)">${plain(money(T))}</text></svg><div class="pflegs">${leg}</div></div>`;
 }
 function pfBars(rows,o){ // barres horizontales signées (une par ligne)
@@ -207,13 +207,13 @@ const moneyS2=v=>nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}
 function renderPF(){
   const T=$('#tab-pf');
   if(!ACCT.s||!ACCT.s.user){
-    T.innerHTML=`<div class="pfhero"><div class="pfic">${ico('pf',40)}</div><h1>Mon portefeuille</h1><p>Créez votre portefeuille avec vos actions et vos ETF : valeur au dernier cours de clôture, plus-values, répartition par secteur, pays et devise, qualité moyenne, risque et dividendes attendus.</p>
+    T.innerHTML=`<div class="hhead"><h1>Mon portefeuille</h1></div><div class="card pfhero"><p>Créez votre portefeuille avec vos actions et vos ETF : valeur au dernier cours de clôture, plus-values, répartition par secteur, pays et devise, qualité moyenne, risque et dividendes attendus.</p>
       <p class="mut">Le portefeuille est lié à votre compte : il vous suit sur tous vos appareils et reste privé.</p><button class="abtn" data-acct-open="1">${acctOn()?'Se connecter ou créer un compte':'Comptes bientôt disponibles'}</button></div>`;return;}
   const adj=pfAdj(PF.data.ops,BYID);
   if(!EXT&&adj.some(o=>{const c=BYID[o.sid],m=c&&(c.px_ccy==='GBp'?'GBP':c.px_ccy||c.currency);return m&&m!==st.ccy;})){ // taux passés : fichier lu une fois
-    T.innerHTML='<div class="mut" style="padding:16px">Chargement…</div>';extLoad().then(()=>{if(st.tab==='pf')renderPF();});return;}
+    T.innerHTML='<div class="hhead"><h1>Mon portefeuille</h1></div><div class="card"><p class="mut">Chargement…</p></div>';extLoad().then(()=>{if(st.tab==='pf')renderPF();});return;}
   const rows=pfRows(pfPositions(adj,null,pfRate()),BYID,DATA.fx||{}),tot=pfTotals(rows),open=rows.filter(r=>r.open);
-  const head=`<div class="pfhead"><div><h1>Mon portefeuille</h1><div class="mut">${open.length} position${open.length>1?'s':''} · ${PF.data.ops.length} opération${PF.data.ops.length>1?'s':''} · cours du ${esc(dateFR(DATA.generated))}</div></div>
+  const head=`<div class="pfhead"><div><h1>Mon portefeuille</h1><div class="mut">${open.length} ${plur(open.length,'position')} · ${PF.data.ops.length} ${plur(PF.data.ops.length,'opération')} · cours du ${esc(dateFR(DATA.generated))}</div></div>
     ${ACCT.noPf?`<div class="dnote" style="flex-basis:100%"><div>Portefeuille enregistré sur cet appareil seulement : la base des comptes n'a pas encore la colonne « portfolio » (fichier supabase/portfolio.sql à lancer une fois).</div></div>`:''}
     <div class="pfbig"><div class="v">${plain(money(tot.val))}</div><div>${moneyS2(tot.pl)} ${nul(tot.plp)?'':`<span class="${tot.plp>=0?'pos':'neg'}">(${plain(pct(tot.plp,1,true))})</span>`} <span class="mut">latent</span></div></div></div>
     <div class="dtabs pftabs">${PFT.filter(([k])=>k!=='look'||(featOn('etfx')&&open.some(r=>r.c&&r.c.etf))).map(([k,t])=>`<button data-pft="${k}" class="${st.pft===k?'on':''}">${t}</button>`).join('')}</div>`;
@@ -268,18 +268,18 @@ function pfHistHTML(h){
 const pfFx=rows=>rows.some(r=>r.open&&(r.unk||Math.abs(r.fxp||0)>1e-6)); // au moins une ligne dans une autre devise que celle affichée
 const PFV={
   ov:(rows,tot)=>{const open=rows.filter(r=>r.open),dy=pfWavg(rows,r=>r.c&&r.c.div_yield),rc=pfWavg(rows,r=>r.c&&r.c.roic);
-    return `<div class="ktiles kn" role="table">${KHN()}${pfTile('Valeur',plain(money(tot.val)),tot.missing?`${tot.missing} ligne(s) sans cours`:`${tot.n} position${tot.n>1?'s':''}`)}
+    return `<div class="ktiles kn" role="table">${KHN()}${pfTile('Valeur',plain(money(tot.val)),tot.missing?`${tot.missing} ligne(s) sans cours`:`${tot.n} ${plur(tot.n,'position')}`)}
       ${pfTile('Plus-value latente',moneyS2(tot.pl),nul(tot.plp)?'':`${plain(pct(tot.plp,1,true))} sur un coût de ${plain(money(tot.cost))}`)}
       ${pfFx(rows)?pfTile('Dont effet de change',moneyS2(tot.fxp),`achats au taux de leur date, en ${st.ccy}`,'','pf_fx'):''}
       ${pfTile('Plus-values réalisées',moneyS2(tot.real),'ventes, frais déduits')}
       ${pfTile('Dernière séance',moneyS2(tot.day),nul(tot.dayp)?'':plain(pct(tot.dayp,2,true)))}
       ${pfTile('Dividendes attendus / an',nul(dy.v)?D:plain(money(dy.v*tot.val)),nul(dy.v)?'':`<span>rendement</span> ${plain(pct(dy.v,2))}`)}
-      ${pfTile('ROIC moyen',nul(rc.v)?D:plain(pct(rc.v,1)),rc.cover<.999&&rc.v!=null?`${fr(rc.cover*100,0)} % de la valeur couverte`:'pondéré par la valeur','','roic')}</div>
+      ${pfTile('ROIC moyen',nul(rc.v)?D:plain(pct(rc.v,1)),rc.cover<.999&&rc.v!=null?`${fr(rc.cover*100,0)}${PSP}% de la valeur couverte`:'pondéré par la valeur','','roic')}</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Répartition par position</div>${pfDonut(open.map(r=>({n:r.c?r.c.ticker+' · '+r.c.name:r.sid,v:r.val})),{title:'Positions',center:'Valeur'})}</div>
       <div id="pfHist"><div class="chartc"><div class="ct">Valeur du portefeuille</div><div class="mut">Chargement de l'historique des cours…</div></div></div></div>
       <div class="gtitle">Positions</div><div class="card pftab"><table class="biztab"><thead><tr><th class="l">Titre</th><th>Quantité</th><th>Prix de revient ${qi('pf_avg')}</th><th>Cours</th><th>Valeur</th><th>+/- value ${qi('pf_pl')}</th><th>%</th>${pfFx(rows)?`<th>Change ${qi('pf_fx')}</th>`:''}<th>Poids ${qi('pf_w')}</th><th>Séance</th></tr></thead><tbody>${
         open.map(r=>{const c=r.c;return `<tr><td class="l"><a data-open="${esc(r.sid)}" class="wntk">${esc(c?c.ticker:r.sid)}</a> <span class="mut">${esc(c?c.name:'titre sorti des indices')}</span></td><td class="num">${fr(r.q,r.q%1?3:0)}</td><td class="num">${c?pxFmt(r.avg,c):fr(r.avg,2)}</td><td class="num">${c?pxFmt(liveVal(c,'last_px'),c):D}</td><td class="num">${nul(r.val)?D:plain(money(r.val))}</td><td class="num">${moneyS2(r.pl)}</td><td class="num">${pctC(r.plp)}</td>${pfFx(rows)?`<td class="num">${r.unk?`<span title="Taux passé inconnu : taux actuel utilisé">${D}</span>`:moneyS2(r.fxp)}</td>`:''}<td class="num">${nul(r.w)?D:plain(pct(r.w,1))}</td><td class="num">${c?pctC(liveVal(c,'chg_1d')):D}</td></tr>`;}).join('')}</tbody></table></div>
-      ${tot.unk?`<div class="dnote pfunk"><div>Taux de change passé inconnu pour ${tot.unk} opération${tot.unk>1?'s':''} : le taux actuel est utilisé, leur effet de change n'est pas mesuré.</div></div>`:''}
+      ${tot.unk?`<div class="dnote pfunk"><div>Taux de change passé inconnu pour ${tot.unk} ${plur(tot.unk,'opération')} : le taux actuel est utilisé, leur effet de change n'est pas mesuré.</div></div>`:''}
       ${rows.some(r=>r.over)?`<div class="dnote"><div>Une vente porte sur plus de titres que détenus à sa date : la quantité vendue en trop est ignorée. Vérifiez l'onglet Opérations.</div></div>`:''}`;},
   alloc:(rows)=>{const cc=pfConc(rows),cap=r=>{const m=r.c&&r.c.mcap;return r.c&&r.c.etf?'ETF':!m?null:m>=2e11?'Méga (> 200 Md$)':m>=1e10?'Grandes (10-200 Md$)':m>=2e9?'Moyennes (2-10 Md$)':'Petites (< 2 Md$)';};
     const ch=(t,key)=>`<div class="chartc nozoom"><div class="ct">${t}</div>${pfDonut(pfGroup(rows,key).map(g=>({n:g.k,v:g.v})),{title:t})}</div>`;
@@ -290,7 +290,7 @@ const PFV={
       `;},
   perf:(rows,tot)=>{const open=rows.filter(r=>r.open),H=[['Séance','chg_1d'],['1 semaine','perf_1w'],['1 mois','perf_1m'],['3 mois','perf_3m'],['Depuis le 1er janvier','perf_ytd'],['1 an','perf_1y']];
     const wp=H.map(([l,k])=>[l,pfPerf(rows,r=>r.c&&(k==='chg_1d'?liveVal(r.c,k):r.c[k]))]);
-    return `<div id="pfSince"><div class="mut">Chargement…</div></div><div class="gtitle">Composition actuelle</div><div class="ktiles kn" role="table">${KHN()}${wp.map(([l,x])=>pfTile(l,nul(x.v)?D:`<span class="${x.v>=0?'pos':'neg'}">${plain(pct(x.v,1,true))}</span>`,x.cover<.999&&x.v!=null?`${fr(x.cover*100,0)} % de la valeur couverte`:'composition actuelle')).join('')}</div>
+    return `<div id="pfSince"><div class="mut">Chargement…</div></div><div class="gtitle">Composition actuelle</div><div class="ktiles kn" role="table">${KHN()}${wp.map(([l,x])=>pfTile(l,nul(x.v)?D:`<span class="${x.v>=0?'pos':'neg'}">${plain(pct(x.v,1,true))}</span>`,x.cover<.999&&x.v!=null?`${fr(x.cover*100,0)}${PSP}% de la valeur couverte`:'composition actuelle')).join('')}</div>
       <div class="help" style="margin-top:4px">Performances à composition actuelle, hors dividendes.</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Plus-value latente par position</div>${pfBars(open,{v:r=>r.pl,fmt:v=>plain(money(v)),signed:1,sub:r=>nul(r.plp)?'':plain(pct(r.plp,1,true))})}</div>
       <div class="chartc nozoom"><div class="ct">Contribution à la plus-value totale</div>${pfBars(open,{v:r=>r.pl!=null&&tot.pl?r.pl/Math.abs(tot.pl):null,fmt:v=>plain(pct(v,1,true)),signed:1,empty:'Pas de plus-value à répartir.'})}</div>
@@ -298,7 +298,7 @@ const PFV={
       <div class="chartc nozoom"><div class="ct">Plus-values réalisées par titre</div>${pfBars(rows.filter(r=>r.real),{v:r=>r.real,fmt:v=>plain(money(v)),signed:1,empty:'Aucune vente pour le moment.'})}</div></div>`;},
   qual:(rows)=>{const W=f=>f==='pe'||f==='fpe'?pfHarm(rows,r=>r.c&&r.c[f]):pfWavg(rows,r=>r.c&&(f==='net_debt_ebitda'&&r.c.net_debt_ebitda===-1?r.c._nde:r.c[f]));
     const F=[['PER','pe',v=>n(v,1)],['PER prévisionnel','fpe',v=>n(v,1)],['Rendement du free cash-flow','fcf_yield',v=>plain(pct(v,1))],['ROIC','roic',v=>plain(pct(v,1))],['Marge opérationnelle','op_margin',v=>plain(pct(v,1))],['Croissance du CA (1 an)','rev_growth',v=>plain(pct(v,1,true))],['Dette nette / EBITDA','net_debt_ebitda',v=>n(v,1)+'×'],['Bêta','beta',v=>n(v,2)],['Volatilité moyenne des lignes','volatility',v=>plain(pct(v,0))],['Baisse maximale moyenne des lignes','max_dd',v=>plain(pct(v,1))]];
-    const cov=x=>x.cover<.999?`${fr(x.cover*100,0)} % de la valeur couverte`:'pondéré par la valeur';
+    const cov=x=>x.cover<.999?`${fr(x.cover*100,0)}${PSP}% de la valeur couverte`:'pondéré par la valeur';
     const sg=pfGroup(rows,r=>r.c&&r.c.trend);
     return `<div class="gtitle">Indicateurs pondérés</div><div class="ktiles kn" role="table">${KHN()}${F.map(([l,k,f])=>{const x=W(k);return pfTile(l,nul(x.v)?D:f(x.v),cov(x),'',{pe:'pf_harm',fpe:'pf_harm',volatility:'pf_lvol',max_dd:'pf_ldd'}[k]||k);}).join('')}</div>
       <div class="charts2" style="margin-top:12px"><div class="chartc nozoom"><div class="ct">Tendance des cours ${qi('trend')}</div>${pfDonut(sg.map(g=>({n:g.k,v:g.v})),{title:'Tendance'})}</div></div>
@@ -367,7 +367,7 @@ function pfImport(file){
     const add=ops.filter(o=>{const n=have.get(key(o))||0;if(n)have.set(key(o),n-1);return !n;}),dup=ops.length-add.length;
     if(PF.data.ops.length+add.length>PF_MAX){PF.err=`Import annulé : ${PF_MAX} opérations au plus dans un portefeuille.`;PF.msg='';return renderPF();}
     if(add.length)pfPut([...PF.data.ops,...add]);
-    PF.msg=`${add.length} opération${add.length>1?'s':''} importée${add.length>1?'s':''}.`+(dup?` ${dup} déjà enregistrée${dup>1?'s':''}, non ajoutée${dup>1?'s':''}.`:'');PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
+    PF.msg=`${add.length} ${plur(add.length,'opération')} importée${add.length>1?'s':''}.`+(dup?` ${dup} déjà enregistrée${dup>1?'s':''}, non ajoutée${dup>1?'s':''}.`:'');PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
   r.readAsText(file);
 }
 

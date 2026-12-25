@@ -13,13 +13,13 @@ const KH=()=>kHead('Indicateur','Société','Médiane','Percentile'),KHN=()=>kHe
 function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[uni(c)+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
-  return `<div class="kt" role="row"><div class="kl" role="rowheader">${label} ${G[k]?qi(k,c):''}</div><div class="kv2" role="cell">${fmt(v)}</div><div class="ks" role="cell">${nul(md)||typeof md!=='number'||o.nomed?'':plain(fmt(md))}</div><div class="kp" role="cell"${p===null?'':` title="mieux que ${Math.round(p*100)} % du secteur"`}>${p===null?'':`<div class="pb" aria-hidden="true"><i style="width:${Math.max(3,p*100)}%;background:var(--text-3)"></i></div>${Math.round(p*100)}`}</div></div>`;
+  return `<div class="kt" role="row"><div class="kl" role="rowheader">${label} ${G[k]?qi(k,c):''}</div><div class="kv2" role="cell">${fmt(v)}</div><div class="ks" role="cell">${nul(md)||typeof md!=='number'||o.nomed?'':plain(fmt(md))}</div><div class="kp" role="cell"${p===null?'':` title="mieux que ${Math.round(p*100)}${PSP}% du secteur"`}>${p===null?'':`<div class="pb" aria-hidden="true"><i style="width:${Math.max(3,p*100)}%;background:var(--text-3)"></i></div>${Math.round(p*100)}`}</div></div>`;
 }
 // Lot 2.4 : mode Débutant, 6 indicateurs clés expliqués chacun en une phrase
 const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice annuel : plus il est bas, moins l'action est chère par rapport à ses profits."],
   ['rev_growth',"Croissance du chiffre d'affaires",v=>pctS(v,1),"Progression des ventes sur un an : elle montre si l'activité grandit."],
   ['op_margin','Marge opérationnelle',v=>pct(v,1),"Part des ventes qui reste une fois payés les coûts d'exploitation."],
-  ['roic','Rentabilité du capital investi (ROIC)',v=>pct(v,1),"Ce que rapporte chaque année l'argent investi dans l'entreprise ; au-dessus d'environ 10 %, elle crée en général de la valeur."],
+  ['roic','Rentabilité du capital investi (ROIC)',v=>pct(v,1),"Ce que rapporte chaque année l'argent investi dans l'entreprise ; au-dessus d'environ 10 %, elle crée en général de la valeur."],
   ['fcf_yield','Rendement du free cash-flow',v=>pct(v,1),"Cash disponible chaque année, rapporté au prix de l'action, comme un rendement."],
   ['net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v,1),"Années de résultat d'exploitation qu'il faudrait pour rembourser la dette nette ; « Tréso. nette » : plus de cash que de dettes."]];
 function keyCard(c){
@@ -106,9 +106,9 @@ function techTable(c){
   if(!c.etf)P('chg_1d','Perf. jour');
   grp('Tendance');add('trend','Tendance',trendTxt(c.trend));
   add('breakout55','Canal de 55 séances',c.breakout55?`<span>${c.breakout55==='haussière'?'Cassure à la hausse':'Cassure à la baisse'}</span>`:nul(c.adx)?'':'Dans le canal');
-  grp('Performance');if(!c.etf){P('perf_1w','Perf. 1 semaine');P('perf_1m','Perf. 1 mois');P('perf_3m','Perf. 3 mois');P('perf_6m','Perf. 6 mois');P('perf_ytd','Perf. depuis janv.');P('perf_1y','Perf. 1 an');
+  grp('Performance');if(!c.etf){P('perf_1w','Perf. 1 semaine');P('perf_1m','Perf. 1 mois');P('perf_3m','Perf. 3 mois');P('perf_6m','Perf. 6 mois');P('perf_ytd','Perf. depuis le 1er janv.');P('perf_1y','Perf. 1 an');
     if(!fx)for(const y of [3,5,10])add('perf_cmp',`Perf. ${y} ans`,pctC(longPerf(ch,y),0));
-    add('perf_cmp','Dividendes réinvestis, 1 an',pctC(pv(c,'tr_1y')));add('perf_cmp','Dividendes réinvestis, janv.',pctC(pv(c,'tr_ytd')));}
+    add('perf_cmp','Dividendes réinvestis, 1 an',pctC(pv(c,'tr_1y')));add('perf_cmp','Dividendes réinvestis, 1er janv.',pctC(pv(c,'tr_ytd')));}
   grp('Tendance');add('dist_sma20','Écart MM20',pctS(c.dist_sma20));add('dist_sma50','Écart MM50',pctS(c.dist_sma50));add('dist_sma200','Écart MM200',pctS(c.dist_sma200));
   add('sma_cross','Croisement MM50/200',c.sma_cross?`<span>${c.sma_cross==='golden'?'Golden':'Death'}</span> <small>il y a ${c.sma_cross_days} j</small>`:'');
   add('adx','ADX 14',nul(c.adx)?'':`${n(c.adx,0)} <small>${c.di_pos?'+DI':'-DI'}</small>`);

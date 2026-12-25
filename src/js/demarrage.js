@@ -1,19 +1,19 @@
 function init(){
   i18nStart();tbInit();
   const nI=k=>ALL.filter(c=>c.index===k).length,nF=nI('FR1B');
-  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')}${nF?' + '+nF:''} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} articles${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
+  $('#meta').innerHTML=`${nI('SP500')} + ${nI('STOXX600')}${nF?' + '+nF:''} sociétés · cours et signaux du ${esc(dateFR(DATA.generated))} · données financières du ${esc(dateFR(DATA.fundamentals_date||DATA.generated))} · actualités : ${NEWS.length} ${plur(NEWS.length,'article')}${(DATA.news||{}).updated?' ('+timeAgo(DATA.news.updated)+')':''}`;
   svLoad();
   applyWeights(); computeMedians(); computeGroupMedians(); renderWeights();
   $('#wSliders').oninput=e=>{const i=e.target.closest('[data-w]');if(!i)return;WCUR={...WCUR,[i.dataset.w]:+i.value};
     const lab=i.closest('.wrow');lab.classList.toggle('off',!WCUR[i.dataset.w]);
-    $('#wSliders').querySelectorAll('[data-w]').forEach(x=>x.closest('.wrow').querySelector('b').textContent=wPct(x.dataset.w)+' %');
+    $('#wSliders').querySelectorAll('[data-w]').forEach(x=>x.closest('.wrow').querySelector('b').textContent=wPct(x.dataset.w)+PSP+'%');
     clearTimeout(window._wt);window._wt=setTimeout(()=>{if(!WKEYS.some(k=>WCUR[k]>0))return;setWeights(WCUR);wMeta();},W_DEBOUNCE);}; // U1 : valeur affichée tout de suite, recalcul à la pause
   $('#wReset').onclick=()=>{setWeights({...W0});renderWeights();};
   $('#wBanner').onclick=e=>{if(e.target.closest('[data-wreset]')){setWeights({...W0});renderWeights();}};
   const setOpen=o=>{const was=$('#setp').classList.contains('open');$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);
     if(!o&&was&&$('#setp').contains(document.activeElement))$('#setBtn').focus();
     if(o&&!was)setTimeout(()=>{const f=$('#setp').querySelector('button,input,select');if(f)f.focus();},0);
-    if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>inIx(c,x.dataset.ix)).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${ixT()}${listTitle()}`;markMode();}};
+    if(o){$('#csvWatchN').textContent=wlShown().length+' '+plur(wlShown().length,'société');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>inIx(c,x.dataset.ix)).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${ixT()}${listTitle()}`;markMode();}};
   const markMode=()=>{const m=pick(store.get('theme'),['light','dark'],'auto');document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();

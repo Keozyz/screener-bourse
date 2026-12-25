@@ -6,7 +6,7 @@ const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : 
 const nul = v => v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v)); // NaN et ±Infinity = n.d.
 const D = '<span class="mut" title="non disponible">n.d.</span>';
 const isND = h => h==null || String(h).replace(/<[^>]*>/g,'').trim().replace(/\s+/g,' ').match(/^(n\.d\.|—|-)?$/)!==null;
-const plur = (n,w) => Math.abs(n)<2?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans
+const plur = (n,w) => (typeof LANG!=='undefined'&&LANG==='en'?Math.abs(n)===1:Math.abs(n)<2)?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans. Anglais : 0 years, 1 year
 /*SEARCH>*/
 // U1 : recherche tolérante — espaces ignorés, accents et casse indifférents, ’ ‘ ` ´ = ', « l'oreal » = « loreal »
 const fold = x => String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019\u201b\u0060\u00b4\u02bc]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();

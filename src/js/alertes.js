@@ -146,7 +146,7 @@ function pushPanel(){
 function renderAl(){
   const T=$('#tab-al'),cfg=alCfg(),L=alMine(),s=alSeen()/1000,who=[...alWho().keys()].map(id=>BYID[id]).filter(Boolean).sort((a,b)=>a.ticker<b.ticker?-1:1);
   const own_=who.filter(c=>own(cfg.by,c.id)||c.id===AL.edit),rest=who.filter(c=>!own_.includes(c));let day='';
-  const list=!who.length&&!alUses()?`<div class="card wnempty"><p><b>Aucun titre suivi.</b></p><p>Ajoutez des titres à votre liste avec ☆, ou à votre portefeuille.</p></div>`
+  const list=!who.length&&!alUses()?`<div class="card wnempty"><p><b>Aucun titre suivi.</b></p><p>Ajoutez des titres à votre liste avec ☆, ou à votre portefeuille.</p><button type="button" class="abtn" data-nav-go="ALL/list:all">Parcourir les actions</button></div>`
     :!AL.f?`<div class="card"><p class="mut">${AL.err2?'Alertes indisponibles pour le moment.':'Chargement…'}</p></div>`
     :!L.length?'<div class="card"><p class="mut">Aucune alerte sur les 14 derniers jours.</p></div>'
     :`<div class="card allist">${L.slice(0,200).map(f=>{const c=BYID[f[1]],h=f[2]!==day?`<h4>${esc(new Date(f[2]+'T12:00:00').toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))}</h4>`:'';day=f[2];

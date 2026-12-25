@@ -13,7 +13,7 @@ function renderThemes(){
         ${t.rule?`<div class="rule"><b>Critères :</b> ${esc(t.rule)}</div>`:''}
         <div class="rule"><b>Risques :</b> ${esc(t.risks||'—')}</div>
         <div class="tops">${tops.map(c=>`<span><b>${esc(c.ticker)}</b></span>`).join('')}</div>
-        <div class="avg"><span>PER méd. <b>${plain(xx(median(mem.map(c=>c.pe))))}</b></span><span>ROIC méd. <b>${plain(pct(median(mem.map(c=>c.roic))))}</b></span><span>Perf 1 an méd. <b>${plain(pct(median(mem.map(c=>c.perf_1y)),1,true))}</b></span></div></div>`;
+        <div class="avg"><span>PER méd. <b>${plain(xx(median(mem.map(c=>c.pe))))}</b></span><span>ROIC méd. <b>${plain(pct(median(mem.map(c=>c.roic))))}</b></span><span>Perf. 1 an méd. <b>${plain(pct(median(mem.map(c=>c.perf_1y)),1,true))}</b></span></div></div>`;
     }
     h+='</div>';
   }
@@ -53,10 +53,10 @@ const ttReg=f=>TTR.push(f)-1;
 const ttAttr=(id,i,j)=>` data-tr="${id}" data-i="${i}" data-j="${j??0}"`;
 // Une couleur d'une barre empilée : montant, part du total, et le détail de la colonne
 function segTip(head,items,k,total,totName,fmt){
-  const pc=v=>total>0&&v>0?fr(v/total*100,1)+' %':'';
+  const pc=v=>total>0&&v>0?fr(v/total*100,1)+PSP+'%':'';
   const it=items[k]||{},rows=items.map((x,j)=>x.v>0?`<div class="tr${j===k?' on':''}"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${plain(fmt(x.v))}</b><em>${pc(x.v)}</em></div>`:'').join('');
   return `<div class="h">${esc(it.n||'')} · ${esc(String(head))}</div><div class="tl"><b>${plain(fmt(it.v))}</b>${pc(it.v)?` · <b>${pc(it.v)}</b> ${esc(totName)}`:''}</div>`+
-    `<div class="tt">${rows}<div class="tr tot"><i></i><span>${esc(totName==='du chiffre d\'affaires'?'Chiffre d\'affaires':'Total')}</span><b>${total>0?plain(fmt(total)):'—'}</b><em>${total>0&&totName!=='du chiffre d\'affaires'?'100 %':''}</em></div></div>`;
+    `<div class="tt">${rows}<div class="tr tot"><i></i><span>${esc(totName==='du chiffre d\'affaires'?'Chiffre d\'affaires':'Total')}</span><b>${total>0?plain(fmt(total)):'—'}</b><em>${total>0&&totName!=='du chiffre d\'affaires'?'100 %':''}</em></div></div>`;
 }
 /*<STIP*/
 

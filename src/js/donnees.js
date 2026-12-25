@@ -52,6 +52,10 @@ const I18N_TOK=new RegExp(
 // isole une valeur de données (ticker, nom) dans un libellé : invisible, et remplacée par {n} dans la clé de traduction
 const dv=s=>'\u2068'+s+'\u2069';
 function i18nKey(s){const v=[];return [s.replace(I18N_TOK,m=>{v.push(m);return '{'+(v.length-1)+'}';}),v];}
+// nombre écrit à la française dans un texte fixe -> forme anglaise : « 0,10 % » -> 0.10%, « 100 000 $ » -> $100,000 (déjà anglais : inchangé)
+const numEN=t=>{if(!/^[+\-−]?[$€£]?\d/.test(t))return t;
+  const m=/^(\d{1,3}(?:[\u202f\u00a0 ]\d{3})+)([\u202f\u00a0 ]?[$€£])?$/.exec(t);if(m)return (m[2]?m[2].trim():'')+m[1].replace(/\s/g,',');
+  return t.replace(/^([+\-−]?[$€£]?\d+),(\d{1,2})(?!\d)/,'$1.$2').replace(/(\d)[\u202f\u00a0 ]%$/,'$1%');};
 const I18N_FR=/[àâçéèêëîïôûùüÿœ]|\b(?:le|la|les|des|du|une?|et|ou|sur|dans|pour|par|avec|sans|est|sont|aux?|ces?|cette|qui|que)\b/i;
 // texte affiché -> traduction (espaces de bord conservés) ; texte inconnu : inchangé (et noté s'il a l'air français)
 function tr(s){
@@ -62,7 +66,7 @@ function tr(s){
     if(typeof ALL!=='undefined')ALL.forEach(c=>{I18N_KEEP.add(c.name);I18N_KEEP.add(c.ticker);});
     if(typeof NEWS!=='undefined')NEWS.forEach(it=>it.s&&I18N_KEEP.add(it.s));}
   if(I18N_KEEP.has(core)) return s;
-  const [k,v]=i18nKey(core); e=k!==core?I18N.en[k]:null;
+  const [k,v0]=i18nKey(core),v=v0.map(numEN); e=k!==core?I18N.en[k]:null;
   if(e!=null) return m[1]+e.replace(/\{(\d+)\}/g,(_,i)=>v[i]!=null?v[i]:'')+m[3];
   if(I18N_FR.test(k.replace(/\{\d+\}/g,' '))&&!I18N_KEEP.has(k)) I18N_MISS.add(k); return s;
 }
@@ -118,6 +122,9 @@ function ensureDetail(c){
     .then(d=>{Object.assign(c,d);c._full=true;return c;}));
 }
 const THEMES = DATA.themes||[];
+// textes venus des données : le signe % ne passe jamais seul à la ligne
+const pctGlue=(L,ks)=>L.forEach(t=>ks.forEach(k=>{if(typeof t[k]==='string')t[k]=t[k].replace(/(\d) %/g,'$1\u202f%');}));
+pctGlue(THEMES,['desc','rule']);
 const TBYID = Object.assign(Object.create(null), Object.fromEntries(THEMES.map(t=>[t.id,t])));
 const $ = s => document.querySelector(s);
 const PILL = ["valuation","growth","profitability","health","dividend","technical"];
@@ -157,7 +164,7 @@ function applyWeights(){
   ALL.forEach(c=>Object.assign(c, r&&r.get(c.id) || c._w0));
 }
 const wPct = k => { const s=WKEYS.reduce((t,x)=>t+WCUR[x],0); return s>0?Math.round(WCUR[k]/s*100):0; };
-const weightsLine = () => WKEYS.filter(k=>WCUR[k]>0).map(k=>`${PNAME[k]} <b>${wPct(k)} %</b>`).join(' · ');
+const weightsLine = () => WKEYS.filter(k=>WCUR[k]>0).map(k=>`${PNAME[k]} <b>${wPct(k)}${PSP}%</b>`).join(' · ');
 const TODAY = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 const nextEarn = c => c.next_earnings&&c.next_earnings>=TODAY?c.next_earnings:null; // jamais une date passée
 const cycTag = c => c.cyclical&&c.cyc_peak?`<span class="tag cyc" title="Secteur cyclique : marge nette actuelle ${c.margin_avg!=null&&c.net_margin!=null?fr(c.net_margin*100,0)+NBSP+'% contre '+(c.margin_avg*100).toFixed(0)+' % en moyenne sur 4 ans':'nettement au-dessus de sa moyenne'}. La valorisation est notée sur un bénéfice normalisé.">Cyclique — bénéfices possiblement au pic</span>`:(c.cyclical?`<span class="tag nev" title="Secteur cyclique : la valorisation est notée sur un bénéfice normalisé (marge nette moyenne sur plusieurs exercices × CA actuel).">Cyclique</span>`:'');
