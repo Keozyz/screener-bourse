@@ -17,6 +17,7 @@
 /*@@ styles/pages.css */
 /*@@ styles/telephone.css */
 /*@@ styles/theme.css */
+/*@@ styles/dense.css */
 </style>
 </head>
 <body>
@@ -83,6 +84,7 @@
     <div class="bar">
       <input type="search" id="q" aria-label="Rechercher un ticker, une société, une industrie…" placeholder="Rechercher un ticker, une société, une industrie…">
       <button id="fBtn" type="button">Filtres</button>
+      <select id="fIdx" class="fidx" aria-label="Marché"></select>
       <select id="fTheme" aria-label="Thème"><option value="">Tous les thèmes</option></select>
       <select id="fSector" aria-label="Secteur"><option value="">Tous les secteurs</option></select>
       <select id="fCountry" aria-label="Pays"><option value="">Tous les pays</option></select>
@@ -106,6 +108,7 @@
   <section id="tab-themes" hidden><div id="themesBox"></div></section>
   <section id="tab-map" hidden>
     <div class="bar">
+      <select id="mapIdx" class="fidx" aria-label="Marché"></select>
       <span class="lbl">Couleur</span>
       <select id="mapMetric" aria-label="Indicateur de la carte">
         <option value="chg_1d">Variation du jour</option><option value="perf_1w">Performance 1 semaine</option><option value="perf_1m">Performance 1 mois</option>
@@ -117,7 +120,7 @@
     </div>
     <div id="treemap"></div>
   </section>
-  <section id="tab-sectors" hidden><div class="secgrid" id="secgrid"></div></section>
+  <section id="tab-sectors" hidden><div class="bar secbar"><select id="secIdx" class="fidx" aria-label="Marché"></select></div><div class="secgrid" id="secgrid"></div></section>
   <section id="tab-method" hidden><div id="method"></div></section>
   <section id="tab-compare" hidden><div id="cmpBox"></div></section>
   <div class="mut" style="font-size:11.5px;margin-top:26px" id="meta"></div>
@@ -129,6 +132,7 @@
 <div id="cmpTray" role="region" aria-label="Comparateur"></div>
 <nav id="tabbar" aria-label="Navigation principale"><button type="button" data-tb="home"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg><span>Accueil</span></button><button type="button" data-tb="list"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Actions</span></button><button type="button" data-tb="search" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Recherche</span></button><button type="button" data-tb="watch"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span>Ma liste</span></button><button type="button" data-tb="pf"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5h6v2"/></svg><span>Portefeuille</span></button></nav>
 <div id="tip"></div>
+<div id="pg" role="dialog" aria-modal="true" aria-label="Plein graphique"></div>
 <div id="zoom" role="dialog" aria-modal="true" aria-label="Graphique agrandi"></div>
 <div id="cmdk" role="dialog" aria-modal="true" aria-label="Recherche rapide"><div class="ckbox">
   <input id="ckIn" type="text" role="combobox" aria-expanded="true" aria-controls="ckList" aria-autocomplete="list" aria-activedescendant="" aria-label="Rechercher une société, une page ou une action" placeholder="Société, page ou action…" autocomplete="off" spellcheck="false">
@@ -145,6 +149,8 @@
 /*@@ js/liste.js */
 /*@@ js/marche.js */
 /*@@ js/graphiques.js */
+/*@@ js/indicateurs.js */
+/*@@ js/plein_graphe.js */
 /*@@ js/accueil.js */
 /*@@ js/navigation.js */
 /*@@ js/fiche_blocs.js */

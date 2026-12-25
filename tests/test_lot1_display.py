@@ -57,7 +57,7 @@ def test_place_by_language(hq, country, fr, en):
 
 
 def test_fiche_header_uses_localized_labels():
-    hdr = re.search(r"esc\(ixNames\(c\)\)\}.*?Prochains", TPL).group(0)
+    hdr = re.search(r"esc\(ixNames\(c\)\)\}[\s\S]*?Prochains", TPL).group(0)
     assert "indName(c.industry" in hdr and "placeName(c.hq" in hdr and "sectorName(c.sector" in hdr
     assert "esc(c.industry" not in hdr and "esc(c.hq" not in hdr
 

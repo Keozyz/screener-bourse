@@ -2,7 +2,7 @@
 st.nav='home';
 const SIDE_ICONS={home:ico('home'),news:ico('news'),map:ico('map'),sectors:ico('sectors'),themes:ico('themes'),method:ico('method'),all:ico('all')};
 const GLOBAL_NAV=['al','etf','etfx','sim','funds','cal','divs','home','news','method','compare','watch','wn','pf'];
-const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:st.idx+'/'+st.nav;
+const navKey=()=>GLOBAL_NAV.includes(st.nav)?st.nav:'ALL/'+st.nav;
 /*TABBAR>*/
 // Lot 2.1 : entrée active de la barre du bas (une seule à la fois ; aucune dans les autres pages)
 function tbKey(s){return s.tab==='home'?'home':s.tab==='pf'?'pf':s.tab==='list'?(s.watch?'watch':'list'):'';}
@@ -39,15 +39,13 @@ function buildSide(){
   const a=(key,label,ic,nb)=>`<a data-nav="${esc(key)}" class="${cur===key?'on':''}"><span class="ic">${ic||''}</span>${label}${nb!==undefined?`<span class="nb">${nb}</span>`:''}</a>`;
   const today=NEWS.filter(it=>Date.now()/1000-it.ts<86400).length;
   let h=a('home','Accueil',ico('home'))+a('news','Actualités',ico('news'),today||undefined);
-  for(const ix of IXK){
-    const L=ALL.filter(c=>inIx(c,ix)),m=(DATA.markets||{})[ix]||{},P=ix+'/';
-    const inPreset=cur.startsWith(P+'preset:'),inTheme=cur.startsWith(P+'theme:');
-    h+=`<span class="sec idx">${esc(DATA.indices[ix])}${chgPill(mkt(ix).chg_1d)}</span>`
-      +a(P+'list:all','Toutes les actions',ico('all'),L.length)
+  { // une seule entrée pour toutes les actions : le marché (S&P 500, STOXX 600…) est un filtre de la liste, pas une rubrique
+    const P='ALL/',inPreset=cur.startsWith(P+'preset:'),inTheme=cur.startsWith(P+'theme:'),MF=svAll('f');
+    h+=`<span class="sec">Actions</span>`+a(P+'list:all','Toutes les actions',ico('all'),ALL.length)
       +a(P+'map','Carte du marché',ico('map'))+a(P+'sectors','Secteurs',ico('sectors'))
-      +(MF=>MF.length?`<details open><summary><span class="ic">${ico('watch')}</span>Mes filtres</summary><div class="ssub">${MF.map(([id,x])=>a(P+'flt:'+id,`<span class="notr">${esc(x.n)}</span>`,'',fltCount(x.q))).join('')}</div></details>`:'')(svAll('f').filter(([,x])=>(x.q.ix||IXK[0])===ix))
-      +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${presetsOf(ix).map(p=>a(P+'preset:'+p.k,p.t,'',L.filter(p.f).length)).join('')}</div></details>`
-      +`<details ${inTheme?'open':''}><summary><span class="ic">${ico('themes')}</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',L.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
+      +(MF.length?`<details open><summary><span class="ic">${ico('watch')}</span>Mes filtres</summary><div class="ssub">${MF.map(([id,x])=>a(P+'flt:'+id,`<span class="notr">${esc(x.n)}</span>`,'',fltCount(x.q))).join('')}</div></details>`:'')
+      +`<details ${inPreset?'open':''}><summary><span class="ic">${ico('watch')}</span>Sélections</summary><div class="ssub">${PRESETS.map(p=>a(P+'preset:'+p.k,p.t,'',ALL.filter(p.f).length)).join('')}</div></details>`
+      +`<details ${inTheme?'open':''}><summary><span class="ic">${ico('themes')}</span>MOAT &amp; thèmes</summary><div class="ssub">${catList.map(cat=>`<span class="cat">${esc(cat)}</span>`+cats[cat].map(t=>a(P+'theme:'+t.id,esc(t.name),'',ALL.filter(c=>c.id in t.members).length)).join('')).join('')}${a(P+'themes','Vue d\'ensemble des thèmes','')}</div></details>`;
   }
   if(ETFS.length)h+=`<span class="sec">ETF</span>`+a('etf','Tous les ETF',ico('etf'),ETFS.length)+(featOn('etfx')?a('etfx','Chevauchement',ico('etfx')):'')+(featOn('sim')?a('sim',"Et si j'avais investi",ico('sim')):'');
   h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+(featOn('alerts')?a('al','Alertes',ico('al'),alCount()||undefined):'')+a('watch','Ma liste',ico('watch'),(wlShown().length+wlEtfs().length)||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
@@ -55,10 +53,13 @@ function buildSide(){
   h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'))+`<a data-settings="1"><span class="ic">${ico('set')}</span>Paramètres</a>`;
   $('#snav').innerHTML=h;
 }
+// Marché affiché par la liste, la carte et les secteurs : 'ALL' (tout) ou un indice
+function setIdx(ix){if(ix!=='ALL'&&!IXK.includes(ix))ix='ALL';if(ix!==st.idx){st.idx=ix;refreshAll();}}
+const ixT=()=>st.idx==='ALL'?'':DATA.indices[st.idx]+' · ';
 function navTo(key){
   if(key.includes('/')){
     const [ix,rest]=key.split('/');
-    if(ix!==st.idx){st.idx=ix;store.set('idx',ix);refreshAll();}
+    setIdx(ix);
     key=rest;
   }
   if(key==='watch') goWatch();
@@ -111,7 +112,7 @@ function ckFind(q,o){
 /*<CMDK*/
 function ckPages(){
   const ix=k=>(DATA.indices||{})[k]||k,P=[{t:'page',key:'home',label:'Accueil'},{t:'page',key:'news',label:'Actualités'}];
-  for(const k of IXK)P.push({t:'page',key:k+'/list:all',label:'Toutes les actions',sub:ix(k)},{t:'page',key:k+'/map',label:'Carte du marché',sub:ix(k)},{t:'page',key:k+'/sectors',label:'Secteurs',sub:ix(k)});
+  P.push({t:'page',key:'ALL/list:all',label:'Toutes les actions'},{t:'page',key:'ALL/map',label:'Carte du marché'},{t:'page',key:'ALL/sectors',label:'Secteurs'},...IXK.map(k=>({t:'page',key:k+'/list:all',label:ix(k),sub:'Actions'})));
   return P.concat([{t:'page',key:'pf',label:'Mon portefeuille'},{t:'page',key:'wn',label:'Quoi de neuf'},...(featOn('alerts')?[{t:'page',key:'al',label:'Alertes'}]:[]),{t:'page',key:'watch',label:'Ma liste'},
     {t:'page',key:'compare',label:'Comparateur'},{t:'page',key:'cal',label:'Calendrier des résultats'},{t:'page',key:'divs',label:'Dividendes à venir'},...(featOn('funds')&&FUNDS.length?[{t:'page',key:'funds',label:'Grands fonds'}]:[]),...(ETFS.length?[{t:'page',key:'etf',label:'ETF'},...(featOn('etfx')?[{t:'page',key:'etfx',label:"Chevauchement d'ETF"}]:[]),...(featOn('sim')?[{t:'page',key:'sim',label:"Et si j'avais investi"}]:[])]:[]),{t:'page',key:'method',label:'Méthodologie & glossaire'},{t:'page',key:'settings',label:'Paramètres'}]);
 }

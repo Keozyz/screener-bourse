@@ -136,5 +136,5 @@ const PRESETS = [
 ];
 PRESETS.forEach(p=>{p.q=fltNorm(p.m);p.f=c=>fltOk(p.q,k=>FG(c,k));});
 
-const presetsOf=ix=>PRESETS.filter(p=>!p.us||ix==='SP500'); // sélection propre aux déclarations américaines
+const presetsOf=ix=>PRESETS.filter(p=>!p.us||ix==='SP500'||ix==='ALL'); // sélection propre aux déclarations américaines
 

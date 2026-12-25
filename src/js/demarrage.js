@@ -13,7 +13,7 @@ function init(){
   const setOpen=o=>{const was=$('#setp').classList.contains('open');$('#setp').classList.toggle('open',o);$('#setBtn').setAttribute('aria-expanded',o);
     if(!o&&was&&$('#setp').contains(document.activeElement))$('#setBtn').focus();
     if(o&&!was)setTimeout(()=>{const f=$('#setp').querySelector('button,input,select');if(f)f.focus();},0);
-    if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>inIx(c,x.dataset.ix)).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${DATA.indices[st.idx]} · ${listTitle()}`;markMode();}};
+    if(o){$('#csvWatchN').textContent=wlShown().length+' société'+(wlShown().length>1?'s':'');document.querySelectorAll('.csvN').forEach(x=>x.textContent=ALL.filter(c=>inIx(c,x.dataset.ix)).length+' sociétés, toutes les colonnes');const isL=st.tab==='list';$('[data-csv=list]').style.display=isL?'':'none';if(isL)$('#csvListN').textContent=`${(window._rows||U()).length} sociétés · ${ixT()}${listTitle()}`;markMode();}};
   const markMode=()=>{const m=pick(store.get('theme'),['light','dark'],'auto');document.querySelectorAll('#optMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));};
   $('#setBtn').onclick=e=>{e.stopPropagation();setOpen(!$('#setp').classList.contains('open'));};
   $('#setp').onclick=e=>e.stopPropagation();
@@ -41,6 +41,7 @@ function init(){
   $('#fTheme').onchange=e=>setTheme(e.target.value);
   [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=st.view==='risk'?'perf_1y':'mcap';st.dir=-1}renderTable()};
+  document.querySelectorAll('.fidx').forEach(s=>s.onchange=e=>{setIdx(e.target.value);$('#ptitle').textContent=st.watch?listTitle():ixT()+(st.tab==='list'?listTitle():TTITLE[st.tab]||'');writeHash();});
   $('#tbl thead').onclick=e=>{if(e.target.closest('.q,.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
   $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl],[data-note]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
@@ -100,7 +101,7 @@ function init(){
     if(!e.target.closest('.gsearch')) $('#gres').style.display='none';
   });
   $('#mapMetric').onchange=renderMap; $('#ov').onclick=closeDetail;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#colDlg').classList.contains('open'))colClose();else if($('#noteDlg').classList.contains('open'))noteClose();else if($('#acctDlg').classList.contains('open'))acctClose();else if($('#zoom').classList.contains('open'))closeZoom();else if(!$('#setp').classList.contains('open'))closeDetail();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#colDlg').classList.contains('open'))colClose();else if($('#noteDlg').classList.contains('open'))noteClose();else if($('#acctDlg').classList.contains('open'))acctClose();else if($('#pg').classList.contains('open'))pgClose();else if($('#zoom').classList.contains('open'))closeZoom();else if(!$('#setp').classList.contains('open'))closeDetail();}});
   document.addEventListener('keydown',trapTab); document.addEventListener('keydown',kbdOpen);
   kbdify(document.body); new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)kbdify(n);}).observe(document.body,{childList:true,subtree:true});
   addEventListener('beforeprint',showAllRows);

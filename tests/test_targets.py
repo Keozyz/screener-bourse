@@ -28,7 +28,7 @@ def test_targets_follow_the_displayed_price():
     with served(ROOT) as b, Chrome(1440, 900) as ch:
         ch.goto(b + "/web/index.html", READY)
         ch.js("Object.assign(BYID.AAPL,{last_px:337.76,tgt:[350,250,425],tgt_d:'2026-12-19'});Object.assign(BYID['SHEL.L'],{tgt:[3300,2900,3900]});tgtNow(ALL);true")
-        ch.js("openDetail('AAPL');true")
+        ch.js("openDetail('AAPL','valo');true")
         ch.wait("document.querySelector('#drawer .tgtbar')")
         box = ch.js(f"document.querySelector('#drawer .tgtbar').parentElement.textContent.{SP}")
         assert "350 $" in box and "+4 %" in box and "250 $" in box and "425 $" in box and "relevé du" in box, box

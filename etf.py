@@ -476,6 +476,8 @@ def attach(companies, data=None, hold=None, monthly=None, chars=None, f13=None):
             ch = clean_chart(px["chart"], fx, .03, 4)
             if ch.get("w"):
                 ch["w"] = clean_chart(ch["w"], fx, .10, 6)
+            if ch.get("p"):
+                ch["p"] = clean_chart(ch["p"], fx, .03, 4)
             e["chart"] = ch
         m = monthly.get(t)
         if m:

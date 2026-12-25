@@ -21,13 +21,6 @@ function gauge(v,lo,hi,stops,labels){
   const p=Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
   return `<div class="gauge" style="background:linear-gradient(90deg,${stops})"><i style="left:calc(${p}% - 2px)"></i></div><div class="gl">${labels.map(l=>`<span>${l}</span>`).join('')}</div>`;
 }
-function indRow(c,k,label,valHtml,extra){
-  if(BEG&&(k==='macd'||k==='pct_b'||k==='bb_squeeze'))return ''; // mode Débutant : MACD et Bollinger masqués
-  const g=G[k], key=k==='macd'?'macd_hist_pct':k, v=c[key];
-  const vis=(extra||'').startsWith('<div')?extra:'';  // jauge éventuelle, pas de texte d'interprétation
-  if(isND(valHtml))return '';  // valeur indisponible : la ligne n'est pas affichée
-  return `<div class="ind"><span class="k">${label} ${qi(k,c)}</span><span class="v">${valHtml}</span>${vis?`<span class="x">${vis}</span>`:''}</div>`;
-}
 
 /* ============ courbes ============ */
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:null};
@@ -108,14 +101,14 @@ const hasOHLC=S=>!!(S.o&&S.h&&S.l&&S.o.length===S.c.length);
 function chartCard(c){
   if(!c.chart) return `<div class="card full"><h4>Graphique</h4><div class="mut">Historique de cours indisponible pour ce titre.</div></div>`;
   const rk=chRanges(c.chart); if(!rk.includes(CH.range)) CH.range='1a';
-  return `<div class="card full"><h4>Graphique <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· cours en ${esc(c.px_ccy||c.currency||'')}, données de la collecte du ${esc(dateLong(DATA.generated))}</span></h4>
-  <div class="ctool">
+  return `<div class="card full">  <div class="ctool">
     <span class="sbtn" id="chRange" role="group" aria-label="Durée du graphique">${rk.map(k=>`<button data-v="${k}" class="${CH.range===k?'on':''}">${CHR[k][2]}</button>`).join('')}</span>
     <span class="sbtn" id="chType" role="group" aria-label="Type de graphique"><button data-t="k" class="${CH.type==='k'?'on':''}">Bougies</button><button data-t="l" class="${CH.type==='l'?'on':''}">Ligne</button></span>
     <span class="tg ${CH.s50?'':'off'}" data-k="s50"><i style="background:#d09a3c"></i><span id="lab50">MM50</span></span>
     <span class="tg ${CH.s200?'':'off'}" data-k="s200"><i style="background:#8e4a74"></i><span id="lab200">MM200</span></span>
     <span class="tg ${CH.bb?'':'off'}${BEG?' adv':''}" data-k="bb"><i style="background:var(--text-3);height:8px;opacity:.5"></i>Bollinger</span>
     ${featOn('chart2')?`<span class="cmpw"><button type="button" class="tbtn" id="chCmpBtn" aria-expanded="false" aria-controls="chCmpPop">Comparer à…</button><div id="chCmpPop" class="cmppop" hidden></div></span>`:''}
+    <button type="button" class="pgo" id="pgBtn">Plein graphique</button>
     <button class="live" id="liveBtn"><span class="pulse"></span>${CH.live?'Revenir aux courbes':'Graphique en temps réel'}</button>
   </div>
   <div id="chartBox"${featOn('chart2')?' tabindex="0" aria-describedby="chKeys"':''}></div>${featOn('chart2')?'<div class="sr" id="chKeys">Flèches gauche et droite : parcourir les cours ; Origine et Fin : début et fin de la période.</div><div class="sr" id="chLive" aria-live="polite"></div>':''}
@@ -150,7 +143,7 @@ function drawChart(c){
   const l50=wk?'MM 10 sem.':'MM50', l200=wk?'MM 40 sem.':'MM200';
   if($('#lab50'))$('#lab50').textContent=l50; if($('#lab200'))$('#lab200').textContent=l200;
   const W=Math.max(320,box.clientWidth), L=6, R=62, PW=W-L-R;
-  const P={price:[8,230],vol:[244,48],rsi:[306,74],macd:[394,84]}, PB=BEG?P.rsi[0]+P.rsi[1]:P.macd[0]+P.macd[1], H=PB+22; // Débutant : pas de MACD
+  const hp=innerWidth<=700?210:Math.max(170,Math.min(360,innerHeight-690)), P={price:[8,hp],vol:[hp+12,38],rsi:[hp+58,54],macd:[hp+120,56]}, PB=BEG?P.rsi[0]+P.rsi[1]:P.macd[0]+P.macd[1], H=PB+22; // Débutant : pas de MACD
   const X=i=>L+(i-i0+.5)*PW/NP;
   const rng=(arrs)=>{let lo=Infinity,hi=-Infinity;arrs.forEach(a=>{for(let i=i0;i<N;i++){const v=a[i];if(!nul(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}});if(lo===Infinity)return [0,1];const p=(hi-lo)*.06||1;return [lo-p,hi+p]};
   const pa=b100?[M100,...cmpL.map(x=>x.v)]:[S.c]; if(cdl)pa.push(S.h,S.l); if(sh50)pa.push(S.s50); if(sh200)pa.push(S.s200); if(shbb){pa.push(S.bu,S.bl)}
@@ -279,6 +272,7 @@ function wireChart(c){
   const t=$('#chType'); if(t) t.onclick=e=>{const b=e.target.closest('button');if(!b)return;CH.type=b.dataset.t;t.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));back();drawChart(c)};
   document.querySelectorAll('.tg[data-k]').forEach(t=>t.onclick=()=>{CH[t.dataset.k]=!CH[t.dataset.k];t.classList.toggle('off',!CH[t.dataset.k]);if(!CH.live)drawChart(c)});
   $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes':'Graphique en temps réel';drawChart(c)};
+  $('#pgBtn').onclick=()=>pgOpen(c);
   drawChart(c);
 }
 function openZoom(el){ZOOM_OPENER=el; // agrandit un graphique de la fiche ; les réglages et infobulles restent actifs
@@ -299,7 +293,7 @@ function focusBack(o){
   if(el && el.focus) el.focus();
 }
 // Fenêtre ouverte (connexion, graphique agrandi, fiche, paramètres) : Tab et Maj+Tab restent à l'intérieur
-const MODALS = ['#cmdk.open','#colDlg.open','#noteDlg.open','#acctDlg.open','#zoom.open','#drawer.open','#setp.open'];
+const MODALS = ['#cmdk.open','#colDlg.open','#noteDlg.open','#acctDlg.open','#pg.open','#zoom.open','#drawer.open','#setp.open'];
 const openModal = () => { for(const q of MODALS){ const m=document.querySelector(q); if(m) return m; } return null; };
 const FOCUSABLE = 'a[href],area[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),iframe,[tabindex]:not([tabindex="-1"])';
 function trapTab(e){
@@ -322,6 +316,6 @@ function kbdOpen(e){
   if(t.matches('tr[data-id]') || (t.matches('[data-open]') && t.tagName!=='BUTTON' && !(e.key==='Enter'&&t.hasAttribute('href')))){ e.preventDefault(); t.click(); }
 }
 /*<FOCUS*/
-function closeDetail(){const was=$('#drawer').classList.contains('open');closeZoom();document.body.classList.remove('dopen','sidepeek');$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();
+function closeDetail(){const was=$('#drawer').classList.contains('open');closeZoom();pgClose();document.body.classList.remove('dopen','sidepeek');$('#drawer').classList.remove('open');$('#ov').classList.remove('open');hideTip();writeHash();
   if(was){const o=OPENER;OPENER=null;focusBack(o);}}
 

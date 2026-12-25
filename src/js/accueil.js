@@ -168,8 +168,8 @@ function renderHome(){
   const H=$('#tab-home');
   H.querySelectorAll('[data-hix]').forEach(b=>b.onclick=()=>{st.hix=b.dataset.hix;renderHome();});
   H.querySelectorAll('[data-gonews]').forEach(a=>a.onclick=()=>{st.ncat=a.dataset.gonews;switchTab('news');});
-  H.querySelectorAll('[data-gomap]').forEach(a=>a.onclick=()=>{st.idx=a.dataset.gomap;store.set('idx',st.idx);$('#mapMetric').value='chg_1d';refreshAll();switchTab('map');});
-  H.querySelectorAll('[data-gosec]').forEach(a=>a.onclick=()=>{st.idx=st.hix;store.set('idx',st.idx);refreshAll();goList('all');st.sector=a.dataset.gosec;$('#fSector').value=st.sector;st.sort='chg_1d';st.dir=-1;renderTable();});
+  H.querySelectorAll('[data-gomap]').forEach(a=>a.onclick=()=>{$('#mapMetric').value='chg_1d';setIdx(a.dataset.gomap);switchTab('map');});
+  H.querySelectorAll('[data-gosec]').forEach(a=>a.onclick=()=>{setIdx(st.hix);goList('all');st.sector=a.dataset.gosec;$('#fSector').value=st.sector;st.sort='chg_1d';st.dir=-1;renderTable();});
 }
 
 /* ============ page actualités ============ */

@@ -366,7 +366,7 @@ async function acctSubmit(kind,f){
 /*DATAX>*/
 // Export complet (JSON) : ce que contient cet appareil et, connecté, la ligne du compte telle qu'elle est enregistrée. Ni mot de passe, ni jeton de session,
 // ni clé d'accès, ni données d'un autre compte passé par ce navigateur.
-const DATAX=['lang','theme','level','ccy','idx','weights','csvfmt','compare','sim','fxp','hv','ov','pft','pf_ix','sidecol','al_seen'];
+const DATAX=['lang','theme','level','ccy','idx','weights','csvfmt','pg','compare','sim','fxp','hv','ov','pft','pf_ix','sidecol','al_seen'];
 function dataDevice(){const g={};DATAX.forEach(k=>{const v=store.get(k);if(v!==null&&v!==undefined)g[k]=v;});
   return {liste:[...WL.values()],portefeuille:PF.data,filtres_vues_seuils:SV.data,alertes:alCfg(),visites:wnMem(),reglages:g};}
 async function dataAll(){

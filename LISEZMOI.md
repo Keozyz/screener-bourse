@@ -23,6 +23,13 @@ publient pas de comptes trimestriels (publication semestrielle, ex. LVMH), ils s
 comptes annuels et marqués « annuel ».
 Boutons en haut : choix de l'indice, devise ($/€), clair/sombre, export CSV.
 
+**Menu de gauche** : deux rubriques, Actions et ETF. Le marché (S&P 500, STOXX 600, France) est un filtre de la liste, de la carte et des secteurs.
+
+**Plein graphique** (bouton de l'onglet Cours & technique) : plus de 50 indicateurs réglables, tous calculés dans la page à partir des bougies
+déjà collectées, sans service extérieur. Bloc `TA` et `TAI` de `src/js/indicateurs.js` (formules, réglages, modèles), écran dans
+`src/js/plein_graphe.js` ; formules comparées à pandas par `tests/test_plein_graphe.py`. La collecte garde deux ans de séances (`chart.p` :
+l'année d'avant) ; tant qu'elle n'a pas tourné, la durée « 2 ans » n'apparaît pas.
+
 ## Sur téléphone : appli sur l'écran d'accueil
 Ouvrir le site, puis **iPhone** (Safari) : Partager → « Sur l'écran d'accueil » ; **Android** (Chrome) : menu ⋮ →
 « Installer l'application » (ou « Ajouter à l'écran d'accueil »). ScreenX s'ouvre alors en plein écran avec son icône ;

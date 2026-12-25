@@ -69,7 +69,7 @@ function renderTable(){
   $('#activeTheme').classList.toggle('on',!!th);
   if(th) $('#activeTheme').innerHTML=`<b style="white-space:nowrap">Thème : ${esc(th.name)}</b><span class="mut">${esc(th.desc)}</span><button onclick="setTheme('')">✕ Retirer</button>`;
 }
-function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=DATA.indices[st.idx]+' · '+listTitle();markSide();}renderTable();}
+function setTheme(id){st.theme=id;$('#fTheme').value=id;if(id&&st.view==='essential'){st.view='themes';$('#view').value='themes';}st.nav=id?'theme:'+id:(st.preset?'preset:'+st.preset:'list:all');if(st.tab==='list'){$('#ptitle').textContent=ixT()+listTitle();markSide();}renderTable();}
 
 /* ============ bandeau marché ============ */
 function renderMarket(){}

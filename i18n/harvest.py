@@ -115,6 +115,10 @@ def main(lang="fr"):
         for cid in ("CSPX.L", "CW8.PA", "VWCE.DE", "PE500.PA", "SGLN.L", "BND", "SPY", "ESE.PA", "JEPI", "IBIT", "EMB"):
             for tb in ("gen", "hold"):
                 ch.js(f"openDetail('{cid}','{tb}');true"); ch.wait(f"window._dc&&_dc.id==='{cid}'&&st.dtab"); time.sleep(0.3); col(f"ETF {cid} {tb}")
+        # plein graphique : panneau des indicateurs, tous les modèles, recherche sans résultat
+        ch.js("openDetail('AAPL','gen');true"); time.sleep(.4); ch.js("pgOpen(BYID.AAPL);true"); time.sleep(.4); col("plein graphique")
+        ch.js("PG.on=taSet(Object.keys(TAI));pgSide();pgAsk();true"); time.sleep(.6); col("plein graphique, tous les indicateurs")
+        ch.js("pgIv('m');pgMark();pgSide();pgAsk();PG.q='zzzz';pgSide();true"); time.sleep(.4); col("plein graphique, vide"); ch.js("PG.q='';pgClose();true")
         ch.js("closeDetail();ovSet([]);navTo('etfx');true"); col("chevauchement vide")
         ch.js("ovSet(['CSPX.L','CW8.PA','VT']);true"); ch.wait("document.querySelector('.ovm')"); col("chevauchement"); ch.js("ovSet([]);true")
         ch.js("st.simid='';navTo('sim');true"); col("simulateur vide")

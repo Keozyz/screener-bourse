@@ -70,52 +70,59 @@ function analystBox(c){
       <span class="mut" style="position:absolute;left:0;top:28px;font-size:11px">${end('bas',c.target_low,g&&g[1])}</span><span class="mut" style="position:absolute;right:0;top:28px;font-size:11px">${end('haut',c.target_high,g&&g[2])}</span>
       <span style="position:absolute;left:${X(0)};top:-6px;font-size:11px;transform:translateX(-50%)" class="mut">cours</span></div>`;
 }
-function techCard(c){
-  const tchecks=c.tech_checks||{};
-  return `<div class="card full"><h4>Indicateurs techniques</h4>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span>Tendance ${qi('trend',c)} : ${trendTxt(c.trend)}</span></div>
-      <div class="checks" style="margin-bottom:8px">${Object.entries(tchecks).map(([k,v])=>`<div><span class="${v?'ok':'ko'}">${v?'✓':'✗'}</span>${esc(k)}</div>`).join('')}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
-      <div>
-        <div class="sub">Tendance</div>
-        ${indRow(c,'dist_sma20','Écart MM20',pctC(c.dist_sma20))}
-        ${indRow(c,'dist_sma50','Écart MM50',pctC(c.dist_sma50))}
-        ${indRow(c,'dist_sma200','Écart MM200',pctC(c.dist_sma200))}
-        ${indRow(c,'sma_cross','Golden / death cross',c.sma_cross==='golden'?'<span class="pos">Golden</span>':c.sma_cross==='death'?'<span class="neg">Death</span>':D,c.sma_cross?`<b>Lecture :</b> ${c.sma_cross==='golden'?'MM50 passée au-dessus de la MM200':'MM50 passée sous la MM200'} il y a ${c.sma_cross_days} séances (signal ${c.sma_cross==='golden'?'haussier':'baissier'} de long terme).`:'<span class="mut">Pas de croisement dans les 60 dernières séances.</span>')}
-        ${indRow(c,'adx','ADX / ±DI',n(c.adx,0))}
-        ${indRow(c,'ichimoku','Nuage Ichimoku',c.ichimoku?`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${esc(c.ichimoku)}</span>`:D,c.ichimoku?`<b>Lecture :</b> ${c.ichimoku==='au-dessus'?'tendance haussière, le nuage sert de support':c.ichimoku==='en dessous'?'tendance baissière, le nuage sert de résistance':'zone d\'indécision'}.`:'')}
-        ${indRow(c,'breakout55','Donchian 55 j',c.breakout55?`<span class="${c.breakout55==='haussière'?'pos':'neg'}">${c.breakout55}</span>`:D,c.breakout55?`<b>Lecture :</b> cassure ${c.breakout55} du canal de 55 séances : ${c.breakout55==='haussière'?'nouveaux plus hauts, signal de suivi de tendance':'nouveaux plus bas, la tendance baissière s\'accélère'}.`:'<span class="mut">Le cours évolue à l\'intérieur de son canal de 55 séances.</span>')}
-        <div class="sub">Niveaux</div>
-        ${indRow(c,'range_pos','Range 52 semaines',pct(c.range_pos,0),gauge((c.range_pos||0)*100,0,100,'var(--div-neg),var(--div-mid),var(--div-pos)',[`plus bas (${plain(pct(c.from_low,0,true))})`,`plus haut (${plain(pct(c.from_high,0,true))})`]))}
-        ${indRow(c,'dist_res3m','Résistance 3 mois',pctC(c.dist_res3m))}
-        ${indRow(c,'dist_sup3m','Support 3 mois',pctC(c.dist_sup3m))}
-      </div>
-      <div>
-        <div class="sub">Momentum &amp; oscillateurs</div>
-        ${indRow(c,'rsi','RSI 14',n(c.rsi,0),nul(c.rsi)?'':gauge(c.rsi,0,100,'#b9cbe2 0 30%,var(--surface-3) 30% 70%,#e5bcb6 70%','0|30 survendu|70 suracheté|100'.split('|')))}
-        ${indRow(c,'macd','MACD',nul(c.macd_pos)?D:`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'▲':'▼'}</span>`)}
-        ${indRow(c,'stoch','Stochastique',n(c.stoch,0))}
-        ${indRow(c,'willr','Williams %R',n(c.willr,0))}
-        ${indRow(c,'mfi','MFI (flux)',n(c.mfi,0))}
-        <div class="sub">Volatilité &amp; volumes</div>
-        ${indRow(c,'pct_b','Bollinger %B',n(c.pct_b,2))}
-        ${indRow(c,'bb_squeeze','Compression Bollinger',n(c.bb_squeeze,2))}
-        ${indRow(c,'atr_pct','ATR',pct(c.atr_pct,1),nul(c.atr_pct)?'':`<b>Lecture :</b> le titre bouge en moyenne de ${plain(pct(c.atr_pct,1))} par séance ; un stop à 2,5 ATR se placerait environ ${plain(pct(c.atr_pct*2.5,0))} sous le cours.`)}
-        ${indRow(c,'vol_regime','Régime de volatilité',xx(c.vol_regime,2))}
-        ${indRow(c,'obv_trend','OBV (1 mois)',nul(c.obv_trend)?D:`<span class="${c.obv_trend>0?'pos':'neg'}">${c.obv_trend>0?'▲':'▼'}</span>`)}
-        ${indRow(c,'vol_ratio','Volume relatif',xx(c.vol_ratio,2))}
-      </div></div>
-      </div>`;
+/*TT>*/
+// Tableau technique dense : une ligne par donnée, en colonnes. Une valeur absente ne prend pas de place.
+// Le nom de la donnée ouvre sa définition ; la couleur suit le signe, sinon l'écart avec la médiane du secteur (dite au survol).
+function longPerf(ch,years){ // variation du cours sur n années, d'après les bougies hebdomadaires ; null si l'historique ne remonte pas assez loin
+  const w=ch&&ch.w;if(!w||!w.c||w.c.length<2)return null;const d0=Date.parse(w.d0+'T12:00:00Z'),n=w.c.length,last=new Date(d0+w.dt[n-1]*864e5),from=new Date(last);from.setUTCFullYear(from.getUTCFullYear()-years);
+  const lim=(from-d0)/864e5;if(w.dt[0]>lim+7)return null;let k=0;while(k<n-1&&w.dt[k+1]<=lim)k++;return w.c[k]>0&&w.c[n-1]>0?w.c[n-1]/w.c[k]-1:null;}
+function ttLvl(ch,n,k){const a=ch&&ch[k];if(!a)return null;const v=a.slice(-n).filter(x=>x>0);return v.length?(k==='h'?Math.max(...v):Math.min(...v)):null;}
+// ETF : la collecte ne garde que leurs bougies ; les indicateurs sont recalculés ici avec les formules de la collecte (update_data.py)
+function ttFill(c){
+  const R=c.chart?pgRows(c.chart):[],n=R.length-1;if(n<209)return c;const S=pgCols(R,'d'),x=S.c[n],L=a=>a[n],o={},A=taATR(S,14),D=taADX(S,14),M=taMACD(S.c,12,26,9),sd=taSd(S.c,20),m20=L(taSma(S.c,20)),O=taOBV(S);
+  const m=k=>L(taSma(S.c,k)),up=k=>taSma(S.c,50)[n-k],hi=(a,b)=>Math.max(...S.h.slice(a,b)),lo=(a,b)=>Math.min(...S.l.slice(a,b)),m50=m(50),m200=m(200),N=n+1;
+  o.from_high=x/hi(-252)-1;o.from_low=x/lo(-252)-1;o.range_pos=(x-lo(-252))/(hi(-252)-lo(-252));o.dist_res3m=x/hi(-63)-1;o.dist_sup3m=x/lo(-63)-1;
+  o.breakout55=x>hi(N-56,N-1)?'haussière':x<lo(N-56,N-1)?'baissière':null;o.dist_sma20=x/m20-1;o.dist_sma50=x/m50-1;o.dist_sma200=x/m200-1;
+  o.trend=x>m50&&x>m200&&m50>m200&&m50>up(20)?'Haussière forte':x>m200&&(x>m50||m50>up(20))?'Haussière':x<=m50&&x<=m200&&m50<m200&&m50<=up(20)?'Baissière forte':x<=m200?'Baissière':'Neutre';
+  o.adx=L(D.a);o.di_pos=L(D.p)>L(D.m);o.rsi=L(taRSI(S.c,14));o.macd_pos=L(M.m)>L(M.s);
+  const H=hi(-14),W=lo(-14);if(H>W){o.stoch=100*(x-W)/(H-W);o.willr=-100*(H-x)/(H-W);}
+  if(L(sd)>0){o.pct_b=(x-(m20-2*L(sd)))/(4*L(sd));}o.atr_pct=L(A)/x;
+  const mid=(k,e)=>(hi(e-k+1,e+1)+lo(e-k+1,e+1))/2,e=n-26,a=(mid(9,e)+mid(26,e))/2,b=mid(52,e);o.ichimoku=x>Math.max(a,b)?'au-dessus':x<Math.min(a,b)?'en dessous':'dans le nuage';
+  if(S.vols){o.mfi=L(taMFI(S,14));const mv=(k)=>S.v.slice(-k).reduce((s,y)=>s+y,0)/k;o.vol_ratio=mv(50)?mv(5)/mv(50):null;o.obv_trend=mv(21)?(O[n]-O[n-20])/(mv(21)*20):null;}
+  const out={...c};for(const k in o)if(nul(out[k])&&(typeof o[k]!=='number'||isFinite(o[k])))out[k]=o[k];return out;}
+/*<TT*/
+function techTable(c){
+  if(c.etf)c=ttFill(c);
+  const md=SECMED[uni(c)+'|'+c.sector]||{},ch=c.chart,m=(DATA.markets||{})[c.index]||{},mm={last_date:m.last_date,...m},ix=c.etf?'':benchName(c.index),fx=fxActive(),px=v=>nul(v)?'':plain(pxFmt(v,c)),R=[];
+  const add=(k,l,v,o={})=>{if(isND(v))return;const val=c[o.k||k],d=(G[k]||{}).dir,s=md[k],cmp=d&&!o.sign&&!nul(val)&&!nul(s)&&val!==s?(d>0?val>s:val<s):null,t=o.t||(typeof s==='number'&&o.f?'secteur '+plain(o.f(s)):'');
+    R.push(`<div class="tt1"><span class="qi ql" role="button" tabindex="0"${G[k]?` data-g="${k}" data-c="${esc(c.id)}"`:''}>${l}</span><span class="ttv${cmp===null?'':cmp?' pos':' neg'}"${t?` title="${esc(t)}"`:''}>${v}</span></div>`);};
+  const two=(a,b)=>nul(b)?'':`${a?`${a} `:''}${pctC(b)}`,num=(k,l,f)=>add(k,l,f(c[k]),{f}),P=(k,l)=>{const v=pv(c,k);if(nul(v))return;const b=ix?pv(mm,k,IDX_CCY[c.index]):null;add('perf_cmp',l,`${pctC(v)}${nul(b)?'':` <small>${plain(pct(b,1,true))}</small>`}`,{sign:1,t:nul(b)?'':`${ix} ${plain(pct(b,1,true))}`});};
+  const last=c.last_px,prev=!nul(last)&&!nul(c.chg_1d)?last/(1+c.chg_1d):null,g=tgtOf(c);tgtNow([c]);
+  add('last_px','Clôture',px(last));add('last_px','Clôture précédente',px(prev));
+  add('from_high','Plus haut 52 sem.',two(px(ttLvl(ch,252,'h')),c.from_high),{sign:1});add('from_low','Plus bas 52 sem.',two(px(ttLvl(ch,252,'l')),c.from_low),{sign:1});add('range_pos','Position 52 sem.',pct(c.range_pos,0),{sign:1});
+  add('dist_res3m','Résistance 3 mois',two(px(ttLvl(ch,63,'h')),c.dist_res3m),{sign:1});add('dist_sup3m','Support 3 mois',two(px(ttLvl(ch,63,'l')),c.dist_sup3m),{sign:1});
+  add('breakout55','Canal de 55 séances',c.breakout55?`<span class="${c.breakout55==='haussière'?'pos':'neg'}">${c.breakout55==='haussière'?'Cassure à la hausse':'Cassure à la baisse'}</span>`:nul(c.adx)?'':'Dans le canal');
+  if(!c.etf){P('chg_1d','Perf. jour');P('perf_1w','Perf. 1 semaine');P('perf_1m','Perf. 1 mois');P('perf_3m','Perf. 3 mois');P('perf_6m','Perf. 6 mois');P('perf_ytd','Perf. depuis janv.');P('perf_1y','Perf. 1 an');
+    if(!fx)for(const y of [3,5,10])add('perf_cmp',`Perf. ${y} ans`,pctC(longPerf(ch,y),0),{sign:1});
+    add('perf_cmp','Dividendes réinvestis, 1 an',pctC(pv(c,'tr_1y')),{sign:1});add('perf_cmp','Dividendes réinvestis, janv.',pctC(pv(c,'tr_ytd')),{sign:1});}
+  add('trend','Tendance',trendTxt(c.trend));
+  add('dist_sma20','Écart MM20',pctC(c.dist_sma20),{sign:1});add('dist_sma50','Écart MM50',pctC(c.dist_sma50),{sign:1});add('dist_sma200','Écart MM200',pctC(c.dist_sma200),{sign:1});
+  add('sma_cross','Croisement MM50/200',c.sma_cross?`<span class="${c.sma_cross==='golden'?'pos':'neg'}">${c.sma_cross==='golden'?'Golden':'Death'}</span> <small>il y a ${c.sma_cross_days} j</small>`:'');
+  add('adx','ADX 14',nul(c.adx)?'':`${n(c.adx,0)} <small class="${c.di_pos?'pos':'neg'}">${c.di_pos?'+DI':'-DI'}</small>`,{sign:1});
+  add('ichimoku','Nuage Ichimoku',c.ichimoku?`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${{'au-dessus':'Au-dessus','en dessous':'En dessous','dans le nuage':'Dans le nuage'}[c.ichimoku]||''}</span>`:'');
+  add('rsi','RSI 14',nul(c.rsi)?'':`${n(c.rsi,1)}${!nul(c.rsi)&&c.rsi>70?' <small>suracheté</small>':!nul(c.rsi)&&c.rsi<30?' <small>survendu</small>':''}`,{sign:1});
+  if(!BEG)add('macd','MACD et signal',nul(c.macd_pos)?'':`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'Au-dessus':'En dessous'}</span>`);
+  add('stoch','Stochastique',n(c.stoch,0),{sign:1});add('willr','Williams %R',n(c.willr,0),{sign:1});add('mfi','MFI 14',n(c.mfi,0),{sign:1});
+  if(!BEG){add('pct_b','Bollinger %B',n(c.pct_b,2),{sign:1});add('bb_squeeze','Compression Bollinger',n(c.bb_squeeze,2),{sign:1});}
+  add('atr_pct','ATR 14',nul(c.atr_pct)||nul(last)?'':`${px(c.atr_pct*last)} <small>${pct(c.atr_pct,1)}</small>`,{sign:1});
+  num('volatility','Volatilité annualisée',v=>pct(v,0));add('vol_regime','Régime de volatilité',xx(c.vol_regime,2),{sign:1});
+  {const V=ch&&ch.v?ch.v.slice(-50):[],av=V.length===50?V.reduce((s,x)=>s+(x||0),0)/50:0,lv=V[V.length-1];if(lv>0)add('vol_ratio','Volume',pgBig(lv),{sign:1});if(av>0)add('vol_ratio','Volume moyen 50 j',pgBig(av),{sign:1});}
+  add('vol_ratio','Volume relatif',xx(c.vol_ratio,2),{sign:1});add('obv_trend','OBV 1 mois',nul(c.obv_trend)?'':`<span class="${c.obv_trend>0?'pos':'neg'}">${c.obv_trend>0?'En hausse':'En baisse'}</span>`,{sign:1});
+  num('beta','Bêta',v=>n(v,2));num('corr',"Corrélation à l'indice",v=>n(v,2));num('sharpe','Sharpe 1 an',v=>n(v,2));num('sortino','Sortino 1 an',v=>n(v,2));
+  add('max_dd','Baisse maximale 1 an',pctC(c.max_dd),{sign:1});add('mom_12_1','Momentum 12-1',pctC(c.mom_12_1),{sign:1});add('rs_6m','Force relative 6 mois',pctC(c.rs_6m),{sign:1});
+  if(!c.etf){num('short_float','Vente à découvert',v=>pct(v,1));num('institutions','Institutions',v=>pct(v,0));
+    add('upside','Objectif moyen',g?`${plain(tgtFmt(g[0],c))} ${pctC(c.upside,0)}`:pctC(c.upside,0),{sign:1,t:c.tgt_d?`relevé du ${dfr(c.tgt_d)}`:''});
+    if(g&&g[1]>0&&g[2]>0)add('upside','Objectifs bas et haut',`${plain(tgtFmt(g[1],c)).replace(/[\s\u00a0\u202f][^\s\d]+$/,'')} – ${plain(tgtFmt(g[2],c))}`,{sign:1});
+    if(recoFR[c.reco]&&c.reco!=='none')add('upside','Consensus',`<span>${recoFR[c.reco]}</span>${nul(c.n_analysts)?'':` <small>${n(c.n_analysts,0)} avis</small>`}`,{sign:1});}
+  return R.length?`<div class="card full ttc"><div class="ttab" role="group" aria-label="Données techniques">${R.join('')}</div></div>`:'';
 }
-function perfCard(c){
-  const m=(DATA.markets||{})[c.index]||{};
-  const P=[['chg_1d','Jour'],['perf_1w','1 semaine'],['perf_1m','1 mois'],['perf_3m','3 mois'],['perf_6m','6 mois'],['perf_ytd','Depuis janv.'],['perf_1y','1 an']];
-  const fxa=fxActive()&&(fxModeOf(c.px_ccy||c.currency,st.ccy)||fxModeOf(IDX_CCY[c.index],st.ccy)),mm=Object.assign({last_date:m.last_date},m);
-  return `<div class="card"><h4>Performance vs ${esc(benchName(c.index))} ${qi('perf_cmp')}</h4>${fxa?`<div class="fxnote">En ${st.ccy}, effet de change inclus.</div>`:''}${hbarsCmp(P.map(([k,l])=>[l,pv(c,k),pv(mm,k,IDX_CCY[c.index]),v=>pct(v,1,true)]),{a:c.ticker,b:benchName(c.index)})}${trLine(c)}</div>`;
-}
-function trLine(c){const L=[['Depuis janv.','tr_ytd'],['1 an','tr_1y']].map(([l,k])=>[l,pv(c,k)]).filter(x=>!nul(x[1]));
-  return L.length?`<div class="trl"><span class="mut">Dividendes réinvestis</span>${L.map(([l,v])=>`<span>${l} ${pctC(v)}</span>`).join('')}</div>`:'';}
-function riskCard(c){
-  return `<div class="card"><h4>Risque</h4>${kv(c,[["beta","Bêta",v=>n(v,2)],["corr","Corrélation à l'indice",v=>n(v,2)],["volatility","Volatilité annualisée",v=>pct(v,0)],["sharpe","Sharpe (1 an)",v=>n(v,2)],["sortino","Sortino (1 an)",v=>n(v,2)],["max_dd","Drawdown max (1 an)",pctC],["short_float","Vente à découvert",v=>pct(v,1)],["institutions","Détention institutionnelle",v=>pct(v,0)],["mom_12_1","Momentum 12-1",pctC],["rs_6m","Force relative 6 mois",pctC]])}</div>`;
-}
-

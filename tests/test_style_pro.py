@@ -33,7 +33,7 @@ def test_vert_et_rouge_de_bourse_vifs():
 
 
 def test_pas_de_lecture_dans_les_indicateurs_ni_ca_trimestriel_en_kpi():
-    i = TPL.index("function indRow")
+    i = TPL.index("function techTable")
     assert "Lecture" not in TPL[i:TPL.index("\n}", i)]
     j = TPL.index("  sk:c=>{")
     assert "qBars(c)" not in TPL[j:TPL.index("\n  profile:", j)]
