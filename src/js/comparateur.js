@@ -25,7 +25,7 @@ let CMP = (()=>{try{const a=JSON.parse(store.get('compare')||'[]');return Array.
 const CMPCOL = ['#4a6fa5','#d09a3c','#2f8a78','#8e4a74'];
 st.cmpRange = 365;
 const cmpBtn = (c,big) => { const on=CMP.includes(c.id);
-  return big ? `<button type="button" class="cmpbtn${on?' on':''}" data-cmp="${esc(c.id)}">${on?'✓ Dans le comparateur':'Comparer'}</button>`
+  return big ? `<button type="button" class="cmpbtn${on?' on':''}" data-cmp="${esc(c.id)}" aria-pressed="${on}" title="${on?'Retirer du':'Ajouter au'} comparateur">${on?'✓ ':''}<span>Comparer</span></button>`
              : `<button type="button" class="cmpb${on?' on':''}" data-cmp="${esc(c.id)}" title="${on?'Retirer du':'Ajouter au'} comparateur" aria-label="Comparateur : ${dv(esc(c.ticker))}">${on?'✓':'+'}</button>`; };
 function saveCmp(){try{store.set('compare',JSON.stringify(CMP));}catch(e){}}
 function toggleCmp(id){

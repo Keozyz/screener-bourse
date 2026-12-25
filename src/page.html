@@ -85,15 +85,15 @@
       <input type="search" id="q" aria-label="Rechercher un ticker, une société, une industrie…" placeholder="Rechercher un ticker, une société, une industrie…">
       <button id="fBtn" type="button">Filtres</button>
       <select id="fIdx" class="fidx" aria-label="Marché"></select>
-      <select id="fTheme" aria-label="Thème"><option value="">Tous les thèmes</option></select>
-      <select id="fSector" aria-label="Secteur"><option value="">Tous les secteurs</option></select>
-      <select id="fCountry" aria-label="Pays"><option value="">Tous les pays</option></select>
+      <select id="fTheme" aria-label="Thème"><option value="">Thème</option></select>
+      <select id="fSector" aria-label="Secteur"><option value="">Secteur</option></select>
+      <select id="fCountry" aria-label="Pays"><option value="">Pays</option></select>
       <select id="fPea" aria-label="PEA" title="Éligible PEA (indicatif), à vérifier auprès de votre courtier" hidden><option value="">PEA</option><option value="1">Éligible PEA (indicatif)</option></select>
       <select id="fSignal" aria-label="Signal" hidden><option value=""></option></select>
       <select id="fGrade" aria-label="Note" hidden><option value=""></option></select>
       <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
-      <select id="fAI" aria-label="Exposition à l'IA"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
-      <select id="fCap" aria-label="Capitalisation"><option value="">Capitalisation</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
+      <select id="fAI" aria-label="Exposition à l'IA"><option value="">IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
+      <select id="fCap" aria-label="Capitalisation"><option value="">Capi.</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
       <button id="critBtn" type="button" aria-expanded="false" aria-controls="crit">Critères</button>
       <span class="lbl adv">Vue</span>
       <select id="view" aria-label="Colonnes affichées"></select>
@@ -101,9 +101,9 @@
       <span class="count" id="count"></span>
     </div>
     <div id="crit"></div>
-    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Tous les secteurs » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent. Pour les sociétés qui ne publient que tous les six mois, ils portent sur les comptes annuels (mention « annuel »).</span></div>
+    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Secteur » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent. Pour les sociétés qui ne publient que tous les six mois, ils portent sur les comptes annuels (mention « annuel »).</span></div>
     <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
-    <div class="legendbar"><span>Survolez ou touchez un « ? » pour savoir ce que mesure chaque colonne. Cliquez sur un en-tête pour trier.</span></div>
+    <div class="legendbar"><span>Survolez un titre de colonne pour sa définition, cliquez pour trier.</span></div>
   </section>
   <section id="tab-themes" hidden><div id="themesBox"></div></section>
   <section id="tab-map" hidden>

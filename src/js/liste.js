@@ -27,9 +27,11 @@ let TBLV = 0, ROWK = '', ROWC = new Map(), ROWIO = null;
 const tblDirty = () => { TBLV++; };
 function rowCells(c, cols){
   let h = ROWC.get(c.id);
-  if(h===undefined){ h = cols.map(k=>`<td class="${COL[k].cls||''}">${COL[k].h(c)}</td>`).join(''); ROWC.set(c.id,h); }
+  if(h===undefined){ h = cols.map(k=>`<td class="${COL[k].cls||''}">${cellOf(k,c)}</td>`).join(''); ROWC.set(c.id,h); }
   return h;
 }
+// une valeur absente laisse la case vide
+const cellOf = (k,c) => { const h=COL[k].h(c); return h===D?'':h; };
 const rowHTML = (c,i,cols) => `<tr data-id="${esc(c.id)}" tabindex="0"><td class="c mut">${i+1}</td>${rowCells(c,cols)}</tr>`;
 function rowsChunk(rows, cols, from, to){ let h=''; for(let i=from;i<Math.min(to,rows.length);i++) h+=rowHTML(rows[i],i,cols); return h; }
 function moreRows(){ // ajoute la tranche suivante sous les lignes déjà affichées
@@ -56,10 +58,12 @@ function renderTable(){
   const keyed=rows.map(c=>[col.v(c),c]); // une seule lecture de la valeur triée par société
   keyed.sort((x,y)=>{const va=x[0],vb=y[0]; if(nul(va)&&nul(vb))return 0; if(nul(va))return 1; if(nul(vb))return -1; return (va>vb?1:va<vb?-1:0)*st.dir;});
   for(let i=0;i<keyed.length;i++) rows[i]=keyed[i][1];
-  $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${c.g&&G[c.g]?'<span class="q">?</span>':''}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
+  $('#tbl').classList.toggle('ess',st.view==='essential');
+  $('#tbl thead').innerHTML='<tr><th class="c">#</th>'+cols.map(k=>{const c=COL[k];return `<th data-k="${k}" class="${c.cls||''}" ${c.g&&G[c.g]?`data-g="${c.g}"`:''} ${c.tip?`title="${esc(c.tip)}"`:''}>${c.t}${st.sort===k?`<span class="arr">${st.dir<0?'▼':'▲'}</span>`:''}</th>`}).join('')+'</tr>';
   window._tbl={rows,cols};
   $('#tbl tbody').innerHTML=(rows.length?rowsChunk(rows,cols,0,ROWS_FIRST)+(rows.length>ROWS_FIRST?`<tr class="more" data-n="${ROWS_FIRST}" aria-hidden="true"><td colspan="${cols.length+1}"></td></tr>`:''):'')
     ||`<tr class="empty"><td colspan="${cols.length+1}" style="text-align:left;padding:14px 10px;cursor:default" class="mut">Aucune société ne correspond à ces critères. Élargissez la recherche ou retirez un filtre.</td></tr>`;
+  {const gq=$('#gq');if(st.tab==='list'&&document.activeElement!==gq)gq.value=st.q;}
   $('#count').textContent=`${rows.length} société${rows.length>1?'s':''} sur ${U().length}`+(fxActive()?` · performances en ${st.ccy}, effet de change inclus`:'');
   $('#skHint').style.display=st.view==='sector'&&!st.sector?'flex':'none';
   window._rows=rows;critSync(rows);

@@ -50,7 +50,7 @@ function buildSide(){
   if(ETFS.length)h+=`<span class="sec">ETF</span>`+a('etf','Tous les ETF',ico('etf'),ETFS.length)+(featOn('etfx')?a('etfx','Chevauchement',ico('etfx')):'')+(featOn('sim')?a('sim',"Et si j'avais investi",ico('sim')):'');
   h+=`<span class="sec">Outils</span>`+a('pf','Mon portefeuille',ico('pf'))+a('wn','Quoi de neuf',ico('wn'),wnCount()||undefined)+(featOn('alerts')?a('al','Alertes',ico('al'),alCount()||undefined):'')+a('watch','Ma liste',ico('watch'),(wlShown().length+wlEtfs().length)||undefined)+a('compare','Comparateur',ico('compare'),CMP.length||undefined)
     +(featOn('cal')?a('cal','Calendrier des résultats',ico('cal')):'')+(featOn('divs')?a('divs','Dividendes à venir',ico('divs')):'')+(featOn('funds')&&FUNDS.length?a('funds','Grands fonds',ico('funds')):'');
-  h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'))+`<a data-settings="1"><span class="ic">${ico('set')}</span>Paramètres</a>`;
+  h+=`<span class="sec">Aide</span>`+a('method','Méthodologie & glossaire',ico('method'));
   $('#snav').innerHTML=h;
 }
 // Marché affiché par la liste, la carte et les secteurs : 'ALL' (tout) ou un indice
@@ -147,6 +147,10 @@ function ckKey(e){ // raccourcis globaux, désactivés quand on écrit dans un c
 }
 function gsearch(){
   const q=fold($('#gq').value),box=$('#gres');
+  if(st.tab==='list'&&!$('#drawer').classList.contains('open')){ // dans la liste, le champ du haut la filtre ; les titres d'ailleurs ne sont proposés que si rien ne correspond
+    if(st.q!==$('#gq').value){st.q=$('#gq').value;$('#q').value=st.q;renderTable();}
+    if(window._rows&&_rows.length){box.innerHTML='';box.style.display='none';return;}
+  }
   if(!q){box.style.display='none';return;}
   const L=SALL.map(c=>[rankQ(c,q),c])
     .filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||szOf(b[1])-szOf(a[1])).slice(0,8);

@@ -104,7 +104,7 @@ const TTITLE={al:'Alertes',etf:'ETF',etfx:"Chevauchement d'ETF",sim:"Et si j'ava
 function switchTab(t,keepNav){
   st.tab=t; if(!keepNav) st.nav=t==='list'?(st.preset?'preset:'+st.preset:st.theme?'theme:'+st.theme:'list:all'):t;
   TABS.forEach(k=>$('#tab-'+k).hidden=k!==t);
-  if(t!=='list') st.watch=false;
+  if(t!=='list'){st.watch=false;if(document.activeElement!==$('#gq'))$('#gq').value='';}
   const ixt=GLOBAL_NAV.includes(t)||st.watch?'':ixT();
   $('#ptitle').textContent=ixt+(t==='list'?listTitle():TTITLE[t]||'');
   markSide();
@@ -115,11 +115,11 @@ function switchTab(t,keepNav){
 }
 function fillSelects(){
   const sel=(id,vals,first)=>{const cur=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('');$(id).value=vals.includes(cur)?cur:'';};
-  sel('#fSector',[...new Set(U().map(c=>c.sector))].filter(Boolean).sort(),'Tous les secteurs');
-  sel('#fCountry',[...new Set(U().map(c=>c.country))].filter(Boolean).sort(),'Tous les pays');
+  sel('#fSector',[...new Set(U().map(c=>c.sector))].filter(Boolean).sort(),'Secteur');
+  sel('#fCountry',[...new Set(U().map(c=>c.country))].filter(Boolean).sort(),'Pays');
   st.sector=$('#fSector').value; st.country=$('#fCountry').value; $('#fPea').hidden=!featOn('pea'); if(!featOn('pea'))st.pea='';
-  $('#fTheme').innerHTML='<option value="">Tous les thèmes</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
+  $('#fTheme').innerHTML='<option value="">Thème</option>'+THEMES.map(t=>`<option value="${t.id}">${esc(t.cat)} · ${esc(t.name)} (${U().filter(c=>c.id in t.members).length})</option>`).join('');
   $('#fTheme').value=st.theme;
-  document.querySelectorAll('.fidx').forEach(s=>{s.innerHTML=`<option value="ALL">Tous les marchés</option>${IXK.map(k=>`<option value="${k}">${esc(DATA.indices[k])}</option>`).join('')}`;s.value=st.idx;});
+  document.querySelectorAll('.fidx').forEach(s=>{s.innerHTML=`<option value="ALL">${s.id==='fIdx'?'Marché':'Tous les marchés'}</option>${IXK.map(k=>`<option value="${k}">${esc(DATA.indices[k])}</option>`).join('')}`;s.value=st.idx;});
   chipsDraw();
 }

@@ -28,7 +28,7 @@ const wlShown = () => ALL.filter(c=>WL.has(c.id));
 function saveWL(noPush){if(!noPush){const L=wlMerge([...WL.values()],wlParse(store.get('watchlist')),wlLogGet().m);WL.clear();L.forEach(e=>WL.set(e.id,e));} // gestes faits dans un autre onglet
   try{store.set('watchlist',JSON.stringify([...WL.values()]));}catch(e){cmpTray("Liste non enregistrée : le stockage local du navigateur est indisponible.");}if(!noPush)acctQueue();}
 const wlBtn = (c,big) => { const on=WL.has(c.id);
-  return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}">${on?'★ Dans ma liste':'☆ Ajouter à ma liste'}</button>`
+  return big ? `<button type="button" class="cmpbtn wlbtn${on?' on':''}" data-wl="${esc(c.id)}" aria-pressed="${on}" title="${on?'Retirer de':'Ajouter à'} ma liste">${on?'★':'☆'} <span>Ma liste</span></button>`
              : `<button type="button" class="wlb${on?' on':''}" data-wl="${esc(c.id)}" title="${on?'Retirer de':'Ajouter à'} ma liste" aria-label="Ma liste : ${dv(esc(c.ticker))}" aria-pressed="${on}">${on?'★':'☆'}</button>`; };
 function toggleWL(id){
   const c=BYID[id]; if(!c) return;

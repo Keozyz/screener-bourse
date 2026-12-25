@@ -202,6 +202,61 @@ def test_full_chart(page):
 
 
 @need_web
+def test_full_chart_covers_a_visible_scrollbar(page):
+    """Windows et Linux : la barre de défilement de la page ne reste pas à côté du plein graphique."""
+    show(page, "AAPL")
+    page.js("(()=>{const s=document.createElement('style');s.id='sbar';s.textContent='::-webkit-scrollbar{width:15px;height:15px}html{overflow-y:scroll}html.pgopen{overflow-y:hidden}';document.head.prepend(s);return 1})()")
+    page.js("document.querySelector('#pgBtn').click();true")
+    page.wait("PG.R")
+    assert page.js("Math.round(document.querySelector('#pg').getBoundingClientRect().width)===innerWidth&&getComputedStyle(document.documentElement).overflowY==='hidden'")
+    page.js("pgClose();true")
+    assert page.js("getComputedStyle(document.documentElement).overflowY") != "hidden"
+    page.js("document.querySelector('#sbar').remove();true")
+
+
+@need_web
+def test_full_chart_texts_do_not_cover_the_curves(page):
+    show(page, "AAPL")
+    page.js("""(()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText;window._T=[];window._ft=f;P.fillText=function(t,x,y){if(this.canvas.id==='pgC1')_T.push([t,x,y]);return f.apply(this,arguments);};
+      document.querySelector('#pgBtn').click();PG.on=taSet([...TAM.max[1],'fib']);_T=[];pgDraw();return 1})()""")
+    r = page.js("""(()=>{const R=PG.R,S=PG.S,lv=_T.filter(q=>/^(R\d|S\d|P|[\d.]+) · /.test(q[0])),z=[...new Map(lv.map(q=>[q[0],q[2]])).values()].sort((a,b)=>a-b);CanvasRenderingContext2D.prototype.fillText=_ft;
+      return {n:lv.length,out:lv.filter(q=>q[1]<R.L+R.PW||q[1]>=R.L+R.PW+R.GL).length,gap:Math.min(...z.slice(1).map((v,i)=>v-z[i])),legend:12+16*R.brk.size+7<=R.TP-2,tp:R.TP}})()""")
+    assert r["n"] >= 8 and r["out"] == 0 and r["gap"] >= 11 and r["legend"], r
+    page.js("pgClose();true")
+
+
+@need_web
+def test_table_columns_are_grouped_and_balanced(page):
+    show(page, "AAPL")
+    n = page.js("[...document.querySelectorAll('.ttcol')].map(x=>x.children.length)")
+    assert len(n) == 6 and max(n) - min(n) <= 3, n
+    # le vert et le rouge disent un sens de variation, pas un écart avec le secteur
+    assert page.js("document.querySelectorAll('.ttab .ttv.pos,.ttab .ttv.neg').length") == 0
+    assert "NaN" not in page.js("techTable({...BYID.AAPL,adx:null,rsi:null,stoch:null,willr:null,mfi:null,pct_b:null})")
+
+
+@need_web
+def test_list_fits_and_has_one_search_field(page):
+    page.js("closeDetail();navTo('ALL/list:all');true")
+    r = page.js("[$('#tbl').scrollWidth-$('.tablebox').clientWidth,$('#tab-list .bar').offsetHeight,$('#q').offsetParent===null,document.querySelectorAll('#tbl .q').length,/n\\.d\\./.test($('#tbl').textContent)]")
+    assert r[0] <= 0 and r[1] <= 36 and r[2] and r[3] == 0 and not r[4], r
+    page.js("$('#gq').focus();$('#gq').value='apple';$('#gq').oninput();true")
+    assert page.js("[_rows.some(c=>c.id==='AAPL'),_rows.length<20,$('#gres').style.display]") == [True, True, "none"]
+    # aucun titre de la liste ne correspond : les autres titres sont proposés
+    page.js("$('#gq').value='SPY';$('#gq').oninput();true")
+    assert page.js("[_rows.length,$('#gres').style.display]") == [0, "block"] and "SPY" in page.js("$('#gres').textContent")
+    page.js("$('#gq').value='';$('#gq').oninput();$('#gq').blur();true")
+    assert page.js("_rows.length===ALL.length")
+    page.js("$('#gq').focus();$('#gq').value='apple';$('#gq').oninput();$('#gq').blur();navTo('home');true")
+    assert page.js("$('#gq').value") == ""
+    # accueil : la date de séance n'est écrite qu'une fois, les trois cartes ont la même disposition
+    t = page.js("(()=>{const y=[...document.querySelectorAll('.icard')].map(c=>{const o=c.getBoundingClientRect().top;return ['.lv','.breadth','.br3'].map(s=>Math.round(c.querySelector(s).getBoundingClientRect().top-o)).join()});return [new Set(y).size,(document.querySelector('.icards').textContent.match(/éance du/g)||[]).length]})()")
+    assert t == [1, 0]
+    h = page.js("[...document.querySelectorAll('#snav>a,#snav summary')].filter(e=>e.offsetParent).map(e=>e.offsetHeight)")
+    assert max(h) - min(h) <= 1, h
+
+
+@need_web
 def test_left_menu_is_stocks_and_etfs(page):
     page.js("closeDetail();navTo('ALL/list:all');true")
     t = page.js("[...document.querySelectorAll('#side .snav .sec')].map(x=>x.textContent)")

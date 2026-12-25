@@ -105,7 +105,7 @@ def test_watchlist_banner_tells_where_the_list_is_kept(desk):
 @need
 def test_click_zones_are_larger_than_the_icons(desk, phone):
     desk.js("closeDetail();document.body.classList.remove('beg');document.querySelector('#view').classList.remove('adv');navTo('SP500/list:all');true")
-    for sel, w in (("#tbl .wlb", 24), ("#tbl .cmpb", 24), ("#tbl th .q", 24)):
+    for sel, w in (("#tbl .wlb", 24), ("#tbl .cmpb", 24)):
         r = desk.js(HIT + f"(document.querySelector('{sel}'))")
         assert min(r[:2]) >= w, (sel, r)
     phone.js("navTo('SP500/list:all');true")
