@@ -134,3 +134,6 @@ html.pgopen{overflow:hidden}
   .bar input:not([type=checkbox]),.bar select,.ntool select,.ntool input:not([type=checkbox]),.ntool>button,.chip,.abtn,.cmpbtn,.setbtn,.tbtn,.pgo,.ctool .live,.gsearch input,.pgh .pgx,.cmpadd input,.dhead .wlbtn,#critBtn,#colBtn{height:30px;padding-top:0;padding-bottom:0;box-sizing:border-box}
   .chip,.cmpbtn,.abtn,.tbtn,.dhead .wlbtn{display:inline-flex;align-items:center;gap:4px}
 }
+/* liste : tient en largeur même quand la barre de défilement prend de la place (Windows, Linux) */
+@media (min-width:1400px) and (max-width:1535px){#tbl td{padding:2px 5px}#tbl th{padding:5px 5px}}
+@media (min-width:901px) and (max-width:1399px){#tbl .nm{max-width:78px}#tbl td.sct span{max-width:66px}}
