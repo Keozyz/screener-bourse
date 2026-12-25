@@ -226,7 +226,7 @@ def test_new_texts_are_all_in_the_dictionary(page):
       for(const c of ALL.concat(ETFS)){d.innerHTML=techTable(c);const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&/\p{L}{2}/u.test(t))s.add(i18nKey(t)[0]);}}
       Object.values(TAI).forEach(x=>{s.add(x.n);(x.p||[]).forEach(p=>s.add(p[0]));});TAG.forEach(x=>s.add(x[1]));Object.values(TAM).forEach(x=>s.add(x[0]));PG_RG.forEach(x=>s.add(x[1]));PG_IV.forEach(x=>s.add(x[1]));return [...s]})()""")
     # sigles et noms propres : pas de minuscule française à traduire
-    names = {"Bollinger %B", "Supertrend", "Momentum", "Awesome Oscillator", "Ultimate Oscillator", "Aroon", "Vortex", "Choppiness", "Force Index", "Williams %R", "Tenkan", "Kijun", "Senkou", "Accumulation / distribution", "Institutions", "# zł", "Momentum #-#", "Momentum ##"}
+    names = {"Bollinger %B", "Supertrend", "Momentum", "Awesome Oscillator", "Ultimate Oscillator", "Aroon", "Vortex", "Choppiness", "Force Index", "Williams %R", "Tenkan", "Kijun", "Senkou", "Accumulation / distribution", "Institutions", "# zł", "# – # zł", "Momentum #-#", "Momentum ##"}
     import re
     norm = {re.sub(r"\{\d+\}|\d+(?:[.,]\d+)*", "#", k) for k in en}
     got = {re.sub(r"\{\d+\}|\d+(?:[.,]\d+)*", "#", t) for t in got}

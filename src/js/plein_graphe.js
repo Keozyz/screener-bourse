@@ -118,7 +118,7 @@ function pgDraw(){
   // repères de temps, communs à toutes les zones
   {let last=null,lx=-1e9;const span2=S.t[i1]-S.t[i0],unit=span2>1500?'y':span2>75?'m':'w';g.fillStyle=T.t3;
    for(let i=i0;i<=i1;i++){const d=new Date(S.t[i]*864e5+432e5),k=unit==='y'?d.getUTCFullYear():unit==='m'?pgMo(S.t[i]):Math.floor((S.t[i]+3)/7);if(k===last)continue;const f=last===null;last=k;const s=unit==='y'?String(d.getUTCFullYear()):unit==='m'?MOIS[d.getUTCMonth()]+(d.getUTCMonth()===0?' '+d.getUTCFullYear():''):d.toLocaleDateString(LOC,{day:'numeric',month:'short'}),x=X(i)-bw/2,tw=g.measureText(s).width;
-     if(f||x-lx<tw+16||x+tw>L+PW)continue;lx=x;g.strokeStyle=T.bd;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x)+.5,0);g.lineTo(Math.round(x)+.5,H-AX);g.stroke();g.fillText(s,x+3,H-AX/2);}}
+     if(f||x<lx||x+tw>L+PW)continue;lx=x+tw+12;g.strokeStyle=T.bd;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x)+.5,0);g.lineTo(Math.round(x)+.5,H-AX);g.stroke();g.fillText(s,x+3,H-AX/2);}}
   // cours et tracés superposés
   {const O=over.map(k=>[k,pgCalc(k)]),pr={v:S.c};let [lo,hi]=span([pr,...(PG.ty==='k'?[{v:S.h},{v:S.l}]:[]),...O.filter(([k])=>k!=='hl52').flatMap(x=>x[1])]);
    const lg=PG.log&&lo>0,F=lg?Math.log:x=>x,a=F(lo),b=F(hi),pad=(b-a)*.05||Math.abs(b)*.01||1,lo2=a-pad,hi2=b+pad,Y=v=>8+(HP-16)*(1-(F(v)-lo2)/(hi2-lo2)),lov=lg?Math.exp(lo2):lo2,hiv=lg?Math.exp(hi2):hi2;
