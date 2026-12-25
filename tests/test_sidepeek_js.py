@@ -1,7 +1,8 @@
 """Fiche ouverte : le menu de gauche se masque (fiche en plein écran) et réapparaît au bord gauche."""
+import site_build as SB
 from pathlib import Path
 
-TPL = (Path(__file__).resolve().parent.parent / "template.html").read_text(encoding="utf-8")
+TPL = SB.template()
 
 
 def test_classe_posee_et_retiree_avec_la_fiche():

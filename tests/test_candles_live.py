@@ -180,10 +180,10 @@ def test_last_quote_replaces_a_blank_session():
 
 def test_site_always_has_live_file(tmp_path):
     payload = {"companies": [{"id": "MC.PA", "chart": {}}], "generated": "2026-12-18 10:00"}
-    SB.write_site(payload, open(os.path.join(ROOT, "template.html"), encoding="utf-8").read(), str(tmp_path / "a"))
+    SB.write_site(payload, SB.template(), str(tmp_path / "a"))
     assert json.loads((tmp_path / "a" / "data" / "live.json").read_text()) == {"at": None, "q": {}}
     live = {"at": "2026-12-18 11:00", "q": {"MC.PA": [1, 0.01, "2026-12-18"]}}
-    SB.write_site(payload, open(os.path.join(ROOT, "template.html"), encoding="utf-8").read(), str(tmp_path / "b"), live=live)
+    SB.write_site(payload, SB.template(), str(tmp_path / "b"), live=live)
     assert json.loads((tmp_path / "b" / "data" / "live.json").read_text()) == live
 
 

@@ -33,9 +33,10 @@ def choose():
     if forced in ("full", "quick", "news"):
         return forced
     st = load()
-    if not os.path.exists("data/screener.json") or now - last(st, "full") > dt.timedelta(days=8):
+    refused = now - last(st, "refus") < dt.timedelta(hours=20)  # refusée par garde.py : nouvel essai le lendemain, pas toutes les 30 minutes
+    if not os.path.exists("data/screener.json") or (now - last(st, "full") > dt.timedelta(days=8) and not refused):
         return "full"
-    if now.weekday() == 5 and now.hour >= 7 and last(st, "full").date() < now.date():
+    if now.weekday() == 5 and now.hour >= 7 and last(st, "full").date() < now.date() and not refused:
         return "full"
     if now.weekday() < 5:
         slots = [now.replace(hour=17, minute=40, second=0, microsecond=0),

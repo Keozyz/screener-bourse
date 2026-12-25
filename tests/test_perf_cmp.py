@@ -1,6 +1,7 @@
 """Bugs « Performance vs indice » :
 - la performance 6 mois de l'indice n'était pas transmise au site (barre manquante) ;
 - chaque ligne avait sa propre échelle, si bien que -7,8 % et -18,3 % avaient la même longueur."""
+import site_build as SB
 import re
 from pathlib import Path
 
@@ -15,7 +16,7 @@ def test_indice_transmet_la_perf_6_mois():
 
 
 def test_echelle_commune_aux_lignes():
-    src = (ROOT / "template.html").read_text(encoding="utf-8")
+    src = SB.template()
     i = src.index("function hbarsCmp")
     fn = src[i:src.index("\nfunction ", i + 10)]
     js = ("var nul=v=>v===null||v===undefined||Number.isNaN(v);var esc=x=>String(x);var plain=x=>String(x);"

@@ -18,6 +18,7 @@ from datetime import date, timedelta
 
 import esef as E
 import segments as S
+import sources as SRC
 
 CACHE = "data/cache/kpi"
 OUT = "data/kpi_ops.json"
@@ -304,7 +305,7 @@ def main(only=None):
                 res[t] = {"series": d}
             if i % 100 == 0:
                 S.log(f"  {i}/{len(comps)}")
-    json.dump({"updated": time.time(), "items": res}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("kpi_ops", OUT, res, S.NET)
     S.log(f"  {len(res)} sociétés avec des indicateurs d'activité")
 
 

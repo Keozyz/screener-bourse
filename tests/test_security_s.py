@@ -2,6 +2,7 @@
 refus d'affichage dans un cadre (S3), actions figées (S4), journaux sans corps de réponse (S5), liste Supabase (S6).
 
 Aucun mot de passe n'est écrit ici : ceux des tests sont tirés au hasard à chaque exécution et jamais affichés."""
+import site_build as SB
 import base64
 import json
 import os
@@ -116,7 +117,7 @@ def test_s2_cle_expiree_ou_autre_sel_ignoree(tmp_path):
 
 
 def test_s2_bouton_oublier_et_lisezmoi():
-    tpl = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+    tpl = SB.template()
     js = tpl[tpl.index("/*FORGET>*/"):tpl.index("/*<FORGET*/")]
     assert "localStorage.removeItem" in js and "sessionStorage.removeItem('screener_k')" in js and "location.reload()" in js
     assert 'id="forgetBtn"' in tpl and "Oublier cet appareil" in tpl

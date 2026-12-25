@@ -22,7 +22,7 @@ class Supa:
                       "u2": {"id": "u2", "email": "deux@example.org", "pw": "Mot-de-passe-2"}}
         self.rows, self.access, self.refresh = {}, {}, {}
         self.n, self.log, self.down, self.fail, self.missing = 0, [], False, None, set()
-        self.captcha, self.barrier = None, None
+        self.captcha, self.barrier, self.push = None, None, []
 
     def session(self, uid, exp=3600):
         with self.lock:
@@ -88,9 +88,18 @@ def _handler(S, conf):
                 return self.out(200, {"id": uid, "email": S.users[uid]["email"]})
             if u.path == "/auth/v1/logout":
                 return self.out(204)
+            if u.path == "/rest/v1/rpc/delete_my_account":  # comme la cascade de la base : la ligne et les abonnements partent avec le compte
+                with S.lock:
+                    S.rows.pop(uid, None)
+                    S.users.pop(uid)
+                    S.push = [x for x in S.push if x["user_id"] != uid]
+                    S.access = {k: v for k, v in S.access.items() if v[0] != uid}
+                return self.out(204)
+            if u.path == "/rest/v1/push_subs" and method == "GET":
+                return self.out(200, [{k: x[k] for k in q["select"].split(",")} for x in S.push if x["user_id"] == uid])
             if u.path != "/rest/v1/profiles":
                 return self.out(200, [])
-            cols = [c for c in (q.get("select") or "").split(",") if c]
+            cols = [c for c in (q.get("select") or "").split(",") if c and c != "*"]
             for c in [*cols, *(body or {})]:
                 if c in S.missing:
                     return self.out(400, {"code": "42703", "message": f"column profiles.{c} does not exist"})
@@ -114,7 +123,7 @@ def _handler(S, conf):
                         return self.out(200, [])
                     old.update(new)
                 elif old is None:
-                    S.rows[uid] = old = {"watchlist": [], "visits": {}, "portfolio": {}, "alerts": {}, "lang": None, **new, "user_id": uid}
+                    S.rows[uid] = old = {"watchlist": [], "visits": {}, "portfolio": {}, "alerts": {}, "saved": {}, "lang": None, **new, "user_id": uid}
                 elif "merge-duplicates" in prefer:
                     old.update(new)
                 else:

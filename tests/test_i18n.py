@@ -1,4 +1,5 @@
 """Lot 1.2 : version anglaise — dictionnaire, formats, détection du français codé en dur, parcours du site en anglais."""
+import site_build as SB
 import json
 import os
 import re
@@ -8,7 +9,7 @@ import sys
 
 import pytest
 
-from chrome import Chrome, need_chrome, served
+from chrome import Chrome, need_chrome, served, SLOW
 from jsengine import TPL, block, run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,8 +43,7 @@ def test_no_hardcoded_french_without_translation():
 
 def test_neutral_vocabulary():
     bad = re.compile(r"\b(acheter|vendre|opportunit\w*|à saisir|top picks?)\b", re.I)
-    for f in ("template.html", "knowledge.py"):
-        txt = open(os.path.join(ROOT, f), encoding="utf-8").read()
+    for f, txt in (("src/", SB.template()), ("knowledge.py", open(os.path.join(ROOT, "knowledge.py"), encoding="utf-8").read())):
         txt = re.sub(r"/\^\(a\|achat\|b\|buy\|acheter\)\$/|/\^\(v\|vente\|s\|sell\|vendre\)\$/", "", txt)  # lecture d'un CSV importé
         assert not bad.findall(txt), (f, bad.findall(txt)[:5])
     for k, v in EN.items():
@@ -153,7 +153,7 @@ def test_language_setting_and_performance_in_english():
         r["open"] = ch.js("""(()=>{const T=f=>{const t=performance.now();f();document.body.offsetHeight;return performance.now()-t;};
           const a=%s.map(id=>{const t=T(()=>openDetail(id));closeDetail();return t;});return a.sort((x,y)=>x-y)[a.length>>1];})()""" % ids)
         print("EN", r)
-        assert r["list"] < 50 and r["weights"] < 150 and r["open"] < 200, r
+        assert r["list"] < 50 * SLOW and r["weights"] < 150 * SLOW and r["open"] < 200 * SLOW, r
 
 
 @need_chrome

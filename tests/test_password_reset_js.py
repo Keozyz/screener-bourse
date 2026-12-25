@@ -1,9 +1,10 @@
 """Mot de passe oublié / changement de mot de passe."""
+import site_build as SB
 from pathlib import Path
 
 from tests.jsengine import run
 
-TPL = (Path(__file__).resolve().parent.parent / "template.html").read_text(encoding="utf-8")
+TPL = SB.template()
 
 
 def _fn(name):

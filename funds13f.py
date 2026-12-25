@@ -24,6 +24,7 @@ from lxml import etree
 
 import events as EV
 import segments as S
+import sources as SRC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(ROOT, "fonds_13f.json")
@@ -130,7 +131,7 @@ def merge(filings):
 
 def collect():
     prev = EV.load(OUT)
-    raw, meta = prev.get("raw") or {}, {}
+    raw, meta, got = prev.get("raw") or {}, {}, 0
     cu, ftd = cusips(prev)
     for f in funds():
         r = S.get(f"https://data.sec.gov/submissions/CIK{f['cik']:010d}.json")
@@ -139,6 +140,7 @@ def collect():
             if f["k"] in (prev.get("meta") or {}):
                 meta[f["k"]] = prev["meta"][f["k"]]
             continue
+        got += 1
         x = r.json()["filings"]["recent"]
         rows = [(p, d, a) for t, p, d, a in zip(x["form"], x["reportDate"], x["filingDate"], x["accessionNumber"]) if t in ("13F-HR", "13F-HR/A")]
         pers = sorted({p for p, _, _ in rows}, reverse=True)[:2]
@@ -161,6 +163,7 @@ def collect():
     with open(tmp, "w", encoding="utf-8") as g:
         json.dump(out, g, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, OUT)
+    SRC.mark("funds", got, S.NET)
     S.log(f"  {len(meta)} fonds, {len(used)} dépôts, {len(have)} titres, dont {len(have & set(cu))} avec un symbole")
 
 

@@ -78,6 +78,17 @@ begin
   if public.push_claim(a, array['test|6']) <> 0 then raise exception 'ECHEC 14 : sixième envoi accepté'; end if;
   if public.push_claim(b, array['test|1']) <> 1 or public.push_claim(b, array['test|1']) <> 0 then raise exception 'ECHEC 15 : doublon accepté'; end if;
 
-  raise exception 'CONTROLES REUSSIS (15 sur 15). Cette erreur est voulue : elle annule les donnees de test.';
+  -- « Supprimer mon compte » : A efface tout ce qui le concerne, rien chez B
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  perform public.delete_my_account();
+  reset role;
+  select (select count(*) from auth.users where id = a) + (select count(*) from public.profiles where user_id = a) + (select count(*) from public.push_subs where user_id = a)
+       + (select count(*) from public.push_sent where user_id = a) + (select count(*) from public.push_keys where user_id = a) into n;
+  if n <> 0 then raise exception 'ECHEC 16 : % ligne(s) de A restent après la suppression du compte', n; end if;
+  if (select count(*) from auth.users where id = b) <> 1 or (select count(*) from public.push_sent where user_id = b) <> 1 then raise exception 'ECHEC 17 : la suppression de A a touché B'; end if;
+
+  raise exception 'CONTROLES REUSSIS (17 sur 17). Cette erreur est voulue : elle annule les donnees de test.';
 end;
 $$;

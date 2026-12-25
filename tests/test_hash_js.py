@@ -1,4 +1,4 @@
-"""État de la vue dans l'adresse : encodage / décodage du hash (template.html)."""
+"""État de la vue dans l'adresse : encodage / décodage du hash (src/)."""
 import json
 
 from jsengine import block, run

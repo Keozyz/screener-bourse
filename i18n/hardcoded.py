@@ -1,4 +1,4 @@
-"""Détecte le texte français codé en dur dans template.html qui n'a pas de traduction dans i18n/en.json.
+"""Détecte le texte français codé en dur dans src/ qui n'a pas de traduction dans i18n/en.json.
 
 Découpe le gabarit en fragments de texte (entre balises, chaînes JavaScript, morceaux de gabarits `…${}…`),
 garde ceux qui ont l'air français, remplace nombres et dates par {n} comme le fait la page, et cherche chaque
@@ -14,6 +14,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import site_build as SB  # noqa: E402
 
 MON = (r"janv\.?|févr\.?|mars|avr\.?|mai|juin|juil\.?|août|sept\.?|oct\.?|nov\.?|déc\.?|janvier|février|avril|juillet|"
        r"septembre|octobre|novembre|décembre")
@@ -52,7 +54,7 @@ def fragments(tpl):
 
 
 def main():
-    tpl = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+    tpl = SB.template()
     en = json.load(open(os.path.join(HERE, "en.json"), encoding="utf-8"))
     hay = "\n".join(norm(k) for k in en)
     ign = set()

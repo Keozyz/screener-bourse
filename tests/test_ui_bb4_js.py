@@ -1,8 +1,9 @@
 """Bugs d'interface : couronnes nordiques toutes affichées « kr » (NOK, SEK, DKK confondues) ;
 liste filtrée sans résultat : tableau vide sans explication."""
+import site_build as SB
 from pathlib import Path
 
-TPL = (Path(__file__).resolve().parent.parent / "template.html").read_text(encoding="utf-8")
+TPL = SB.template()
 
 
 def test_couronnes_distinguees():

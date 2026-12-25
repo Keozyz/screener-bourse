@@ -19,6 +19,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+import filtres
 import freshness as FR
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -33,10 +34,10 @@ MIN_BUY = 10000    # dollars : en dessous, souvent un réinvestissement de divid
 MAX_CALLS = 60     # appels au plus par mise à jour
 
 
-def sessions_before(day, n, mkt):
+def sessions_before(day, n, sym):
     while n:
         day -= timedelta(days=1)
-        if FR.is_session(day, mkt):
+        if FR.is_open(sym, day):
             n -= 1
     return day
 
@@ -55,13 +56,12 @@ def facts(companies, etfs, now=None):
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(FR.ZoneInfo("Europe/Paris")).date()
     old, iso = (today - timedelta(days=FRESH)).isoformat(), today.isoformat()
-    done = {m: FR.expected_session(m, now).isoformat() for m in ("US", "EU")}  # jamais une séance en cours
     out = []
     for c in list(companies) + list(etfs or []):
         i, mkt, ld = c["id"], FR.market_of(c["id"]), c.get("last_date") or ""
         if c.get("stale"):
             continue
-        if old <= ld <= done[mkt]:
+        if old <= ld <= FR.expected_session(mkt, now, i).isoformat():  # jamais une séance en cours
             v = c.get("chg_1d")
             if v is not None and MIN_MOVE <= abs(v) <= MAX_MOVE["etf" if c.get("etf") else "co"]:
                 out.append(["mv", i, ld, round(v, 4)])
@@ -75,7 +75,7 @@ def facts(companies, etfs, now=None):
             out.append(["exp", i, iso, 0 if c.get("ne_est") is False else 1])
         ex = c.get("ex_div")
         if ex and iso < ex <= (today + timedelta(days=10)).isoformat():
-            d = sessions_before(date.fromisoformat(ex), 2, mkt)
+            d = sessions_before(date.fromisoformat(ex), 2, i)
             if d <= today:
                 out.append(["div", i, d.isoformat(), ex])
         day = {}
@@ -147,10 +147,11 @@ def send(env=None, post=None, now=None):
             return r.status_code, r.text
     tk, t = tickers(), (now or time.time()) - SEND
     L = [f + [tk.get(f[1]) or f[1].split(".")[0]] for f in load() if f[4] >= t]
+    table = filtres.recent(36 * 3600, now)
     after, users, sent = "", 0, 0
     for _ in range(MAX_CALLS):
         try:
-            code, text = post(url + "/functions/v1/alertes", json.dumps({"facts": L, "after": after}).encode(),
+            code, text = post(url + "/functions/v1/alertes", json.dumps({"facts": L, "after": after, "table": table}, separators=(",", ":")).encode(),
                               {"x-alert-secret": secret, "Content-Type": "application/json"})
             r = json.loads(text) if code == 200 else None
         except Exception as e:

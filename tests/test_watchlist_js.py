@@ -1,4 +1,4 @@
-"""Ma liste (watchlist) : lecture tolérante du stockage local et performance depuis l'ajout (template.html)."""
+"""Ma liste (watchlist) : lecture tolérante du stockage local et performance depuis l'ajout (src/)."""
 import json
 
 from jsengine import block, run

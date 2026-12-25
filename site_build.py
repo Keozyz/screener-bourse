@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Mode « site » : page légère + données découpées, chargées à la demande.
 
-    web/index.html              interface (template.html) + petit script de chargement
+    web/index.html              interface (src/, assemblée par template()) + petit script de chargement
     web/data/main.json          liste, notes, thèmes, marchés, actualités (accueil, listes, cartes)
     web/data/charts/<id>.json   détail d'une fiche : graphique, actualités de la société, description,
                                 ventilation du CA, séries financières… chargé à l'ouverture de la fiche
@@ -15,8 +15,10 @@ import re
 import shutil
 
 # Champs utilisés uniquement dans la fiche société (gros volumes) -> fichiers par société
-DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "tgt_d", "tr_ytd", "tr_1y")
+DETAIL_KEYS = ("chart", "news", "summary", "seg", "tech_checks", "series", "piotroski_detail", "qseries", "val_hist", "hist", "ops", "logo", "res", "dvh", "dvr", "shy", "ins", "f13", "mo", "vc", "tgt_d", "tr_ytd", "tr_1y")
 ETF_DETAIL = ("chart", "mo", "sec", "top", "dvr", "hs", "logo")  # lot 6 : fiche ETF
+# champs de la collecte que la page ne lit nulle part (aucun ne sert à la note) : gardés dans data/screener.json, pas envoyés
+PAGE_DROP = ("ebitda", "fcf_cagr3", "chg_5d", "eps_q_growth", "div_5y_avg", "founded", "pea_reason", "sk_nq")
 APP_OPEN = "<script>\nconst DATA = "
 ENC_MARK = "/*__ENC__*/false"
 
@@ -116,19 +118,46 @@ def file_id(cid):
     return re.sub(r"[^A-Za-z0-9._-]", "_", cid)
 
 
+def template():
+    """Page complète : src/page.html, où chaque ligne « /*@@ fichier */ » est remplacée par ce fichier de src/, tel quel et dans l'ordre."""
+    def rd(name):
+        with open(os.path.join(ROOT, "src", name), encoding="utf-8") as f:
+            return f.read()
+    return re.sub(r"(?m)^/\*@@ (\S+) \*/\n", lambda m: rd(m[1]), rd("page.html"))
+
+
+def small_chart(v, levels=44):
+    """Mini-graphique de 22 px de haut : 45 niveaux suffisent. Le sens (dernier point au-dessus ou au-dessous du premier) est conservé."""
+    if not v or len(v) < 2:
+        return None
+    a, r = min(v), max(v) - min(v)
+    q = [round((x - a) / r * levels) if r else 0 for x in v]
+    if v[-1] < v[0] and q[-1] >= q[0]:
+        q[0] = q[-1] + 1
+    return q
+
+
+def sparks(details):
+    """Retire les mini-graphiques des détails -> {id: niveaux} (data/spark.json, lu après l'affichage de la liste)."""
+    return details.pop("__spark__", None) or {}
+
+
 def split_payload(payload):
     """-> (données principales, {id: détail de la fiche})."""
     main, details = dict(payload), {}
     comps = []
     for c in payload.get("companies", []):
         details[c["id"]] = {k: c[k] for k in DETAIL_KEYS if k in c}
-        comps.append({k: v for k, v in c.items() if k not in DETAIL_KEYS})
+        comps.append({k: v for k, v in c.items() if k not in DETAIL_KEYS and k not in PAGE_DROP and k != "spark"})
     main["companies"] = comps
     if payload.get("etfs"):  # lot 6 : une ligne par ETF dans la page ; graphique, répartition et positions à l'ouverture de la fiche
-        main["etfs"] = [{k: v for k, v in e.items() if k not in ETF_DETAIL} for e in payload["etfs"]]
+        main["etfs"] = [{k: v for k, v in e.items() if k not in ETF_DETAIL and k != "spark"} for e in payload["etfs"]]
         for e in payload["etfs"]:
             assert e["id"] not in details, f"ETF et société de même code : {e['id']}"
             details[e["id"]] = {k: e[k] for k in ETF_DETAIL if k in e}
+    small = {c["id"]: small_chart(c["spark"]) for c in [*payload.get("companies", []), *(payload.get("etfs") or [])] if c.get("spark")}
+    if small:
+        details["__spark__"] = {k: v for k, v in small.items() if v}
     hold = main.pop("ehold", None)
     if hold:
         details["__ehold__"] = hold
@@ -158,6 +187,9 @@ def split_payload(payload):
     pages = main.pop("fpages", None)  # lot 5.2 : pages des fonds, lues seulement à leur ouverture
     if pages:
         details["__funds__"] = pages
+    ft = main.pop("ftable", None)  # valeurs des filtres aux deux dernières séances, lues seulement si une alerte en dépend
+    if ft:
+        details["__ftable__"] = ft
     al = main.pop("alerts", None)  # lot 7 : faits des 14 derniers jours, lus par le centre d'alertes
     if al:
         details["__alerts__"] = al
@@ -169,7 +201,7 @@ def split_payload(payload):
 
 def app_shell(template):
     """Interface du mode site : le script principal attend DATA (chargé par BOOT)."""
-    assert template.count(APP_OPEN) == 1, "script principal introuvable dans template.html"
+    assert template.count(APP_OPEN) == 1, "script principal introuvable dans src/page.html"
     html = template.replace("/*__DATA__*/null", "window.__DATA__")
     html = html.replace("\n<title>", "\n" + PWA_HEAD + "\n<title>", 1)  # mode site seulement (le fichier unique n'a pas d'icônes à côté)
     html = html.replace(APP_OPEN, '<script type="text/x-screener-app" id="app">\nconst DATA = ', 1)
@@ -209,6 +241,8 @@ def write_site(payload, template, out_dir, live=None):
     pages = details.pop("__funds__", None)
     if pages:
         put("data/funds.json", dumps(pages))
+    put("data/spark.json", dumps(sparks(details)))
+    put("data/table.json", dumps(details.pop("__ftable__", None) or {}))
     put("data/alerts.json", dumps(details.pop("__alerts__", None) or {"f": []}))
     hold = details.pop("__ehold__", None)
     if hold:  # compositions complètes : chevauchement et transparence du portefeuille, un fichier par ETF

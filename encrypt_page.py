@@ -57,11 +57,11 @@ var PL=(function(){if(!__I18N__)return "fr";var s=null;try{s=localStorage.getIte
   return /^fr\b/i.test(navigator.language||"fr")?"fr":"en";})();
 var T=PL==="en"?{title:"ScreenX — protected access",intro:"Restricted access. Enter the password you were given.",pw:"Password",
   remember:"Remember on this device (30 days)",open:"Open",upd:"Prices updated every weekday evening, news every 30 minutes (last update: __DATE__).",
-  dec:"Decrypting…",bad:"Incorrect password.",wait:"Incorrect password. Try again in {n} s.",framed:"For security, ScreenX is not displayed inside another site. ",
+  dec:"Decrypting…",net:"The site cannot be reached right now. Check your connection, then try again.",bad:"Incorrect password.",wait:"Incorrect password. Try again in {n} s.",framed:"For security, ScreenX is not displayed inside another site. ",
   newtab:"Open ScreenX in a new tab"}
  :{title:"ScreenX — accès protégé",intro:"Accès réservé. Saisissez le mot de passe qui vous a été communiqué.",pw:"Mot de passe",
   remember:"Se souvenir sur cet appareil (30 jours)",open:"Ouvrir",upd:"Cours mis à jour chaque soir de semaine, actualités toutes les 30 minutes (dernière mise à jour : __DATE__).",
-  dec:"Déchiffrement…",bad:"Mot de passe incorrect.",wait:"Mot de passe incorrect. Nouvel essai possible dans {n} s.",framed:"Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",
+  dec:"Déchiffrement…",net:"Le site est injoignable pour le moment. Vérifiez votre connexion, puis réessayez.",bad:"Mot de passe incorrect.",wait:"Mot de passe incorrect. Nouvel essai possible dans {n} s.",framed:"Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",
   newtab:"Ouvrir ScreenX dans un nouvel onglet"};
 document.documentElement.lang=PL;document.title=T.title;
 [].forEach.call(document.querySelectorAll("[data-i]"),function(el){el.textContent=T[el.getAttribute("data-i")];});
@@ -76,11 +76,11 @@ if(window.__FRAMED){ // S3 : page intégrée dans un cadre (clickjacking) : ni f
 }else{
 const SALT="__SALT__",IV="__IV__",IT=__ITER__,CT="__CT__",KEY="screener_key___SALTV__",TTL=30*864e5; // S2 : clé mémorisée 30 jours, nom lié à la version du sel
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function open_(raw){
+async function open_(raw,done){
   const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
   const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(IV)},key,b64(CT));
   const html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  document.open();document.write(html);document.close();
+  if(done)done();document.open();document.write(html);document.close();
 }
 async function derive(pw){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
@@ -94,19 +94,19 @@ const saved=(()=>{const v=LS.get(KEY);if(!v)return null;
   try{const o=JSON.parse(v);if(o&&typeof o.k==="string"&&typeof o.exp==="number"&&o.exp>Date.now()&&o.exp<=Date.now()+TTL)return o.k;}catch(e){}
   LS.rm(KEY);return null;})(); // expirée ou illisible : supprimée
 __SITE_OPEN__
-if(saved){open_(b64(saved)).catch(()=>LS.rm(KEY));}
+if(saved){open_(b64(saved)).catch(x=>{if(x.net)document.getElementById("e").textContent=T.net;else LS.rm(KEY);});}
 document.getElementById("f").onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById("b"),er=document.getElementById("e");
   b.disabled=true;b.textContent=T.dec;er.textContent="";
   const remember=document.getElementById("r").checked;
   try{const raw=await derive(document.getElementById("p").value);
-    if(remember)LS.set(KEY,JSON.stringify({k:btoa(String.fromCharCode(...raw)),exp:Date.now()+TTL}));
-    await open_(raw);
-  }catch(x){ // attente croissante après chaque essai raté (1 s, 2 s, 4 s… jusqu'à 30 s)
+    await open_(raw,()=>{LS.rm("screener_fail"); // mémorisé seulement si le mot de passe est bon
+      if(remember)LS.set(KEY,JSON.stringify({k:btoa(String.fromCharCode(...raw)),exp:Date.now()+TTL}));});
+  }catch(x){
+    if(x.net){b.disabled=false;b.textContent=T.open;er.textContent=T.net;return;} // attente croissante après chaque essai raté (1 s, 2 s, 4 s… jusqu'à 30 s)
     const n=(+LS.get("screener_fail")||0)+1;LS.set("screener_fail",n);
     const w=Math.min(30,2**Math.min(n-1,5));er.textContent=T.wait.replace("{n}",w);
-    setTimeout(()=>{b.disabled=false;b.textContent=T.open;er.textContent=T.bad;},w*1000);return;}
-  LS.rm("screener_fail");
+    setTimeout(()=>{b.disabled=false;b.textContent=T.open;er.textContent=T.bad;},w*1000);}
 };
 }
 </script></body></html>"""
@@ -114,15 +114,15 @@ document.getElementById("f").onsubmit=async e=>{
 
 # Mode site : l'interface est dans app.bin ; la clé est gardée pour la session (sessionStorage) afin
 # que l'interface déchiffre data/main.json.bin et les fiches data/charts/*.json.bin.
-SITE_OPEN = r"""async function open_(raw){
+SITE_OPEN = r"""async function open_(raw,done){
   const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
-  const r=await fetch("app.bin?v="+Date.now()); if(!r.ok) throw new Error("app.bin "+r.status);
-  const b=new Uint8Array(await r.arrayBuffer());
+  let b;try{const r=await fetch("app.bin?v="+Date.now()); if(!r.ok) throw new Error("app.bin "+r.status);
+    b=new Uint8Array(await r.arrayBuffer());}catch(x){x.net=true;throw x;} // panne ou publication en cours : ce n'est pas le mot de passe
   const gz=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12));
   window.__screener_k=btoa(String.fromCharCode(...raw)); // gardée aussi en mémoire si le stockage est bloqué
   try{sessionStorage.setItem("screener_k",window.__screener_k);}catch(e){}
   const html=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  document.open();document.write(html);document.close();
+  if(done)done();document.open();document.write(html);document.close();
 }"""
 ENC_MARK = "/*__ENC__*/false"
 
@@ -157,7 +157,7 @@ def decrypt_blob(key, blob):
 
 
 def i18n_flag(html):
-    """Version anglaise activée dans l'interface (FEATURES.i18n de template.html) : la page de mot de passe suit."""
+    """Version anglaise activée dans l'interface (FEATURES.i18n de src/) : la page de mot de passe suit."""
     if isinstance(html, bytes):
         html = html.decode("utf-8", "replace")
     m = re.search(r"const FEATURES=\{i18n:(true|false)\}", html or "")
@@ -169,7 +169,7 @@ def password_page(salt, iv=b"", ct=b"", site=False, i18n=False):
     date = os.environ.get("PAGE_DATE", "")
     page = PAGE
     if site:  # remplace la fonction open_ (contenu chiffré inline) par la version qui lit app.bin
-        a = page.index("async function open_(raw){")
+        a = page.index("async function open_(raw,done){")
         b = page.index("}\n", page.index("document.close();", a)) + 2
         page = page[:a] + page[b:]
     page = page.replace("__SITE_OPEN__", SITE_OPEN if site else "").replace("__PWA__", SB.PWA_HEAD if site else "")
@@ -255,6 +255,9 @@ def encrypt_site(src_dir, dst_dir, pw):
             data = open(src, "rb").read()
             if rel == "index.html":
                 rel, data = "app.bin", data.replace(ENC_MARK.encode(), b"true").replace(SUPA_MARK, supa_config(), 1)
+                # connexions limitées au projet Supabase du site (ou à aucun), et non à tous ceux de supabase.co
+                url = (json.loads(supa_config()) or {}).get("url", "")
+                data = data.replace(b" https://*.supabase.co", (" " + url).encode() if url else b"", 1)
                 assert b"const ENC=true" in data, "marqueur de chiffrement absent de index.html"
             else:
                 rel += ".bin"

@@ -1,0 +1,8 @@
+{
+"Le compte, l'adresse e-mail, la liste, les notes, le portefeuille, les filtres, les alertes et les abonnements aux notifications enregistrés en ligne sont effacés définitivement.": "The account, the email address, the list, the notes, the portfolio, the filters, the alerts and the notification subscriptions saved online are permanently erased.",
+"Effacer aussi la liste, les notes et les alertes de cet appareil": "Also erase the list, the notes and the alerts on this device",
+"Télécharger mes données": "Download my data",
+"Télécharger les données de cet appareil": "Download the data on this device",
+"Vos données ont été téléchargées.": "Your data has been downloaded.",
+"Votre adresse e-mail, votre liste et vos notes, votre portefeuille, vos filtres et vues, vos réglages d'alertes, la date de vos dernières visites et vos abonnements aux notifications sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.": "Your email address, your list and notes, your portfolio, your filters and views, your alert settings, the date of your last visits and your notification subscriptions are stored (Supabase service). Passwords are never visible to the site."
+}

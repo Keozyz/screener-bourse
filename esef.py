@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import requests
+import sources as SRC
 from lxml import html as LH
 
 CACHE = "data/cache/esef"
@@ -30,6 +31,7 @@ try:
 except (OSError, ValueError):
     SEATS = {}
 S = requests.Session()
+NET = [0, 0]  # requêtes réussies, requêtes en échec
 S.headers.update({"User-Agent": "screener-bourse research script"})
 
 BLOCKS = {  # concept -> type de ventilation par défaut
@@ -65,6 +67,7 @@ def get(url, **kw):
         try:
             r = S.get(url, timeout=90, **kw)
             if r.status_code == 200:
+                NET[0] += 1
                 return r
             if r.status_code in (429, 500, 502, 503, 504):
                 time.sleep(3 + 4 * attempt)
@@ -72,6 +75,7 @@ def get(url, **kw):
             return None
         except requests.RequestException:
             time.sleep(3)
+    NET[1] += 1
     return None
 
 
@@ -474,7 +478,7 @@ def main(only=None):
                 res[cid] = {"A": A, "A_date": max(A["total"]), "src": "esef", "cur": cur}
             if k % 100 == 0:
                 log(f"  {k}/{len(comps)}")
-    json.dump({"updated": time.time(), "items": res}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("esef", OUT, res, NET)
     n = lambda k: sum(1 for v in res.values() if v["A"].get(k))
     log(f"  {len(res)} sociétés avec une ventilation · divisions {n('segments')} · zones {n('geo')} · produits {n('products')}")
 

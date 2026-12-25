@@ -11,6 +11,7 @@ import re
 import unicodedata
 
 import requests
+import sources as SRC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(ROOT, "france_fr1b.json")
@@ -52,6 +53,7 @@ def members(get=requests.get, log=print):
     except requests.RequestException as e:
         log("  liste BOFiP injoignable :", type(e).__name__)
     known = [n for n in names if norm(n) in by]
+    SRC.mark("france", len(known))
     if len(known) < 80:  # page changée ou injoignable
         if names:
             log(f"  ALERTE liste BOFiP : {len(known)} noms reconnus sur {len(names)}, version enregistrée conservée")

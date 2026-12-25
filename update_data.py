@@ -29,6 +29,7 @@ import os
 import sys
 import time
 import warnings
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -48,6 +49,7 @@ import sector_kpi as SK
 import site_build as SB
 import score_perf as SPF
 import snapshots as SN
+import valcurve as VC
 import valhist as VH
 import alerts as AL
 import etf as ETF
@@ -60,6 +62,9 @@ import insiders as INS
 P = get_provider()  # source des données de marché (data_provider/, yfinance par défaut)
 from scoring import FIN_SECTORS, WEIGHTS, score
 import build_check as BC
+import filtres
+import garde
+import sources as SRC
 import hist_rules as HR
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -69,7 +74,6 @@ CACHE_DIR = os.path.join(DATA_DIR, "cache")
 FIN_DIR = os.path.join(CACHE_DIR, "fin")
 Q_DIR = os.path.join(CACHE_DIR, "quarterly")
 A_DIR = os.path.join(CACHE_DIR, "annual")
-TEMPLATE = os.path.join(ROOT, "template.html")
 OUTPUT_HTML = os.environ.get("SCREENER_HTML") or os.path.join(ROOT, "screener.html")
 OUTPUT_SITE = os.environ.get("SCREENER_SITE") or os.path.join(ROOT, "web")  # mode site (défaut)
 SINGLE_FILE = False  # --single-file : tout dans screener.html (ancien mode)
@@ -738,6 +742,7 @@ def fx_history(prev=None):
             raise ValueError(f"{len(cl)} séances seulement")
         d0 = cl.index[0]
         out = {"d0": d0.strftime("%Y-%m-%d"), "dt": [int((d - d0).days) for d in cl.index], "v": [round(float(x), 5) for x in cl]}
+        SRC.mark("change", len(cl))
         log(f"Taux EUR/USD : {len(cl)} séances depuis {out['d0']}")
         return out
     except Exception as e:
@@ -890,11 +895,11 @@ def refresh_stale(out, now=None):
     """Retélécharge, avec des bornes explicites (end exclusif = demain), les titres dont la dernière
     séance est antérieure à la séance attendue sur leur place. Journalise le retard restant."""
     now = now or datetime.now(timezone.utc)
-    exp = {m: FR.expected_session(m, now) for m in FR.MARKETS}
-    stale = [s for s, df in out.items() if df is not None and (_last_close_date(df) or date.min) < exp[FR.market_of(s)]]
+    exp = {s: FR.expected_session(FR.market_of(s), now, s) for s in out}  # chaque place a son calendrier
+    stale = [s for s, df in out.items() if df is not None and (_last_close_date(df) or date.min) < exp[s]]
     if not stale:
         return []
-    log(f"  {len(stale)} titres sans la séance attendue ({ {m: d.isoformat() for m, d in exp.items()} }) : nouvel essai…")
+    log(f"  {len(stale)} titres sans la séance attendue ({ {d.isoformat(): n for d, n in Counter(exp[s] for s in stale).items()} }) : nouvel essai…")
     start = (now - timedelta(days=740)).strftime("%Y-%m-%d")
     end = (now + timedelta(days=1)).strftime("%Y-%m-%d")
     for i in range(0, len(stale), 50):
@@ -910,12 +915,12 @@ def refresh_stale(out, now=None):
                 continue
             if (_last_close_date(x) or date.min) > (_last_close_date(out[s]) or date.min):
                 out[s] = x
-    late = lambda s: (_last_close_date(out[s]) or date.min) < exp[FR.market_of(s)]
+    late = lambda s: (_last_close_date(out[s]) or date.min) < exp[s]
     todo = [s for s in stale if late(s) and _last_close_date(out[s])]
 
     def one(s):
         try:
-            return s, add_last_session(out[s], P.last_quote(s), exp[FR.market_of(s)])
+            return s, add_last_session(out[s], P.last_quote(s), exp[s])
         except Exception:
             return s, None
     if todo:
@@ -1060,14 +1065,19 @@ def attach_news(payload):
         out["companies"] = [dict(c, hist=hist[c["id"]]) if c["id"] in hist else c for c in out.get("companies", [])]
     rules = FI.load("retenue_source.json")  # lot 4 : siège légal, PEA indicatif, retenue à la source
     out["tax"] = FI.compact(rules)
+    out["sources"] = SRC.table()
     out["companies"] = FI.attach(out.get("companies", []), FI.load("sieges.json"), {k: v["pays"] for k, v in rules["pays"].items()}, FI.overrides())
     today = datetime.now().date()  # lot 5 : transactions des dirigeants et positions des fonds suivis (SEC)
     out["companies"] = INS.attach(out["companies"], load_json(os.path.join(DATA_DIR, "insiders.json"), {}), today)
     out["companies"], out["funds"], out["fpages"], out["f13_cov"] = F13.attach(out["companies"], load_json(os.path.join(DATA_DIR, "funds13f.json"), {}))
+    out["refused"] = garde.last_refusal()
     if os.path.exists(ETF.OUT):  # lot 6 : ETF, compositions (N-PORT, SEC) et séries mensuelles du simulateur
         out["companies"], out["etfs"], out["ehold"], out["fx_m"], out["ealias"] = ETF.attach(out["companies"])
+    curves = {c["id"]: VC.curve(c, c.get("hist"), c.get("mo"), out.get("fx_m")) for c in out["companies"]}  # PER et VE/EBITDA dans le temps
+    out["companies"] = [dict(c, vc=curves[c["id"]]) if curves[c["id"]] else c for c in out["companies"]]
     try:
         out["alerts"] = AL.build(out["companies"], out.get("etfs"))
+        out["ftable"] = filtres.build(out["companies"], out.get("etfs"), out.get("fx"))
     except Exception as e:  # jamais bloquant pour la publication
         log("Alertes indisponibles :", repr(e))
     return out
@@ -1076,8 +1086,7 @@ def attach_news(payload):
 def build_html(payload, collected=False):
     """collected=True : la page suit une collecte (complète ou du jour), la date de génération doit être neuve."""
     payload = attach_news(payload)
-    with open(TEMPLATE, encoding="utf-8") as f:
-        tpl = f.read()
+    tpl = SB.template()
     try:
         BC.check(payload, tpl, os.path.join(DATA_DIR, "last_build.json"), require_new=collected)
     except BC.BuildError as e:
@@ -1085,15 +1094,17 @@ def build_html(payload, collected=False):
         sys.exit(2)
     if not SINGLE_FILE:
         sizes = SB.write_site(payload, tpl, OUTPUT_SITE, live=load_json(os.path.join(DATA_DIR, "live.json"), None))
-        charts = sum(v for k, v in sizes.items() if k.startswith("data/charts/"))
+        charts = [v for k, v in sizes.items() if k.startswith("data/charts/")]
         log(f"Site écrit : {OUTPUT_SITE} (index.html {sizes['index.html'] / 1e3:.0f} Ko, data/main.json "
-            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 3} fiches {charts / 1e6:.1f} Mo)")
+            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(charts)} fiches {sum(charts) / 1e6:.1f} Mo)")
         return
     data = json.dumps({k: v for k, v in payload.items() if k != "base"}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
         f.write(tpl.replace("/*__DATA__*/null", data).replace("/*__I18N_EN__*/{}", SB.dumps(SB.i18n_en()).replace("</", "<\\/"), 1))
     log(f"Tableau de bord écrit : {OUTPUT_HTML}")
 
+
+REFUSED = 3  # code de sortie : collecte complète refusée, page construite avec les données précédentes
 
 COMPACT_DROP = ("long_name", "yahoo_sector", "yahoo_industry", "city", "equity")
 
@@ -1128,6 +1139,7 @@ def quick_update():
         return False
     syms = [c["id"] for c in rows]
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    SRC.mark("cours", sum(1 for s in syms if _last_close_date(hist.get(s)) and s not in STALE))
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
     ok = repriced = 0
     spl = split_history(syms, hist, weekly, {r["id"]: r.get("spl") for r in rows})
@@ -1180,6 +1192,7 @@ def main():
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--html-only", action="store_true")
     ap.add_argument("--quick", action="store_true", help="cours et signaux du jour seulement")
+    ap.add_argument("--accepter", action="store_true", help="publier la collecte complète même si le garde-fou la refuse (changement voulu)")
     ap.add_argument("--single-file", action="store_true",
                     help="un seul fichier screener.html (sinon : site web/ avec données chargées à la demande)")
     args = ap.parse_args()
@@ -1195,6 +1208,7 @@ def main():
 
     t0 = time.time()
     sp, st = get_sp500(), get_stoxx600()
+    SRC.mark("sp500", len(sp))
     if args.limit:
         sp, st = sp[: args.limit], st[: args.limit]
     if args.tickers:
@@ -1209,6 +1223,7 @@ def main():
     syms = [u["id"] for u in universe]
 
     hist = download_history(syms + [v["bench"] for v in INDICES.values()])
+    SRC.mark("cours", sum(1 for s in syms if _last_close_date(hist.get(s)) and s not in STALE))
     monthly = download_monthly(syms)
     weekly = download_weekly(syms + [v["bench"] for v in INDICES.values()])
 
@@ -1229,6 +1244,7 @@ def main():
             for s, res in zip(missing, ex.map(fetch_info, missing)):
                 infos[s] = res
 
+    SRC.mark("comptes", sum(map(bool, infos.values())))
     today = date.today()
     no_date = [s for s in syms if infos.get(s) and not RT.pick_next_earnings(infos[s], today)]
     if no_date:
@@ -1362,6 +1378,15 @@ def main():
             markets[k] = {kk: t.get(kk) for kk in MARKET_KEYS}
     now = datetime.now()
     generated = now.strftime("%Y-%m-%d %H:%M")
+    why = garde.compare(prev_payload.get("companies") or [], companies, failed) if not (args.limit or args.tickers) else []
+    if why and not args.accepter:  # chute anormale : rien n'est écrasé, la page repart des données précédentes
+        for w in why:
+            log("ALERTE collecte refusée :", w)
+        print("::warning::Collecte complète refusée par le garde-fou, données précédentes conservées", flush=True)
+        garde.refuse(why, generated)
+        build_html(prev_payload)
+        sys.exit(REFUSED)
+    garde.accept()
     previous = history_and_previous(companies, generated)
     sperf = score_tracking(companies, hist)
     fr = FR.report(companies, markets)

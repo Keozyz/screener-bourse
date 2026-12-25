@@ -55,10 +55,12 @@ def load_parts():
 
 def build():
     base = load_parts()
-    harvested = {}
+    harvested, clone = {}, False
     hp = os.path.join(HERE, "harvest.json")
     if os.path.exists(hp):
         harvested = json.load(open(hp, encoding="utf-8"))
+    elif os.path.exists(os.path.join(HERE, "en.json")):  # clone neuf : le recensement n'est pas versionné, le dictionnaire si
+        harvested, clone = json.load(open(os.path.join(HERE, "en.json"), encoding="utf-8")), True
     out = dict(base)
     # libellés composés : ceux recensés, plus ceux de chaque sélection et de chaque thème traduits
     keys = set(harvested)
@@ -67,7 +69,7 @@ def build():
             for fr, _ in PREFIXES[:4]:
                 n = len(re.findall(r"\{\d+\}", fr))
                 keys.add(fr + shift(k, n))
-    fr1b = {"France: over {0} · " + k[len("S&P {0} · "):] for k in harvested if k.startswith("S&P {0} · ")}  # mêmes pages, univers français
+    fr1b = set() if clone else {"France: over {0} · " + k[len("S&P {0} · "):] for k in harvested if k.startswith("S&P {0} · ")}  # mêmes pages, univers français
     for k in keys | fr1b:
         if k not in out:
             v = compose(k, base)

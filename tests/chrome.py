@@ -35,6 +35,7 @@ def chrome_path():
     return None
 
 
+SLOW = float(os.environ.get("TESTS_LENTEUR") or 1)  # seuils de vitesse élargis sur une machine partagée (GitHub) ; 1 ici
 need_chrome = pytest.mark.skipif(chrome_path() is None, reason="Chrome absent")
 
 
@@ -74,7 +75,7 @@ class Chrome:
         self.proc = subprocess.Popen(
             [exe, "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
              "--disable-gpu", "--disable-extensions", "--mute-audio", "--lang=fr-FR", "--accept-lang=fr-FR,fr", f"--user-data-dir={self.tmp}",
-             f"--window-size={self.size[0]},{self.size[1]}", "about:blank"],
+             f"--window-size={self.size[0]},{self.size[1]}", *(("--no-sandbox", "--disable-dev-shm-usage") if os.environ.get("CI") else ()), "about:blank"],
             preexec_fn=child, close_fds=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(r1)
         os.close(w2)

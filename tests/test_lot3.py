@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 import pandas as pd
 
 import events as EV
-from chrome import Chrome, need_chrome, served
+from chrome import Chrome, need_chrome, served, SLOW
 from jsengine import TPL, block, run
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -200,9 +200,12 @@ def test_stock_page_results_peers_dilution_dividends():
 
 @need_chrome
 def test_calendars_filters_url_and_click():
+    comps = {c["id"]: c for c in json.load(open(os.path.join(ROOT, "data", "screener.json"), encoding="utf-8"))["companies"]}
+    day = comps["AAPL"]["next_earnings"]
+    want = [i for i in ("AAPL", "MC.PA") if comps[i]["next_earnings"][:7] == day[:7]]
     with served(ROOT) as base, Chrome(390, 800) as ch:
-        _open(ch, base, "localStorage.setItem('watchlist',JSON.stringify([{id:'AAPL'},{id:'MC.PA'}]));", "#t=cal&lv=m&ld=2027-01-15&lm=wl")
-        assert ch.js("[...document.querySelectorAll('#tab-cal [data-cores]')].map(b=>b.dataset.cores).sort()") == ["AAPL", "MC.PA"]
+        _open(ch, base, "localStorage.setItem('watchlist',JSON.stringify([{id:'AAPL'},{id:'MC.PA'}]));", f"#t=cal&lv=m&ld={day}&lm=wl")
+        assert ch.js("[...document.querySelectorAll('#tab-cal [data-cores]')].map(b=>b.dataset.cores).sort()") == want
         assert ch.js("Math.min(...[...document.querySelectorAll('#tab-cal .calb,#tab-cal .ntool button,#tab-cal .ntool select')].map(b=>b.getBoundingClientRect().height))") >= 44
         assert ch.js("document.documentElement.scrollWidth<=innerWidth+1")
         ch.js("document.querySelector('#tab-cal [data-cores=AAPL]').click();true")
@@ -225,4 +228,4 @@ def test_performance_guardrails_with_lot3():
           o.weights=med([1,2,3].map(i=>T(()=>setWeights({...WCUR,growth:10+i},false))));
           st.cview='m';o.cal=T(()=>navTo('cal'));o.divs=T(()=>navTo('divs'));return o;})()""" % ids)
         print("LOT3", r)
-        assert max(r["gen"], r["res"], r["health"], r["cal"], r["divs"]) < 200 and r["list"] < 50 and r["weights"] < 150, r
+        assert max(r["gen"], r["res"], r["health"], r["cal"], r["divs"]) < 200 * SLOW and r["list"] < 50 * SLOW and r["weights"] < 150 * SLOW, r

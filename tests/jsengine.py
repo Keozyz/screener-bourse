@@ -1,4 +1,5 @@
-"""Exécute un extrait JavaScript de template.html (node, sinon JavaScriptCore via osascript sur macOS)."""
+"""Exécute un extrait JavaScript de src/ (node, sinon JavaScriptCore via osascript sur macOS)."""
+import site_build as SB
 import json
 import os
 import shutil
@@ -7,11 +8,11 @@ import subprocess
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TPL = open(os.path.join(ROOT, "template.html"), encoding="utf-8").read()
+TPL = SB.template()
 
 
 def block(name):
-    """Code entre /*NAME>*/ et /*<NAME*/ dans template.html (fonctions pures, sans DOM)."""
+    """Code entre /*NAME>*/ et /*<NAME*/ dans src/ (fonctions pures, sans DOM)."""
     return TPL[TPL.index(f"/*{name}>*/"):TPL.index(f"/*<{name}*/")]
 
 

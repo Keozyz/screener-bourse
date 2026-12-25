@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import hist_rules as HR
 import segments as S  # requêtes SEC (limite de débit, User-Agent générique)
+import sources as SRC
 
 CACHE = "data/cache/hist"
 OUT = "data/history.json"
@@ -81,7 +82,8 @@ def entries(facts, concept, unit):
     for tax in ("us-gaap", "ifrs-full"):
         u = ((facts.get(tax) or {}).get(concept) or {}).get("units") or {}
         if unit in u:
-            return u[unit]
+            # comptes seulement : le document d'assemblée générale (DEF 14A) reprend le bénéfice en millions et, déposé après, l'emporterait
+            return [e for e in u[unit] if not str(e.get("form", "")).startswith(("DEF", "PRE"))]
     return []
 
 
@@ -267,7 +269,7 @@ def rev_breaks(facts, ends, rev):
     return HR.restated_breaks([label(e) for e in ends], rev, latest_filing_of, value_in_filing)
 
 
-SEC_V = 4  # version du cache SEC (2 : ruptures de périmètre ; 3 : 20 ans, trimestres longs ; 4 : regroupements)
+SEC_V = 5  # version du cache SEC (5 : sans les documents d'assemblée générale ; 2 : ruptures de périmètre ; 3 : 20 ans, trimestres longs ; 4 : regroupements)
 
 
 def sec_company(cik):
@@ -546,7 +548,7 @@ def main(only=None):
                 res[t] = d
             if i % 100 == 0:
                 S.log(f"  {i}/{len(comps)}")
-    json.dump({"updated": time.time(), "items": res}, open(OUT, "w"), separators=(",", ":"))
+    SRC.write_items("history", OUT, res, S.NET)
     ny = [len(v["A"]["y"]) for v in res.values()]
     S.log(f"  {len(res)} sociétés · exercices : ≥10 ans {sum(n >= 10 for n in ny)}, ≥5 ans {sum(n >= 5 for n in ny)}")
 

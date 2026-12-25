@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>/*FRAME>*/(function(){var f;try{f=window.top!==window.self;}catch(e){f=true;} // S3 : intégrée dans un cadre (clickjacking) -> rien n'est affiché
+  if(!f)return;window.__FRAMED=true;document.documentElement.classList.add('framed');
+  document.addEventListener('DOMContentLoaded',function(){var d=document.createElement('p'),a=document.createElement('a');d.id='framed';d.style.cssText='padding:24px;font:15px/1.5 sans-serif';
+    a.href=location.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir ScreenX dans un nouvel onglet';
+    d.append("Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",a);document.body.append(d);});})();/*<FRAME*/</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com https://s.tradingview.com https://www.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>ScreenX — S&P 500 · STOXX 600</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<style>
+/*@@ styles/base.css */
+/*@@ styles/pages.css */
+/*@@ styles/telephone.css */
+/*@@ styles/theme.css */
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side">
+  <div class="slogo"><svg class="xlogo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#284a7e"/><path d="M9 9l14 14" stroke="#ffffff" stroke-opacity=".45" stroke-width="3.4" stroke-linecap="round"/><path d="M8.5 23.5L23 9" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/><path d="M17.5 8.5H23.5V14.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div>ScreenX<span>S&amp;P 500 · STOXX 600</span></div></div>
+  <nav class="snav" id="snav"></nav>
+</aside>
+<div id="sideOv"></div>
+<div class="main">
+<div class="topbar"><div class="in">
+  <button id="burger" title="Afficher / masquer le menu" aria-label="Afficher ou masquer le menu"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+  <span class="ptitle" id="ptitle">Accueil</span>
+  <div class="gsearch"><input type="search" id="gq" placeholder="Rechercher une action ou un ETF…" autocomplete="off"><div id="gres"></div></div>
+  <span class="sp"></span>
+  <div class="setw"><button class="setbtn" id="setBtn" title="Paramètres" aria-label="Paramètres" aria-haspopup="true" aria-expanded="false"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg></span><b>Paramètres</b></button>
+    <div id="setp" role="dialog" aria-label="Paramètres">
+      <div class="sg"><div class="sl">Apparence</div><div class="sopt" id="optMode"><button data-v="auto">Auto</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div></div>
+      <div class="sg" id="sgLang" hidden><div class="sl" id="lLang">Langue</div><div class="sopt" id="optLang" role="group" aria-labelledby="lLang"><button data-v="fr" lang="fr" translate="no">Français</button><button data-v="en" lang="en" translate="no">English</button></div></div>
+      <div class="sg" id="sgLevel" hidden><div class="sl" id="lLevel">Niveau</div><div class="sopt" id="optLevel" role="group" aria-labelledby="lLevel"><button data-v="beg">Débutant</button><button data-v="adv">Avancé</button></div></div>
+      <div class="sg"><div class="sl">Devise des montants</div><div class="sopt" id="optCcy"><button data-v="USD">$ Dollar</button><button data-v="EUR">€ Euro</button></div>
+        <label class="swl" id="fxpL" hidden><input type="checkbox" id="fxp"> Afficher les performances dans ma devise</label></div>
+      <div class="sg" hidden><div class="sl">Pondérations de la note</div>
+        <div id="wSliders"></div><div class="sh" id="wSum"></div>
+        <button class="sdl" id="wReset"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></svg> <span>Réinitialiser<small>pondérations par défaut</small></span></button></div>
+      <div class="sg"><div class="sl">Partager cette vue</div>
+        <button class="sdl" id="shareBtn"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> <span>Copier le lien<small>page, indice, filtres, tri, fiche ouverte</small></span></button>
+        </div>
+      <div class="sg"><div class="sl">Accès au site</div>
+        <button class="sdl" id="forgetBtn" type="button"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> <span>Oublier cet appareil<small>le mot de passe du site sera redemandé</small></span></button>
+        </div>
+      <div class="sg"><div class="sl">Exporter en CSV (Excel)</div>
+        <button class="sdl" data-csv="list"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>La liste affichée<small id="csvListN"></small></span></button>
+        <button class="sdl" data-csv="watch"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Ma liste<small id="csvWatchN"></small></span></button>
+        <button class="sdl" data-csv="SP500"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
+        <button class="sdl" data-csv="STOXX600"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
+        <button class="sdl" data-csv="FR1B"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>France : plus de 1 Md€<small class="csvN" data-ix="FR1B"></small></span></button>
+        <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
+        </div>
+    </div>
+    <button class="setbtn acctbtn" id="acctBtn" title="Se connecter ou créer un compte" aria-label="Se connecter ou créer un compte"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><b>Se connecter</b></button></div>
+</div></div>
+<div id="colDlg" role="dialog" aria-modal="true" aria-label="Colonnes"></div>
+<div id="noteDlg" role="dialog" aria-modal="true" aria-label="Ma note"></div>
+<div id="acctDlg" role="dialog" aria-modal="true" aria-label="Compte"></div>
+<div class="wrap">
+  <section id="tab-home"></section>
+  <section id="tab-news" hidden></section>
+  <section id="tab-wn" hidden></section>
+  <section id="tab-pf" hidden></section>
+  <section id="tab-cal" hidden></section>
+  <section id="tab-divs" hidden></section>
+  <section id="tab-funds" hidden></section>
+  <section id="tab-etf" hidden></section>
+  <section id="tab-etfx" hidden></section>
+  <section id="tab-sim" hidden></section>
+  <section id="tab-al" hidden></section>
+  <section id="tab-list" hidden>
+    <div id="wlBanner"></div>
+    <div id="wlEtf"></div>
+    <div id="wBanner"></div>
+    <div class="activetheme" id="activeTheme"></div>
+    <div class="chips" id="presets"></div>
+    <div class="bar">
+      <input type="search" id="q" aria-label="Rechercher un ticker, une société, une industrie…" placeholder="Rechercher un ticker, une société, une industrie…">
+      <button id="fBtn" type="button">Filtres</button>
+      <select id="fTheme" aria-label="Thème"><option value="">Tous les thèmes</option></select>
+      <select id="fSector" aria-label="Secteur"><option value="">Tous les secteurs</option></select>
+      <select id="fCountry" aria-label="Pays"><option value="">Tous les pays</option></select>
+      <select id="fPea" aria-label="PEA" title="Éligible PEA (indicatif), à vérifier auprès de votre courtier" hidden><option value="">PEA</option><option value="1">Éligible PEA (indicatif)</option></select>
+      <select id="fSignal" aria-label="Signal" hidden><option value=""></option></select>
+      <select id="fGrade" aria-label="Note" hidden><option value=""></option></select>
+      <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
+      <select id="fAI" aria-label="Exposition à l'IA"><option value="">Exposition IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
+      <select id="fCap" aria-label="Capitalisation"><option value="">Capitalisation</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
+      <button id="critBtn" type="button" aria-expanded="false" aria-controls="crit">Critères</button>
+      <span class="lbl adv">Vue</span>
+      <select id="view" aria-label="Colonnes affichées"></select>
+      <button id="colBtn" class="adv" type="button">Colonnes</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="crit"></div>
+    <div class="activetheme on" id="skHint" style="display:none"><b style="white-space:nowrap">KPI sectoriels</b><span class="mut">Choisissez un secteur dans le filtre « Tous les secteurs » pour afficher ses KPI propres (ex. coefficient d'exploitation des banques, P/FFO des foncières, règle des 40 de la tech). Les KPI sont recalculés à chaque publication trimestrielle ; ▲▼ = évolution par rapport au trimestre précédent. Pour les sociétés qui ne publient que tous les six mois, ils portent sur les comptes annuels (mention « annuel »).</span></div>
+    <div class="tablebox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="legendbar"><span>Survolez ou touchez un « ? » pour savoir ce que mesure chaque colonne. Cliquez sur un en-tête pour trier.</span></div>
+  </section>
+  <section id="tab-themes" hidden><div id="themesBox"></div></section>
+  <section id="tab-map" hidden>
+    <div class="bar">
+      <span class="lbl">Couleur</span>
+      <select id="mapMetric" aria-label="Indicateur de la carte">
+        <option value="chg_1d">Variation du jour</option><option value="perf_1w">Performance 1 semaine</option><option value="perf_1m">Performance 1 mois</option>
+        <option value="perf_ytd">Performance depuis le 1er janvier</option><option value="perf_1y">Performance 1 an</option><option value="rsi">RSI 14</option>
+        <option value="upside">Potentiel analystes</option>
+      </select>
+      <span class="lbl" id="mapLive"></span>
+      <span class="count"><span class="legend" id="mapLegend"></span></span>
+    </div>
+    <div id="treemap"></div>
+  </section>
+  <section id="tab-sectors" hidden><div class="secgrid" id="secgrid"></div></section>
+  <section id="tab-method" hidden><div id="method"></div></section>
+  <section id="tab-compare" hidden><div id="cmpBox"></div></section>
+  <div class="mut" style="font-size:11.5px;margin-top:26px" id="meta"></div>
+</div>
+</div>
+</div>
+<div id="ov"></div><div id="sideHot" aria-hidden="true"></div>
+<aside id="drawer"></aside>
+<div id="cmpTray" role="region" aria-label="Comparateur"></div>
+<nav id="tabbar" aria-label="Navigation principale"><button type="button" data-tb="home"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg><span>Accueil</span></button><button type="button" data-tb="list"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Actions</span></button><button type="button" data-tb="search" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Recherche</span></button><button type="button" data-tb="watch"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span>Ma liste</span></button><button type="button" data-tb="pf"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5h6v2"/></svg><span>Portefeuille</span></button></nav>
+<div id="tip"></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Graphique agrandi"></div>
+<div id="cmdk" role="dialog" aria-modal="true" aria-label="Recherche rapide"><div class="ckbox">
+  <input id="ckIn" type="text" role="combobox" aria-expanded="true" aria-controls="ckList" aria-autocomplete="list" aria-activedescendant="" aria-label="Rechercher une société, une page ou une action" placeholder="Société, page ou action…" autocomplete="off" spellcheck="false">
+  <ul id="ckList" role="listbox" aria-label="Résultats"></ul>
+  <div class="ckhelp">↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer · raccourci : / ou Ctrl+K</div>
+</div></div>
+
+<script>
+/*@@ js/donnees.js */
+/*@@ js/formats.js */
+/*@@ js/glossaire.js */
+/*@@ js/colonnes.js */
+/*@@ js/filtres.js */
+/*@@ js/liste.js */
+/*@@ js/marche.js */
+/*@@ js/graphiques.js */
+/*@@ js/accueil.js */
+/*@@ js/navigation.js */
+/*@@ js/fiche_blocs.js */
+/*@@ js/fiche_comptes.js */
+/*@@ js/fiche.js */
+/*@@ js/methodologie.js */
+/*@@ js/comptes.js */
+/*@@ js/portefeuille.js */
+/*@@ js/adresse.js */
+/*@@ js/ma_liste.js */
+/*@@ js/alertes.js */
+/*@@ js/comparateur.js */
+/*@@ js/etf.js */
+/*@@ js/demarrage.js */
+</script>
+</body>
+</html>

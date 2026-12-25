@@ -1,8 +1,8 @@
 # ScreenX — S&P 500 · STOXX 600
 
-Tableau de bord visuel des ~1 100 sociétés du S&P 500 et du STOXX Europe 600 :
-données financières, KPI, notes par pilier, thèmes (MOAT, monopoles, exposition à l'IA…),
-signaux d'analyse technique expliqués, cours du jour et actualités financières.
+Tableau de bord des sociétés du S&P 500, du STOXX Europe 600 et de France (plus de 1 Md€) — 1 159 sociétés au
+19 décembre 2026 — et de 200 ETF : données financières, KPI, thèmes (MOAT, monopoles, exposition à l'IA…), indicateurs
+techniques expliqués, cours et actualités. Aucune note ni recommandation n'est affichée.
 Sur le site : actualités toutes les 30 minutes, cartes (variation du jour) toutes les ~10 minutes
 pendant les séances, cours et signaux chaque soir de semaine, données financières complètes chaque samedi.
 Graphiques des fiches en bougies : quotidiennes jusqu'à 1 an, hebdomadaires sur 2, 5 et 10 ans.
@@ -10,16 +10,12 @@ Graphiques des fiches en bougies : quotidiennes jusqu'à 1 an, hebdomadaires sur
 ## Ouvrir le screener
 Double-cliquez sur `screener.html` (produit par `./run_weekly.sh` ou `update_data.py --single-file` : fonctionne hors connexion, toutes les données sont dedans). Le site en ligne utilise le mode site, plus léger (voir « Fichiers »).
 
-Menu à gauche (repliable avec ☰) : Accueil (indices du jour, cartes S&P 500 et STOXX 600 en
-variation du jour, actualités macro et marchés, plus fortes hausses/baisses, secteurs du jour,
-agenda des résultats, signaux techniques) · Actualités · Carte du marché · Secteurs ·
-Toutes les actions · Sélections · thèmes (MOAT, structure de marché, IA…) · Méthodologie.
-Recherche d'une action dans la barre du haut. Survolez un « ? » pour la définition, la formule
-et la lecture de chaque indicateur. Cliquez sur une ligne pour ouvrir la fiche société, organisée en onglets :
-Cours & technique · Valorisation · Croissance & rentabilité · Bilan & dividende · KPI sectoriels ·
-Profil & MOAT · Actualités. Onglet Cours & technique : graphique sur 1 an (cours, MM50, MM200, Bollinger, volumes, RSI, MACD),
-recalculé à chaque collecte et lisible hors connexion, plus un bouton « Graphique en temps réel »
-(TradingView, nécessite internet).
+Menu à gauche (repliable avec ☰) : Accueil · Actualités · pour chaque univers : Toutes les actions, Carte du marché, Secteurs,
+Sélections, MOAT & thèmes · ETF, Chevauchement, simulateur · Outils (portefeuille, Quoi de neuf, Alertes, comparateur,
+calendriers) · Méthodologie. Recherche dans la barre du haut. Survolez un « ? » pour la définition, la formule et la lecture.
+Cliquez sur une ligne pour ouvrir la fiche, organisée en onglets : Cours & technique · Activités & ventes · Historique &
+croissance · Résultats · Dépenses · Valorisation · Bilan & dividende · KPI sectoriels · Dirigeants & fonds · Profil & MOAT ·
+Actualités. « Graphique en temps réel » ouvre TradingView (nécessite internet).
 KPI sectoriels : vue « KPI sectoriels » du screener (choisir un secteur) et section dédiée
 dans la fiche. Ils sont tirés des comptes trimestriels, retéléchargés automatiquement dès qu'une
 société publie un nouveau bilan (filtre « Nouveaux résultats publiés »). Pour les sociétés qui ne
@@ -44,7 +40,7 @@ nom et couleurs) et les icônes (`icons/`) sont publiés en clair ; tout le rest
     ./install_weekly.sh
 
 ## Fichiers
-- `update_data.py`  : collecte (Wikipedia, liste figée `stoxx600.json`, Yahoo Finance), indicateurs, notes
+- `update_data.py`  : collecte (Wikipedia, liste figée `stoxx600.json`, Yahoo Finance), indicateurs, note interne (non affichée)
 - `sector_kpi.py`   : KPI propres à chaque secteur (banques, assurances, tech, santé, conso, industrie,
                       matériaux, énergie, services publics, foncières, télécoms, médias)
 - `knowledge.py`    : base d'analyse qualitative (MOAT, structures de marché, exposition à l'IA,
@@ -72,30 +68,38 @@ nom et couleurs) et les icônes (`icons/`) sont publiés en clair ; tout le rest
   listes, `data/charts/<symbole>.json` chargé à l'ouverture d'une fiche). Il s'ouvre via un serveur web :
   `cd web && python3 -m http.server`, puis http://localhost:8000. `--single-file` produit à la place
   l'ancien fichier unique `screener.html` (s'ouvre par double-clic, hors connexion).
-- `score_perf.py`   : suivi de la note — performance ultérieure (1, 3, 6 mois) des quintiles de note,
+- `score_perf.py`   : suivi interne de la note, non affiché — performance ultérieure (1, 3, 6 mois) des quintiles de note,
                       à partir des instantanés de data/history/ (une date de départ par semaine) ;
-                      section « Suivi de la note » de la page Méthodologie, limites affichées
 - `valhist.py`      : PER et VE/EBITDA de chaque exercice publié et écart du multiple actuel à leur moyenne
                       (« décote / prime vs sa moyenne ») ; cours mensuels non ajustés sur 5 ans
 - `site_build.py`   : découpage des données et page du mode site
 - Adresse partageable : l'adresse de la page (partie après #) suit la vue affichée (page, indice,
   sélection, thème, filtres, vue, tri, fiche ouverte, sociétés comparées) ; « Copier le lien » dans
   Paramètres. Encodage testé par `tests/test_hash_js.py`.
-- Comparateur (menu Outils) : 2 à 4 sociétés côte à côte (piliers, multiples, croissance, marges, bilan,
+- Comparateur (menu Outils) : 2 à 4 sociétés côte à côte (multiples, croissance, marges, bilan,
   performance en base 100). Ajout par « + » dans les listes ou « ⇄ Comparer » dans une fiche ; sélection
   gardée dans le navigateur. Fonctions de calcul testées par `tests/test_compare_js.py`.
 - `encrypt_page.py --site web site` : chiffre chaque fichier du site (GitHub) ;
   `encrypt_page.py screener.html site/index.html` : chiffre le fichier unique
-- `template.html`   : modèle du tableau de bord
+- `src/`            : page du tableau de bord, assemblée par `site_build.template()`. `src/page.html` est le squelette : chaque ligne
+                      `/*@@ js/liste.js */` est remplacée par ce fichier, tel quel et dans l'ordre. Styles dans `src/styles/`, code dans
+                      `src/js/` (`donnees`, `formats`, `glossaire`, `colonnes`, `filtres`, `liste`, `fiche…`, `portefeuille`, `comptes`,
+                      `alertes`, `etf`, `demarrage`…). Tout partage la même portée : un nom ne se déclare qu'une fois.
+- `filtres.py`      : valeurs des métriques aux deux dernières séances (`data/table.json`), pour les alertes sur filtre
+- `valcurve.py`     : PER et VE/EBITDA mois par mois sur 10 ans, d'après les comptes déjà collectés
+- `sources.py`      : date du dernier succès de chaque source, tableau de la page Méthodologie, alerte de retard
+- `garde.py`        : compare une collecte complète à la précédente et la refuse en cas de chute anormale
 - `screener.html`   : tableau de bord généré
 - `data/screener.json` : dernières données · `data/history/` : un instantané par semaine
 - `data/cache/`     : états financiers annuels (28 jours), comptes trimestriels (jusqu'au prochain bilan),
                       correspondances ISIN → symboles
 
-Pondérations des piliers : variable `WEIGHTS` dans `scoring.py` (valeurs par défaut). Chaque visiteur peut les modifier dans Paramètres (curseurs, timing technique compris) : note et rang sont alors recalculés dans son navigateur avec la même formule (`reweight` dans `template.html`, vérifiée par `tests/test_weights_js.py`) et le réglage est gardé dans ce navigateur.
+La note fondamentale et le rang sont toujours calculés (`WEIGHTS` dans `scoring.py`) et servent au suivi interne ; la page n'affiche
+ni note, ni note par pilier, ni curseur de pondération.
 - `ratios.py`       : ratios aberrants -> n.d., prochaine date de résultats, bénéfices normalisés des cycliques
 - `scoring.py`      : note fondamentale (5 piliers, winsorisation, cycliques) et timing technique (séparé)
 - `freshness.py`    : séance attendue par place de cotation, alerte de retard des cours
+                      (jours de fermeture calculés par règle pour chaque Bourse européenne : `PLACES`)
 - `snapshots.py`    : instantané compact à chaque génération (`data/history/snap_*.json`), comparaison
                       avec l'instantané d'il y a ~7 jours (« Note en hausse », « Nouveaux résultats publiés »)
 - `data_provider/`  : accès aux données de marché derrière une interface unique (`base.py`) ;
@@ -108,14 +112,51 @@ Pondérations des piliers : variable `WEIGHTS` dans `scoring.py` (valeurs par d�
 
 ## Tests
     .venv/bin/pip install -r requirements-dev.txt
-    .venv/bin/python -m pytest -q tests
-    # tests d'interface dans Chrome headless (vitesse, mobile, clavier, accessibilité) : site local requis
-    .venv/bin/python update_data.py --html-only && .venv/bin/python -m pytest -q tests/test_ui_audit.py tests/test_security_s.py
-    SCREENER_JSON=data/screener.json .venv/bin/python -m pytest -q tests/test_data_coherence.py   # contrôles sur les données générées
+    .venv/bin/python tests/jeu_fictif.py           # clone neuf SEULEMENT : crée des données fictives dans data/ et web/
+    .venv/bin/python update_data.py --html-only    # avec vos vraies données : reconstruit seulement la page
+    .venv/bin/python -m pytest -q tests            # toute la suite, Chrome compris
     # collecte de test sur quelques symboles, dans un dossier séparé :
     SCREENER_DATA=/tmp/test SCREENER_HTML=/tmp/test/screener.html .venv/bin/python update_data.py --tickers EOG,MU,AZN.L,NESN.SW
+Sur GitHub, `.github/workflows/tests.yml` lance toute la suite à chaque envoi et à chaque pull request, avec les données fictives,
+sans secret et en lecture seule. Un test ignoré y compte comme un échec.
+
 Les thèmes qualitatifs sont des appréciations analytiques, pas des données de marché.
 Outil d'aide à l'analyse, pas un conseil en investissement.
+
+## Filtres, vues et alertes sur seuil
+
+- **Filtres chiffrés** (« Critères ») : métrique, minimum, maximum ; nombre de résultats en direct, médiane de l'univers en repère. Une
+  valeur n.d. ne passe pas le filtre. Les métriques sont dans `FM` (`src/js/filtres.js`) et `METRICS` (`filtres.py`), dans le même ordre.
+- **Filtres et vues enregistrés** : sur l'appareil et, avec un compte, dans `profiles.saved` ; deux appareils se complètent, la modification
+  la plus récente gagne pour un même filtre. Un filtre se partage par l'adresse (`cr`).
+- **Alertes** : cours au-dessus ou au-dessous d'un prix, entrée ou sortie d'un filtre. Calculées à la clôture, une seule fois par franchissement.
+- **Mise en service** (une fois) : Supabase → SQL Editor → `supabase/filtres.sql` → Run, puis recoller
+  `supabase/functions/alertes/index.ts` dans la fonction `alertes`. Avant cela, filtres et vues restent sur l'appareil.
+- **Portefeuille → Performance** : gain hors dividendes et dividendes compris, rendement annualisé, mêmes versements placés dans un indice
+  (hors dividendes des deux côtés).
+- **Valorisation dans le temps** (`valcurve.py`) : comptes connus 45 jours après un trimestre, 90 jours après un exercice ; pas de courbe
+  sous 36 mois de données ni si le dernier point s'écarte de plus de 15 % du multiple affiché.
+- **Mini-graphiques** : `data/spark.json`, lu après l'affichage de la liste.
+
+## En cas de panne
+
+| Ce que vous voyez | Ce que cela veut dire | Que faire |
+|---|---|---|
+| E-mail de GitHub « Run failed » sur la mise à jour | Source en retard ou collecte refusée (le site est publié quand même), sinon construction en échec (la dernière version reste en ligne) | Actions → l'exécution → étape en rouge |
+| Bandeau « collecte refusée » | `garde.py` a trouvé une chute anormale et gardé les données précédentes | Lire la raison dans le journal de l'exécution (Actions). Panne de la source : attendre, la collecte est retentée. Changement voulu : Run workflow → mode `full` + case `accepter` |
+| Source en retard dans Méthodologie | Aucun succès depuis le délai indiqué | Ouvrir la source dans un navigateur. Adresse changée ou flux supprimé : corriger le script nommé dans « Fichiers » |
+| Alerte de cours en retard | Yahoo n'a pas donné la dernière séance | Attendre le passage suivant, sinon Run workflow → `quick` |
+| Plus aucune mise à jour | Tâches planifiées suspendues après 60 jours sans commit | Actions → le workflow → « Enable workflow » |
+| « Impossible de charger les données » | Réseau coupé ou publication en cours | Recharger après quelques minutes ; sinon Run workflow → `news` |
+| Mot de passe refusé partout | `PAGE_PASSWORD` ou `PAGE_SALT` a changé | Settings → Secrets : remettre une valeur connue, puis relancer |
+| Comptes indisponibles | Projet Supabase en pause ou clé changée | Tableau de bord Supabase → « Restore project » ; vérifier `SUPABASE_URL` et `SUPABASE_ANON_KEY` |
+| E-mails de confirmation absents | Brevo : quota ou clé SMTP | Brevo → journaux, puis Supabase → Authentication → SMTP |
+| Notifications absentes | Fonction `alertes`, clés ou abonnement | Page Alertes → « Envoyer une alerte de test », puis Supabase → Edge Functions → alertes → Logs |
+| Une modification du code a cassé le site | | GitHub → le dernier commit → Revert ; le site se reconstruit au passage suivant |
+| Le travail « Tests » échoue | Un test ne passe plus | Ne pas fusionner. Le site en ligne n'est pas touché par ce travail |
+
+**À garder hors de GitHub** : le mot de passe du site et les clés (gestionnaire de mots de passe), et de temps en temps une copie de vos
+données (Mon compte → Télécharger mes données).
 
 ## Site GitHub
 Le workflow `.github/workflows/update.yml` tourne toutes les 30 minutes (bouton « Run workflow »
@@ -208,7 +249,7 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
   SEC, publiés 2 à 5 mois après leur date), clôtures de fin de mois sur 20 ans de tous les titres (simulateur). Les compositions sont
   gardées en cache ; les séries mensuelles sont relues tous les 6 jours. 8 requêtes par seconde au plus vers la SEC.
 - **Cours européens** : la source donne parfois quelques séances dans une autre devise. Elles sont écartées (`mixed`), jamais recalculées.
-- **Calculs dans la page** : blocs `ETF` (filtres, chevauchement, transparence) et `SIM` (simulateur) de `template.html`, testés par
+- **Calculs dans la page** : blocs `ETF` (filtres, chevauchement, transparence) et `SIM` (simulateur) dans `src/js/`, testés par
   `tests/test_lot6.py` sur des exemples calculés à la main. Compositions complètes chargées à la demande (`data/etf/`).
 - Drapeaux : `etf`, `etfx` (chevauchement) et `sim` (simulateur) dans `FEATURES`.
 
@@ -237,7 +278,7 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
 - **Faits du jour** (`alerts.py`, `data/alerts.json`, 14 jours) : calculés à chaque construction de la page, sans donnée personnelle.
   Résultats publiés et achats de dirigeants : S&P 500 (dépôts à la SEC). Ailleurs : date de résultats attendue, estimée. Variation du jour
   et moyenne 200 jours : à la clôture. Détachement : deux séances de bourse avant.
-- **Règles** : bloc `AL` de `template.html`, recopié à l'identique dans la fonction d'envoi (vérifié par `tests/test_lot7.py`).
+- **Règles** : bloc `AL` de `src/js/alertes.js`, recopié à l'identique dans la fonction d'envoi (vérifié par `tests/test_lot7.py`).
 - **Envoi** : après la publication, GitHub transmet les faits (`python alerts.py send`) à la fonction Supabase `alertes`, qui choisit les
   destinataires, chiffre et envoie. 5 envois par jour et par personne au plus (la base refuse le sixième), test compris ; le cinquième
   regroupe le reste. Rien pendant les heures de silence (22 h à 8 h par défaut) : l'alerte part au premier passage suivant.
@@ -249,7 +290,7 @@ Langue mémorisée sur le compte (version anglaise) : dans **SQL Editor**, colle
 Les notes et le centre d'alertes fonctionnent sans ces étapes.
 
 1. **SQL** : Supabase → SQL Editor → coller `supabase/alertes.sql` → Run. Puis, dans une nouvelle requête, `supabase/test_rls.sql` → Run :
-   le script se termine toujours par une erreur, et elle doit dire « CONTROLES REUSSIS (15 sur 15) ». « ECHEC » : ne pas continuer.
+   le script se termine toujours par une erreur, et elle doit dire « CONTROLES REUSSIS (17 sur 17) ». « ECHEC » : ne pas continuer.
 2. **Fonction** : Supabase → Edge Functions → Deploy a new function → Via Editor. Nom : `alertes`. Remplacer tout le code par
    `supabase/functions/alertes/index.ts` → Deploy. Puis, dans les réglages de la fonction, désactiver la vérification du JWT
    (« Verify JWT ») : la fonction contrôle elle-même le mot de passe de GitHub ou la connexion de la personne.
@@ -281,7 +322,7 @@ Changer les clés VAPID annule tous les abonnements : chacun doit alors désacti
 
 - **STOXX 600** : liste figée dans `stoxx600.json` (plus aucun téléchargement chez DWS). À relire quelques fois par an, après les
   révisions trimestrielles de l'indice : ajouter ou retirer une ligne (`id` = symbole Yahoo, `isin`, `name`, `country`), changer
-  `date`, puis la date dans la page Méthodologie (`template.html` ; sa traduction n'a pas à changer).
+  `date`, puis la date dans la page Méthodologie (`src/js/methodologie.js` ; sa traduction n'a pas à changer).
 - **Dépendances** : GitHub installe `requirements-ci.txt` (versions exactes et empreintes sha256). Dependabot propose les mises à
   jour ; `requirements.txt` ne sert qu'à l'installation sur l'ordinateur. Les actions GitHub sont figées par empreinte de commit.
 - **Alertes** : une personne en échec ne bloque plus les autres ; un essai raté avant l'envoi ne compte plus dans les 5 du jour ;
@@ -304,7 +345,7 @@ vers un tiers. `latin-ext` n'est chargé que pour les lettres d'Europe centrale.
 
 **Paramètres → Langue** : Français ou English. À la première visite, la langue suit celle du navigateur (français si le
 navigateur est en français, anglais sinon) ; ensuite le choix est mémorisé sur l'appareil et sur le compte.
-Le texte d'interface est en français dans `template.html` ; les traductions sont dans `i18n/parts/*.json` (texte français →
+Le texte d'interface est en français dans `src/` ; les traductions sont dans `i18n/parts/*.json` (texte français →
 texte anglais, nombres remplacés par `{0}`, `{1}`…), rassemblées dans `i18n/en.json` par `python i18n/build_en.py`.
 Les textes de données (descriptions, analyses, titres d'articles) restent dans leur langue d'origine avec la mention
 « texte original en anglais / en français ».
@@ -314,6 +355,12 @@ Après un changement de texte : `python i18n/hardcoded.py` liste les phrases fra
 (`i18n/missing_en.json`). Les tests `tests/test_i18n.py` vérifient les deux.
 
 ## Sécurité
+
+### Appareil partagé et onglets
+- Une liste laissée sur l'appareil par un autre compte n'est ajoutée au nouveau qu'après accord ; réglages d'alertes et visites ne passent
+  jamais d'un compte à l'autre. Une liste pas encore enregistrée est gardée à part pour son propriétaire.
+- Quand le compte change dans un onglet, les autres se rechargent.
+- La page n'accepte de connexion qu'avec le projet Supabase du site, et aucune image distante (politique de contenu, `encrypt_page.py`).
 
 ### Mot de passe du site
 - Le build échoue si `PAGE_PASSWORD` fait moins de 14 caractères : la page chiffrée et son sel sont publics, donc

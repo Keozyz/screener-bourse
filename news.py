@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import requests
+import sources as SRC
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT, "data")
@@ -234,6 +235,8 @@ def update_feeds():
     fresh = []
     for items in res:
         fresh += items
+    SRC.feeds([(f[0], len(r)) for f, r in zip(FEEDS, res)])
+    SRC.mark("news", len(fresh) if sum(map(bool, res)) >= len(FEEDS) / 2 else 0)
     log(f"Flux d'actualités : {sum(1 for r in res if r)}/{len(FEEDS)} sources, {len(fresh)} articles lus")
     seen, out = set(), []
     for it in fresh + old:            # les plus récents d'abord ; une info déjà connue garde ses données
@@ -292,13 +295,15 @@ def update_stocks():
         return
     old = load(STOCK_NEWS_JSON, {})
     log(f"Actualités par titre ({len(companies)} titres)…")
-    res = {}
+    res, got = {}, 0
     with ThreadPoolExecutor(max_workers=6) as ex:
         for k, (c, items) in enumerate(zip(companies, ex.map(_stock_news, companies)), 1):
+            got += bool(items)
             res[c["id"]] = items or old.get(c["id"], [])
             if k % 200 == 0:
                 log(f"  {k}/{len(companies)}")
     save(STOCK_NEWS_JSON, res)
+    SRC.mark("stock_news", got)
     log(f"  {sum(1 for v in res.values() if v)} titres avec des actualités")
 
 

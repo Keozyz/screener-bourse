@@ -1,4 +1,5 @@
 """Lot 8 : bilan. Liste figée, versions figées, méthodologie, textes piégés dans les données, corrections du lot 7. Aucun accès réseau."""
+import site_build as SB
 import json
 import os
 import re
@@ -11,7 +12,7 @@ from chrome import Chrome, served
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(ROOT, p), encoding="utf-8").read()
-TPL, FN = rd("template.html"), rd("supabase/functions/alertes/index.ts")
+TPL, FN = SB.template(), rd("supabase/functions/alertes/index.ts")
 READY = "typeof ALL!=='undefined'&&ALL.length>1000&&document.querySelector('#tab-home .icard')"
 need_web = pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web", "index.html")), reason="page non construite")
 
@@ -38,7 +39,7 @@ def test_packages_and_actions_are_pinned():
 
 
 def test_alert_function_survives_a_missing_column():
-    assert "q(',lang').catch(()=>q(''))" in FN and "add column if not exists lang text" in rd("supabase/alertes.sql")
+    assert "q(',lang,saved').catch(()=>q(',lang')).catch(()=>q(''))" in FN and "add column if not exists lang text" in rd("supabase/alertes.sql")
     test = FN[FN.index("subs.length)return out({error:'abonnement'}"):]
     assert test.index("IO.profiles([id])") < test.index("IO.claim(id")  # une erreur de base ne consomme pas un envoi
 
