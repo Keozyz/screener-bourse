@@ -20,7 +20,8 @@ def run(code, expr):
     """Exécute code puis renvoie la valeur JSON de expr."""
     src = code + f"\nJSON.stringify({expr});"
     if shutil.which("node"):
-        cmd, inp = ["node", "-p", src], None
+        # par l'entrée standard (Linux limite la taille d'un argument), dans un contexte neuf comme osascript (node a son propre « navigator »)
+        cmd, inp = ["node", "-e", "console.log(require('vm').runInNewContext(require('fs').readFileSync(0,'utf8')))"], src
     elif shutil.which("osascript"):
         cmd, inp = ["osascript", "-l", "JavaScript", "-"], src
     else:
