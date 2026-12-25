@@ -2,7 +2,7 @@
 function renderThemes(){
   const cats={}; THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
   const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
-  let h=`<p class="mut" style="margin:0 0 4px;font-size:12.5px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
+  let h=`<p class="mut" style="margin:0 0 4px;font-size:13px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
   for(const cat of order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)))){
     h+=`<div class="tcat">${esc(cat)}</div><div class="tgrid">`;
     for(const t of cats[cat]){

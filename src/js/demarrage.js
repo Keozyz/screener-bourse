@@ -91,7 +91,7 @@ function init(){
     const nv=e.target.closest('#tab-home [data-nav]'); if(nv){e.preventDefault();navTo(nv.dataset.nav);return;}
     const o=e.target.closest('[data-open]'); if(o){e.preventDefault();openDetail(o.dataset.open);if(o.closest('#gres')){$('#gq').value='';$('#gres').style.display='none';}return;}
     const hb=e.target.closest('.hseg button'),hk=hb&&hb.closest('[data-hk]'); if(hb&&hk&&!hb.disabled&&window._dc){const k=hk.dataset.hk,cur=hvGet(st.hv,k);st.hv[k]=hb.dataset.hper?{...cur,p:hb.dataset.hper}:{...cur,s:+hb.dataset.hspan};store.set('hv',JSON.stringify(st.hv));
-      const h=histPart(k,window._dc);document.querySelectorAll(`#dbody [data-hk="${k}"],#zoom [data-hk="${k}"]`).forEach(x=>x.outerHTML=h);return;}
+      const h=histPart(k,window._dc);document.querySelectorAll(`#dbody [data-hk="${k}"],#zoom [data-hk="${k}"]`).forEach(x=>x.outerHTML=h);svgFit($('#dbody'));svgFit($('#zoom'));return;}
     if(e.target.closest('.zclose')||e.target.id==='zoom'){closeZoom();return;}
     // toucher une couleur dans le graphique agrandi : infobulle (au doigt, il n'y a pas de survol)
     const tt=e.target.closest('#zoom [data-tr]'); if(tt){const f=TTR[+tt.dataset.tr];if(f)showTip(e,f(+tt.dataset.i,+tt.dataset.j));return;}

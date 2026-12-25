@@ -7,16 +7,31 @@ function pctile(c,k,dir){
   const worse=peers.filter(x=>dir>0?x<v:x>v).length;
   return worse/(peers.length-1);
 }
+// Rangées de chiffres : un tableau à colonnes, rempli de haut en bas ; « m » = valeur, position dans le secteur, médiane
+function ktRows(root){root.querySelectorAll('.ktiles:not(.key6)').forEach(k=>{
+  const N=k.children.length,m=!!k.querySelector('.kt.m');if(!N){k.remove();return;}
+  const fit=x=>Math.ceil(N/Math.ceil(N/x)),n=fit(m?Math.min(N,3):N<=5?N:4),q=fit(Math.min(n,m?2:3)); // jamais de colonne vide
+  k.classList.add(m?'ktm':'kts');k.style.cssText=`--n:${n};--r:${Math.ceil(N/n)};--q:${q};--s:${Math.ceil(N/q)}`;});
+  const f=root.querySelector('.ktm .pb');if(f)f.closest('.ktiles').insertAdjacentHTML('afterend','<div class="ktl"><span class="pb" aria-hidden="true"><i style="left:80%"></i></span> <span>Trait : médiane du secteur ; à sa droite, mieux placé que la moitié du secteur.</span></div>');}
+// Textes des graphiques : même taille à l'écran quelle que soit la largeur du dessin
+function svgFit(root){if(!root)return;
+  [...root.querySelectorAll('svg[viewBox][width="100%"]')].map(s=>[s,s.clientWidth?s.viewBox.baseVal.width/s.clientWidth:1]).forEach(([s,k])=>{
+    const T=[...s.querySelectorAll('text')],put=f=>T.forEach(t=>{t.style.fontSize=f===null?'':f(+t.getAttribute('font-size')||11).toFixed(2)+'px';});
+    if(k<=1){put(v=>Math.min(12,Math.max(11,v))*k);return;}
+    // dessin réduit (téléphone) : on agrandit les textes tant qu'ils ne se touchent pas et restent dans le cadre
+    const R=s.getBoundingClientRect(),ok=()=>{const r=T.map(t=>t.getBoundingClientRect());return r.every((a,i)=>a.left>=R.left-1&&a.right<=R.right+1&&a.top>=R.top-1&&a.bottom<=R.bottom+3&&r.every((b,l)=>l<=i||a.right<=b.left||b.right<=a.left||a.bottom-2<=b.top||b.bottom-2<=a.top));};
+    if(![12,11,10,9].some(px=>{if(px*1.02<11/k)return false;put(()=>px*k);return ok();}))put(null);});}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('resize',()=>requestAnimationFrame(()=>['#dbody','#zoom','#tab-compare'].forEach(x=>svgFit($(x)))));
 function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[uni(c)+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
-  return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
-    ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
-    <div class="ks"><span>${p===null?(o.sub||''):''}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
+  return `<div class="kt m"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
+    ${p===null?'<div></div>':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="left:${(p*100).toFixed(0)}%"></i></div>`}
+    <div class="ks"><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
 }
 // Lot 2.4 : mode Débutant, 6 indicateurs clés expliqués chacun en une phrase
 const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice annuel : plus il est bas, moins l'action est chère par rapport à ses profits."],
-  ['rev_growth',"Croissance du chiffre d'affaires",v=>pctC(v,1),"Progression des ventes sur un an : elle montre si l'activité grandit."],
+  ['rev_growth',"Croissance du chiffre d'affaires",v=>pctF(v,1),"Progression des ventes sur un an : elle montre si l'activité grandit."],
   ['op_margin','Marge opérationnelle',v=>pct(v,1),"Part des ventes qui reste une fois payés les coûts d'exploitation."],
   ['roic','Rentabilité du capital investi (ROIC)',v=>pct(v,1),"Ce que rapporte chaque année l'argent investi dans l'entreprise ; au-dessus d'environ 10 %, elle crée en général de la valeur."],
   ['fcf_yield','Rendement du free cash-flow',v=>pct(v,1),"Cash disponible chaque année, rapporté au prix de l'action, comme un rendement."],
@@ -34,7 +49,7 @@ function bigBars(labels,vals,fmt,title){
   vals.forEach((v,i)=>{const X=i*(W/N)+(W/N-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(labels[i]||'')}</text>`;if(nul(v))return;
     const y0=y(Math.max(v,0)),h=Math.max(1.5,Math.abs(y(v)-y(0)));
     g+=`<rect x="${X}" y="${v>=0?y0:y(0)}" width="${bw}" height="${h}" rx="4" fill="${v<0?'var(--div-neg)':i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${esc(labels[i]||'')} : ${plain(fmt(v))}</title></rect>`;
-    if(i===N-1||i===0) g+=`<text x="${X+bw/2}" y="${v>=0?y0-6:y(v)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(fmt(v))}</text>`;});
+    if(i===N-1||i===0) g+=`<text x="${X+bw/2}" y="${v>=0?y0-6:y(v)+14}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--text)">${plain(fmt(v))}</text>`;});
   const r=gcagr(vals,labels,0),cg=r?r.g:null;
   return `<div class="chartc"><div class="ct"><span>${title}</span>${nul(cg)?'':`<span class="mut">${plain(pct(cg,1,true))} par an</span>`}</div><svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg></div>`;
 }
@@ -62,8 +77,8 @@ function analystBox(c){
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
   const g=tgtOf(c),lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
   const end=(k,v,p)=>nul(v)?'':`${k} ${g?`<b>${plain(tgtFmt(p,c))}</b> (${plain(pct(v,0,true))})`:plain(pct(v,0,true))}`;
-  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:28px;font-weight:750${g?'':`;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}`}">${g?`${plain(tgtFmt(g[0],c))} <span class="${c.upside>=0?'pos':'neg'}" style="font-size:17px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11.5px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
-    <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:12px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:22px;font-weight:600${g?'':`;color:${c.upside>=0?'var(--text)':'var(--crit-ink)'}`}">${g?`${plain(tgtFmt(g[0],c))} <span class="${c.upside>=0?'':'neg'}" style="font-size:18px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:12px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
+    <div><div class="mut" style="font-size:12px">Consensus</div><div style="font-size:18px;font-weight:600">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:12px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
     <div class="tgtbar" style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
       <div title="Objectif moyen" style="position:absolute;left:${X(c.upside)};top:9px;width:14px;height:14px;border-radius:50%;background:var(--accent-2);border:2px solid var(--surface);transform:translateX(-50%)"></div>
@@ -124,7 +139,7 @@ function techTable(c){
   grp('Risque et momentum');num('volatility','Volatilité annualisée',v=>pct(v,0));num('beta','Bêta',v=>n(v,2));num('corr',"Corrélation à l'indice",v=>n(v,2));num('sharpe','Sharpe 1 an',v=>n(v,2));num('sortino','Sortino 1 an',v=>n(v,2));
   add('max_dd','Baisse maximale 1 an',pctC(c.max_dd));add('mom_12_1','Momentum 12-1',pctC(c.mom_12_1));add('rs_6m','Force relative 6 mois',pctC(c.rs_6m));
   grp('Analystes et détention');if(!c.etf){num('short_float','Vente à découvert',v=>pct(v,1));num('institutions','Institutions',v=>pct(v,0));
-    add('upside','Objectif moyen',g?`${plain(tgtFmt(g[0],c))} ${pctC(c.upside,0)}`:pctC(c.upside,0),{t:c.tgt_d?`relevé du ${dfr(c.tgt_d)}`:''});
+    add('upside','Objectif moyen',g?`${plain(tgtFmt(g[0],c))} ${pctF(c.upside,0)}`:pctF(c.upside,0),{t:c.tgt_d?`relevé du ${dfr(c.tgt_d)}`:''});
     if(g&&g[1]>0&&g[2]>0)add('upside','Objectifs bas et haut',`${plain(tgtFmt(g[1],c)).replace(/[\s\u00a0\u202f][^\s\d]+$/,'')} – ${plain(tgtFmt(g[2],c))}`);
     if(recoFR[c.reco]&&c.reco!=='none')add('upside','Consensus',`<span>${recoFR[c.reco]}</span>${nul(c.n_analysts)?'':` <small>${n(c.n_analysts,0)} avis</small>`}`);}
   // colonnes équilibrées : les groupes courts partagent une colonne, puis les deux plus petites se rejoignent tant qu'elles ne dépassent pas la plus longue

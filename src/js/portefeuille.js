@@ -192,7 +192,7 @@ function pfDonut(items,o){ // anneau de répartition, infobulle : montant et par
     g+=parts.length===1?`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${p.c}" stroke-width="${R-r}"${ttAttr(tid,0,j)}/>`
       :`<path d="M${P(R,a)} A${R},${R} 0 ${big} 1 ${P(R,a2)} L${P(r,a2)} A${r},${r} 0 ${big} 0 ${P(r,a)}Z" fill="${p.c}" stroke="var(--surface)" stroke-width="2"${ttAttr(tid,0,j)}/>`;a=a2;});
   const leg=parts.map((p,j)=>`<div class="pfl"${ttAttr(tid,0,j)}><i style="background:${p.c}"></i><span>${esc(p.n)}</span><b>${fr(p.v/T*100,1)}${NBSP}%</b><em>${plain(money(p.v))}</em></div>`).join('');
-  return `<div class="pfdon"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="${esc(o.title)}">${g}<text x="90" y="86" text-anchor="middle" font-size="12" fill="var(--text-3)">${esc(o.center||'Total')}</text><text x="90" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">${plain(money(T))}</text></svg><div class="pflegs">${leg}</div></div>`;
+  return `<div class="pfdon"><svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="${esc(o.title)}">${g}<text x="90" y="86" text-anchor="middle" font-size="12" fill="var(--text-3)">${esc(o.center||'Total')}</text><text x="90" y="104" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text)">${plain(money(T))}</text></svg><div class="pflegs">${leg}</div></div>`;
 }
 function pfBars(rows,o){ // barres horizontales signées (une par ligne)
   const r=rows.filter(x=>o.v(x)!=null);if(!r.length)return `<div class="mut">${o.empty||'Données indisponibles.'}</div>`;
@@ -202,7 +202,7 @@ function pfBars(rows,o){ // barres horizontales signées (une par ligne)
 const PFQ={'Valeur':'pf_val','Plus-value latente':'pf_pl','Plus-values réalisées':'pf_real','Dernière séance':'pf_day','Dividendes attendus / an':'pf_div','Par mois en moyenne':'pf_div',
   'Positions':'pf_n','Nombre effectif de positions':'pf_eff','Poids des 5 premières lignes':'pf_top5','Séance':'pf_wperf','1 semaine':'pf_wperf','1 mois':'pf_wperf','3 mois':'pf_wperf',
   'Depuis le 1er janvier':'pf_wperf','1 an':'pf_wperf','Rendement du portefeuille':'pf_yield','Rendement sur coût':'pf_yoc','Lignes qui versent un dividende':'pf_payers'};
-const pfTile=(l,v,sub,cls,gk)=>`<div class="kt"><div class="kl">${l} ${qi(gk||PFQ[l]||'')}</div><div class="kv2 ${cls||''}" style="font-size:21px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
+const pfTile=(l,v,sub,cls,gk)=>`<div class="kt"><div class="kl">${l} ${qi(gk||PFQ[l]||'')}</div><div class="kv2 ${cls||''}" style="font-size:22px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
 const moneyS2=v=>nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${plain(money(v))}</span>`;
 function renderPF(){
   const T=$('#tab-pf');
@@ -213,7 +213,7 @@ function renderPF(){
   if(!EXT&&adj.some(o=>{const c=BYID[o.sid],m=c&&(c.px_ccy==='GBp'?'GBP':c.px_ccy||c.currency);return m&&m!==st.ccy;})){ // taux passés : fichier lu une fois
     T.innerHTML='<div class="mut" style="padding:20px">Chargement…</div>';extLoad().then(()=>{if(st.tab==='pf')renderPF();});return;}
   const rows=pfRows(pfPositions(adj,null,pfRate()),BYID,DATA.fx||{}),tot=pfTotals(rows),open=rows.filter(r=>r.open);
-  const head=`<div class="pfhead"><div><h2>Mon portefeuille</h2><div class="mut">${open.length} position${open.length>1?'s':''} · ${PF.data.ops.length} opération${PF.data.ops.length>1?'s':''} · cours du ${esc(dateFR(DATA.generated))}</div></div>
+  const head=`<div class="pfhead"><div><h2 class="sr">Mon portefeuille</h2><div class="mut">${open.length} position${open.length>1?'s':''} · ${PF.data.ops.length} opération${PF.data.ops.length>1?'s':''} · cours du ${esc(dateFR(DATA.generated))}</div></div>
     ${ACCT.noPf?`<div class="dnote" style="flex-basis:100%"><div>Portefeuille enregistré sur cet appareil seulement : la base des comptes n'a pas encore la colonne « portfolio » (fichier supabase/portfolio.sql à lancer une fois).</div></div>`:''}
     <div class="pfbig"><div class="v">${plain(money(tot.val))}</div><div>${moneyS2(tot.pl)} ${nul(tot.plp)?'':`<span class="${tot.plp>=0?'pos':'neg'}">(${plain(pct(tot.plp,1,true))})</span>`} <span class="mut">latent</span></div></div></div>
     <div class="dtabs pftabs">${PFT.filter(([k])=>k!=='look'||(featOn('etfx')&&open.some(r=>r.c&&r.c.etf))).map(([k,t])=>`<button data-pft="${k}" class="${st.pft===k?'on':''}">${t}</button>`).join('')}</div>`;

@@ -162,11 +162,13 @@ def test_etf_table_is_filled_from_the_candles(page):
 @need_web
 def test_no_holes_in_tile_rows(page):
     """Chaque rangée de tuiles va jusqu'au bord droit de la fiche."""
-    for cid, tabs in (("AAPL", ("biz", "hist", "valo", "health", "sk", "exp")), ("MC.PA", ("hist", "valo", "health"))):
+    for cid, tabs in (("AAPL", ("biz", "hist", "valo", "health", "sk", "exp")), ("MC.PA", ("hist", "valo", "health")), ("JPM", ("sk", "hist", "health"))):
         for t in tabs:
             show(page, cid, t)
-            bad = page.js("""[...document.querySelectorAll('#drawer .ktiles')].filter(k=>k.children.length&&k.offsetWidth).map(k=>{const R=k.getBoundingClientRect(),m={};[...k.children].forEach(x=>{const r=x.getBoundingClientRect(),y=Math.round(r.top);m[y]=Math.max(m[y]||0,r.right);});
-              return Object.values(m).filter(x=>x<R.right-3).length}).reduce((a,b)=>a+b,0)""")
+            # tableau à colonnes : la première rangée va jusqu'au bord et aucune colonne n'est vide
+            bad = page.js("""[...document.querySelectorAll('#drawer .ktiles')].filter(k=>k.children.length&&k.offsetWidth).map(k=>{const R=k.getBoundingClientRect(),
+              r=[...k.children].map(x=>x.getBoundingClientRect()),top=Math.min(...r.map(x=>x.top)),n=new Set(r.map(x=>Math.round(x.left))).size;
+              return Math.max(...r.filter(x=>x.top<top+3).map(x=>x.right))<R.right-16||n!==getComputedStyle(k).gridTemplateColumns.split(' ').length||k.scrollWidth>k.clientWidth+1?1:0}).reduce((a,b)=>a+b,0)""")
             assert bad == 0, (cid, t)
     show(page, "AAPL")
     a, b = page.js("[...document.querySelectorAll('.gen2>.card')].map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]})")
@@ -287,3 +289,29 @@ def test_new_texts_are_all_in_the_dictionary(page):
     got = {re.sub(r"\{\d+\}|\d+(?:[.,]\d+)*", "#", t) for t in got}
     left = [t for t in got if t not in norm and t not in en and t not in same_word and t not in names and t.upper() != t]
     assert not left, json.dumps(sorted(left), ensure_ascii=False)
+
+
+@need_web
+def test_visual_rules(page):
+    """Finition : six tailles de texte, trois graisses, vert réservé aux variations de cours, recherche fixe, un seul format de date."""
+    seen, w = set(), set()
+    pos = set()
+    for h in ("home", "ALL/list:all", "ALL/sectors", "news", "etf", "al", "cal", "funds"):
+        page.js(f"closeDetail();navTo('{h}');true")
+        a, b, x = page.js("""(()=>{const f=new Set(),g=new Set();for(const e of document.querySelectorAll('body *')){if(e.closest('svg')||!e.offsetWidth)continue;
+          if([...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())){const s=getComputedStyle(e);f.add(s.fontSize);g.add(s.fontWeight);}}
+          return [[...f],[...g],Math.round($('#gq').getBoundingClientRect().left)]})()""")
+        seen |= set(a); w |= set(b); pos.add(x)
+    assert seen <= {"11px", "12px", "13px", "15px", "18px", "22px"}, seen
+    assert w <= {"400", "500", "600"}, w
+    assert len(pos) == 1, pos
+    assert page.js("[...document.querySelectorAll('.hhead h1:not(.sr)')].filter(e=>e.offsetParent&&e.textContent===$('#ptitle').textContent).length") == 0
+    page.js("navTo('ALL/list:all');true")
+    assert page.js("(()=>{const i=[...document.querySelectorAll('#tbl th')].findIndex(t=>/ROIC/.test(t.textContent));return i>0&&document.querySelectorAll(`#tbl tbody td:nth-child(${i+1}) .pos`).length})()") == 0
+    for t in ("valo", "hist", "health", "res", "profile"):
+        show(page, "AAPL", t)
+        assert not page.js("/\\d{4}-\\d\\d-\\d\\d|\\d USD/.test($('#dbody').innerText)"), t
+        big = page.js("[...document.querySelectorAll('#dbody svg[viewBox][width=\"100%\"]')].flatMap(s=>{const k=s.clientWidth/s.viewBox.baseVal.width;return k>1?[...s.querySelectorAll('text')].map(x=>parseFloat(getComputedStyle(x).fontSize)*k):[]}).filter(v=>v>12.6||v<10.9).length")
+        assert big == 0, t
+    show(page, "AAPL", "valo")  # le repère : à droite du trait quand la société est mieux placée que la médiane
+    assert page.js("[...document.querySelectorAll('.ktm .pb')].length>=5&&[...document.querySelectorAll('.ktm .pb')].every(p=>parseInt(p.querySelector('i').style.left)===parseInt(p.title.match(/\\d+/)[0]))")

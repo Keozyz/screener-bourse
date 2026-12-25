@@ -72,7 +72,7 @@ function drawMap(box,list,key,legendEl){
     const top=lab?15:1;
     for(const t of squarify(s.items.map(c=>({c,v:cw(c)})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
       const c=t.c,v=liveVal(c,key),big=t.w>40&&t.h>22;
-      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${Math.min(20,Math.max(isPhone()?12:11,Math.sqrt(t.w*t.h)/6.5))}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
+      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${(z=>z>=20?22:z>=17?18:z>=14?15:z>=12.5?13:z>=11.7||isPhone()?12:11)(Math.sqrt(t.w*t.h)/6.5)}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
     }
   }
   box.innerHTML=h;
@@ -109,7 +109,7 @@ function idxCard(k){
     <div class="spk">${spark(sp,150,34)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
-    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
+    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:600">▲ ${up} en hausse</span><span class="neg" style="font-weight:600">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
 }
 const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
 function moversHTML(){
@@ -222,7 +222,7 @@ function renderNews2(){
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`;
   const secs=[...new Set(ALL.map(c=>c.sector))].filter(Boolean).sort(),ctrs=[...new Set(ALL.map(c=>c.country))].filter(Boolean).sort();
   const nm=myIds().size,upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1 class="sr">Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
   <div class="ntool"><button class="chip ${st.nmine?'on':''}" id="nmine" aria-pressed="${!!st.nmine}" ${nm?'':'disabled title="Ajoutez des sociétés à votre liste ou à votre portefeuille"'}>Mes sociétés <b>${nm}</b></button>
     <select id="ntype" aria-label="Type d'actualité">${opt('','Tous les types',st.ntype)}${NTYPES.map(([k,t])=>opt(k,t,st.ntype)).join('')}</select>
     <select id="nidx" aria-label="Indice">${opt('','Tous les indices',st.nidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.nidx)).join('')}</select>
@@ -251,7 +251,7 @@ function renderNews1(){
   L.slice(0,250).forEach(it=>{const d=dayKey(it.ts);if(d!==last){feed+=`<div class="nday">${esc(d)}</div>`;last=d;}feed+=newsItem(it,{desc:true});});
   const chips=[['','Toutes'],['macro','Macro-économie'],['cb','Banques centrales'],['marches','Marchés'],['soc','Sociétés citées'],['eco','Économie & société']];
   const upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1 class="sr">Actualités</h1><span class="mut">${NEWS.length} articles sur 7 jours · ${Object.keys(srcs).length} sources${upd?` · mis à jour ${timeAgo(upd)}`:''}</span></div>
   <div class="ntool"><div class="chips" style="margin:0">${chips.map(([k,t])=>`<button class="chip ${st.ncat===k?'on':''}" data-ncat="${k}">${t}</button>`).join('')}</div>
     <select id="nsrc" aria-label="Source des actualités"><option value="">Toutes les sources</option>${Object.keys(srcs).sort().map(s=>`<option ${st.nsrc===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
     <input type="search" id="nq" placeholder="Rechercher dans les titres…" value="${esc(st.nq)}"><span class="count">${L.length} article${L.length>1?'s':''}</span></div>

@@ -98,7 +98,7 @@ function renderCompare(){
   }
   box.innerHTML=`${add}<div class="card" style="margin-bottom:12px"><h4>Performance comparée</h4><div id="cmpChart"><div class="mut">Chargement des historiques…</div></div></div>${cmpTable(cs)}`;
   bindCmpAdd();
-  const draw=()=>{const el=$('#cmpChart');if(el)el.innerHTML=cmpChart(cs);};
+  const draw=()=>{const el=$('#cmpChart');if(el){el.innerHTML=cmpChart(cs);svgFit(el);}};
   if(DATA.split) Promise.all(cs.map(c=>ensureDetail(c).catch(()=>c))).then(draw); else draw();
 }
 function bindCmpAdd(){

@@ -2,7 +2,7 @@
 body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 .wrap{padding:14px 20px 50px}
 .card,.chartc,.hcard,.kt,.icard,.sec,.tcard,.pfhero{border-radius:3px;box-shadow:none}
-.card h4,.hcard>h3,.chartc .ct{font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:0;padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:9px}
+.card h4,.hcard>h3,.chartc .ct{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0;padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:9px}
 .card h4 .r,.hcard>h3 .r{font-weight:500;color:var(--text-2)}
 .chartc .ct b{font-size:13px}
 .gtitle{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0;margin:16px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border-2)}
@@ -10,11 +10,11 @@ body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 .hhead h1{font-size:18px;font-weight:600;letter-spacing:0}
 .ktiles{gap:8px}.dgrid,.charts2{gap:10px}
 .kt{padding:9px 11px;gap:3px}
-.kt .kl,.kl{font-size:11.5px;font-weight:500;color:var(--text-2)}
-.kt .kv2,.kv2{font-size:19px;font-weight:600;letter-spacing:0}
+.kt .kl,.kl{font-size:12px;font-weight:500;color:var(--text-2)}
+.kt .kv2,.kv2{font-size:18px;font-weight:600;letter-spacing:0}
 .pb{height:3px;border-radius:0}.kt .pb i{border-radius:0}
 .icard::before{display:none}
-.icard .nm2{font-size:12.5px;font-weight:600;color:var(--text)}
+.icard .nm2{font-size:13px;font-weight:600;color:var(--text)}
 .icard .lv{font-size:22px;font-weight:600}.icard .ch{font-size:15px;font-weight:600}
 /* variations : texte coloré, sans pastille */
 .chgpill,.chgpill.up,.chgpill.dn{background:none !important;padding:0;border-radius:0;font-weight:600;min-width:0}
@@ -26,23 +26,23 @@ body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 .chip.on{background:var(--accent-soft);border-color:var(--accent);font-weight:500}
 .chip b{font-weight:500}
 /* tableaux denses façon screener */
-th{font-size:11.5px;font-weight:600;letter-spacing:0;padding:6px 8px;color:var(--text-2)}
-td{padding:5px 8px;font-size:12.6px}
+th{font-size:12px;font-weight:600;letter-spacing:0;padding:6px 8px;color:var(--text-2)}
+td{padding:5px 8px;font-size:13px}
 #tbl td{padding:4px 8px}
 tbody tr:hover td{background:var(--surface-2)}
-.biztab th{font-size:11.5px;letter-spacing:0;color:var(--text-2);padding:5px 8px}
+.biztab th{font-size:12px;letter-spacing:0;color:var(--text-2);padding:5px 8px}
 .biztab td{padding:5px 8px}
-table.cmp tr.grp td{font-size:11.5px;letter-spacing:0;font-weight:600;color:var(--text-2)}
+table.cmp tr.grp td{font-size:12px;letter-spacing:0;font-weight:600;color:var(--text-2)}
 /* navigation */
 .snav a,.snav summary{padding:6px 10px;border-radius:2px;font-size:13px}
 .snav a.on{background:#ffffff12;color:#fff;font-weight:500;box-shadow:inset 3px 0 0 #8fb0dd}
 .snav .sec{font-size:11px;font-weight:600;color:var(--hdr-mut)}
 .dtabs button{font-weight:500;padding:9px 12px;border-bottom-width:2px}
 .dtabs button.on{font-weight:600}
-.dhead .t{font-size:17px;font-weight:600}
+.dhead .t{font-size:18px;font-weight:600}
 /* contrôles */
 .bar input,.bar select,.abtn,.cmpbtn,.setbtn,.chip,.sdl,.hseg,.seg,.sopt,.wlbtn{border-radius:3px}
-.bar input,.bar select{padding:5px 8px;font-size:12.5px}
+.bar input,.bar select{padding:5px 8px;font-size:13px}
 .abtn{font-weight:500;padding:7px 12px}
 .dnote,.aerr,.aok,.fresh-banner,.wlbanner{border-radius:2px}
 /* bouton « ? » discret */
@@ -59,10 +59,10 @@ th .q{opacity:.7}
 .hsub{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:0;text-transform:none}
 .mv.mv1{grid-template-columns:minmax(0,1fr) !important;gap:2px}
 .mv h4{margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);text-transform:none;letter-spacing:0}
-.mvr{padding:4px 0;font-size:12.5px}
+.mvr{padding:4px 0;font-size:13px}
 .ni{padding:6px 0;gap:2px}
 .ni .top{font-size:11px}
-.ni a.tt{font-size:12.8px;font-weight:550;line-height:1.3}
+.ni a.tt{font-size:13px;font-weight:500;line-height:1.3}
 .ni .tks{gap:4px}
 .tkchip{font-size:11px;padding:0 4px}
 .hbars{gap:3px}.hbar{font-size:12px}.hbar .trk{height:9px}
@@ -86,14 +86,15 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
 @media (hover:none){.wlb:not(.on),.cmpb:not(.on){opacity:.5}}
 @media (min-width:901px){#presets{display:none}} /* déjà dans le menu « Sélections » */
 .breadth{height:4px;border-radius:0}.breadth i{border-radius:0}
-@media (max-width:700px){.wrap{padding:10px 10px 40px}.kt .kv2,.kv2{font-size:17px}#tbl .nm{display:block;margin-left:0;max-width:118px}}
+@media (max-width:700px){.wrap{padding:10px 10px 40px}.kt .kv2,.kv2{font-size:18px}#tbl .nm{display:block;margin-left:0;max-width:118px}}
 
 /* ===== U3 / U4 : focus visible partout, textes >= 11 px (12 px sur téléphone) ===== */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #tbl tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #tbl tbody tr:focus-visible td.sticky{background:var(--surface-2)}
 .wlb:focus-visible,.cmpb:focus-visible{opacity:1}
-small{font-size:max(11px,.85em)}
+small{font-size:11px}
+b,strong,th,h1,h2,h3,h4,h5{font-weight:600}
 th .q{width:15px;height:15px}.qi{width:15px;height:15px}
 tr.more td{padding:0;height:1px;border:0}
 /* liste sur ordinateur : l'étoile et le « + » restent visibles (discrets) au lieu d'un vide à gauche du symbole */
@@ -105,7 +106,7 @@ tr.more td{padding:0;height:1px;border:0}
   #tbl th.c,#tbl td.c:first-child{display:none} /* rang : place gagnée pour Société, Cours, Jour */
   #tbl .wlb,#tbl .cmpb{width:44px;height:44px;min-width:44px;margin:-8px 0;border-color:transparent;background:none}
   #tbl .cmpb{margin-right:2px}
-  #tbl .cmpb.on{background:none;color:var(--accent-2);font-weight:700}
+  #tbl .cmpb.on{background:none;color:var(--accent-2);font-weight:600}
   #tbl td.sticky{padding-left:0}
   #tbl th .q{display:none} /* définitions : « ? » de la fiche ; l'en-tête trie */
   .chip,#fBtn,.setbtn,#burger,.bar input,.bar select,.abtn,.cmpbtn,.seg button,.tbtn,.wlbanner button{min-height:44px;min-width:44px}
@@ -116,7 +117,7 @@ tr.more td{padding:0;height:1px;border:0}
 /* U4 : sur téléphone, aucun texte sous 12 px (sélecteurs repris des règles de moins de 12 px ci-dessus) */
 @media (max-width:700px){
   .tile .idx,.bar .lbl,th,th .arr,th .q,.nm,.flag,.pill,.tag,.delta,.tcat,.tcard .rule,.tcard .avg,.tm-sec>span,.tm-cell small,.card h4,.kv .m,.qi,.sub,.gl,.mini .lbl,.help,#chartBox svg text,#chartBox .plab,#tip .f,.legendbar,.glo .card .f,.slogo span,.snav .sec,.snav a .nb,.acctbtn .av,.apriv,.pwm,.pfop,table.cmp tr.grp td,.cmphd .nm,#setp .sl,#setp .sh,.sdl small,.snav .sec.idx,.snav .sec.idx .chgpill,.snav .ssub .cat,.mv h4,.ni .top,.tkchip,.catb,.nday,.biztab th,.dprice .pd,.hseg button,.kt .kl,.kt .ks,.leg,.kl,.tag.moatL,.tag.moatN,.tag.aiG,.tag.aiR,.tag.aiM,.tag.aiD,.tag.cyc{font-size:12px}
-  [style*="font-size:11px"],[style*="font-size:11.5px"],[style*="font-size:11.2px"]{font-size:12px!important}
+  [style*="font-size:11px"],[style*="font-size:12px"],[style*="font-size:11px"]{font-size:12px!important}
 }
 body.beg .adv{display:none!important}
 /* Zones cliquables plus grandes que les icônes : ☆, + et « ? » */

@@ -7,7 +7,7 @@ TPL = SB.template()
 
 
 def test_couronnes_distinguees():
-    i = TPL.index("const pxFmt")
+    i = TPL.index("const curSym")
     seg = TPL[i:TPL.index("\n", TPL.index("\n", i) + 1)]
     assert "SEK:'SEK'" in seg and "DKK:'DKK'" in seg and "NOK:'NOK'" in seg and "'kr'" not in seg
 
