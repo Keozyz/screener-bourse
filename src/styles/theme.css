@@ -29,13 +29,16 @@ body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 th{font-size:11.5px;font-weight:600;letter-spacing:0;padding:6px 8px;color:var(--text-2)}
 td{padding:5px 8px;font-size:12.6px}
 #tbl td{padding:4px 8px}
-tbody tr:hover td{background:var(--surface-2)}
+/* devise à part, largeur fixe : les chiffres restent alignés quelle que soit la devise */
+.cur{display:inline-block;min-width:25px;margin-left:4px;text-align:left;font-size:11px;font-weight:400;color:var(--text-3)}
+@media (max-width:700px){.cur{font-size:12px;min-width:27px}}
+tbody tr:hover td{background:var(--surface-3)}
 .biztab th{font-size:11.5px;letter-spacing:0;color:var(--text-2);padding:5px 8px}
 .biztab td{padding:5px 8px}
 table.cmp tr.grp td{font-size:11.5px;letter-spacing:0;font-weight:600;color:var(--text-2)}
 /* navigation */
 .snav a,.snav summary{padding:6px 10px;border-radius:2px;font-size:13px}
-.snav a.on{background:#ffffff12;color:#fff;font-weight:500;box-shadow:inset 3px 0 0 #8fb0dd}
+.snav a.on{background:var(--surface-2);color:var(--text);font-weight:500;box-shadow:inset 2px 0 0 var(--accent)}
 .snav .sec{font-size:11px;font-weight:600;color:var(--hdr-mut)}
 .dtabs button{font-weight:500;padding:9px 12px;border-bottom-width:2px}
 .dtabs button.on{font-weight:600}
@@ -149,7 +152,7 @@ body.beg .adv{display:none!important}
 .cmpw .tbtn{background:var(--surface);border:1px solid var(--border-2);color:var(--text)}.cmpw .tbtn:hover{background:var(--surface-2)}.cmpw .tbtn.on{background:var(--accent-soft);border-color:var(--accent)}
 .cmppop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(300px,80vw);background:var(--surface);border:1px solid var(--border-2);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .cmppop[hidden]{display:none}.cmpp-h{font-size:12px;color:var(--text-2);font-weight:600}
-.cmppop input{width:100%;min-height:36px;padding:6px 8px;background:var(--bg);border:1px solid var(--border-2);border-radius:4px;color:var(--text);font:inherit}
+.cmppop input{width:100%;min-height:36px;padding:6px 8px;background:var(--bg);border:1px solid var(--field);border-radius:4px;color:var(--text);font:inherit}
 .cmpr{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 6px;border-radius:4px;color:var(--text);cursor:pointer;font:inherit;min-height:36px}
 .cmpr:hover,.cmpr:focus-visible{background:var(--surface-2)}
 #chartBox:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;border-radius:4px}

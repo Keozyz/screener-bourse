@@ -3,7 +3,7 @@ const COL = {
   ticker:{t:"Société",cls:"l sticky",v:c=>c.ticker,h:c=>`${wlBtn(c)}${cmpBtn(c)}<span class="tk">${esc(c.ticker)}</span>${st.idx==='ALL'||st.watch?`<span class="flag">${IDXSHORT[c.index]}</span>`:''}<span class="nm">${esc(c.name)}</span>${c.cyc_peak?' <span class="tag cyc" title="Cyclique — bénéfices possiblement au pic">Pic ?</span>':''}`},
   sector:{t:"Secteur",cls:"l sct",v:c=>c.sector,h:c=>`<span class="mut">${esc(c.sector)}</span>`},
   country:{t:"Pays",cls:"l",v:c=>c.country,h:c=>`<span class="mut">${esc(c.country)}</span>`},
-  last_px:{t:"Cours",g:"last_px",v:c=>liveVal(c,'last_px'),h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(liveVal(c,'last_px'),c)}</b>`},
+  last_px:{t:"Cours",g:"last_px",v:c=>liveVal(c,'last_px'),h:c=>nul(c.last_px)?D:pxCell(liveVal(c,'last_px'),c)},
   chg_1d:{t:"Jour",g:"chg_1d",v:c=>dayV(c),h:c=>chgPill(dayV(c))},
   trend:{t:"Tendance",g:"trend",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
   spark:{t:"12 mois",g:"spark",cls:"c opt2",v:c=>c.perf_1y,h:c=>!c.spark&&SPK.wait?`<i class="spk0" data-spk="${esc(c.id)}"></i>`:spark(c.spark)},
@@ -41,23 +41,23 @@ function valHistCard(c){
 }
 const MET = {
   pe:["PER",xx],pe_vs_avg:["PER vs moy.",vsAvg],eve_vs_avg:["VE/EBITDA vs moy.",vsAvg],fpe:["PER att.",xx],peg:["PEG",v=>n(v,2)],ps:["P/S",xx],pb:["P/B",xx],ev_ebitda:["VE/EBITDA",xx],ev_fcf:["VE/FCF",xx],
-  fcf_yield:["Rdt FCF",pctC],upside:["Potentiel",pctC],rev_growth:["Croiss. CA",pctC],eps_growth:["Croiss. BPA",pctC],eps_fwd_growth:["BPA att.",pctC],
-  rev_cagr3:["CAGR CA 3a",pctC],ni_cagr3:["CAGR RN 3a",pctC],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctC],net_margin:["Mg nette",pctC],
-  fcf_margin:["Mg FCF",pctC],roic:["ROIC",pctC],roe:["ROE",pctC],roa:["ROA",pctC],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctC],
-  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${fr(v*100,1)} pt</span>`],
-  debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span class="pos">Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
-  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b class="${v>=7?'pos':v<=3?'neg':''}">${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span class="${v>3?'pos':v<1.8?'neg':''}">${fr(v,1)}</span>`],
-  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctC],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span class="${v<0?'pos':v>0.01?'neg':''}">${v>0?'+':''}${fr(v*100,1)} %</span>`],
-  beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctC],
-  rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctC],dist_sma200:["vs MM200",pctC],
-  pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctC],mom_12_1:["Mom. 12-1",pctC],from_high:["vs + haut",pctC],obv_trend:["OBV",v=>nul(v)?D:`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'}</span>`],
+  fcf_yield:["Rdt FCF",pctS],upside:["Potentiel",pctS],rev_growth:["Croiss. CA",pctS],eps_growth:["Croiss. BPA",pctS],eps_fwd_growth:["BPA att.",pctS],
+  rev_cagr3:["CAGR CA 3a",pctS],ni_cagr3:["CAGR RN 3a",pctS],gross_margin:["Mg brute",v=>pct(v)],op_margin:["Mg op.",pctS],net_margin:["Mg nette",pctS],
+  fcf_margin:["Mg FCF",pctS],roic:["ROIC",pctS],roe:["ROE",pctS],roa:["ROA",pctS],fcf_conv:["FCF/RN",v=>pct(v,0)],rule40:["Règle 40",pctS],
+  op_margin_trend:["Δ mg op. 3a",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)} pt</span>`],
+  debt_eq:["Dette/FP",v=>xx(v,2)],net_debt_ebitda:["DN/EBITDA",v=>nul(v)?D:v<0?'<span>Tréso. nette</span>':xx(v)],interest_cov:["Couv. int.",xx],
+  current_ratio:["Liquidité",v=>n(v,2)],piotroski:["Piotroski",v=>nul(v)?D:`<b>${v}</b>/9`],altman_z:["Altman Z",v=>nul(v)?D:`<span>${fr(v,1)}</span>`],
+  div_yield:["Rdt div.",v=>pct(v,2)],nf:["Fonds suivis",v=>nul(v)?D:v],div_net:["Après retenue",v=>pct(v,2)],div_fr:["Après impôt FR",v=>pct(v,2)],payout:["Payout",v=>pct(v,0)],buyback_yield:["Rdt rachats",pctS],shareholder_yield:["Rdt total",v=>pct(v,1)],shares_cagr3:["Δ actions/an",v=>nul(v)?D:`<span>${v>0?'+':''}${fr(v*100,1)} %</span>`],
+  beta:["Bêta",v=>n(v,2)],volatility:["Volatilité",v=>pct(v,0)],sharpe:["Sharpe",v=>n(v,2)],sortino:["Sortino",v=>n(v,2)],max_dd:["Drawdown",pctS],
+  rsi:["RSI 14",rsiGauge],stoch:["Stoch.",v=>n(v,0)],mfi:["MFI",v=>n(v,0)],adx:["ADX",v=>n(v,0)],dist_sma50:["vs MM50",pctS],dist_sma200:["vs MM200",pctS],
+  pct_b:["%B",v=>n(v,2)],rs_6m:["Force rel. 6m",pctS],mom_12_1:["Mom. 12-1",pctS],from_high:["vs + haut",pctS],obv_trend:["OBV",v=>nul(v)?D:`<span>${v>0?'▲':'▼'}</span>`],
   perf_1w:["1 sem.",pctC],perf_1m:["1 mois",pctC],perf_3m:["3 mois",pctC],perf_6m:["6 mois",pctC],perf_ytd:["YTD",pctC],perf_1y:["1 an",pctC],
 };
 Object.entries(MET).forEach(([k,[t,f]])=>COL[k]=k in PERFK?{t,g:k,v:c=>pv(c,k),h:c=>f(pv(c,k))}:{t,g:k,v:c=>c[k],h:c=>f(c[k])});
 COL.target={t:"Objectif",g:"target",v:c=>tgtOf(c)?c.tgt[0]:null,h:c=>tgtOf(c)?`<span class="num">${tgtFmt(c.tgt[0],c)}</span>`:D};
-COL.macd={t:"MACD",g:"macd",cls:"c",v:c=>c.macd_hist_pct,h:c=>nul(c.macd_pos)?D:`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'▲':'▼'}</span>${c.macd_cross?` <span class="mut">crois.</span>`:''}`};
-COL.sma_cross={t:"Croisement",g:"sma_cross",cls:"c",v:c=>c.sma_cross==='golden'?1:c.sma_cross==='death'?-1:0,h:c=>c.sma_cross==='golden'?`<span class="pos">Golden</span> <span class="mut">${c.sma_cross_days} j</span>`:c.sma_cross==='death'?`<span class="neg">Death</span> <span class="mut">${c.sma_cross_days} j</span>`:D};
-COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nuage":0,"en dessous":-1}[c.ichimoku]),h:c=>!c.ichimoku?D:`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${esc(c.ichimoku)}</span>`};
+COL.macd={t:"MACD",g:"macd",cls:"c",v:c=>c.macd_hist_pct,h:c=>nul(c.macd_pos)?D:`<span>${c.macd_pos?'▲':'▼'}</span>${c.macd_cross?` <span class="mut">crois.</span>`:''}`};
+COL.sma_cross={t:"Croisement",g:"sma_cross",cls:"c",v:c=>c.sma_cross==='golden'?1:c.sma_cross==='death'?-1:0,h:c=>c.sma_cross==='golden'?`<span>Golden</span> <span class="mut">${c.sma_cross_days} j</span>`:c.sma_cross==='death'?`<span>Death</span> <span class="mut">${c.sma_cross_days} j</span>`:D};
+COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nuage":0,"en dessous":-1}[c.ichimoku]),h:c=>!c.ichimoku?D:`<span>${esc(c.ichimoku)}</span>`};
 
 const VIEWS = {
   essential:["Essentielle",["ticker","sector","last_px","chg_1d","mcap","pe","rev_growth","roic","fcf_yield","upside","trend","spark","moat","ai"]],
@@ -84,8 +84,8 @@ const skFmt=(id,v)=>{const f=(SKD[id]||{}).fmt;if(nul(v))return D;
   if(f==='pct')return pct(v,1);if(f==='pt')return `${v>0?'+':''}${fr(v*100,1)} pt`;if(f==='x')return xx(v,1);if(f==='d')return `${fr(v,0)} j`;if(f==='y')return v>=10?'> 10 ans':`${fr(v,1)} ${plur(v,'an')}`;return n(v,2);};
 const isAnn=c=>c&&c.sk_freq==='A';
 const prevLbl=c=>isAnn(c)?'Exercice précédent':'Trimestre précédent';
-const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const d=(SKD[id]||{}).dir||0,up=v>p,good=d===0?null:(d>0?up:!up);
-  return `<span class="delta ${good===null?'mut':good?'pos':'neg'}" title="${prevLbl(c)} : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
+const skDelta=(id,v,p,c)=>{if(nul(v)||nul(p)||v===p)return '';const up=v>p;
+  return `<span class="delta mut" title="${prevLbl(c)} : ${plain(skFmt(id,p))}">${up?'▲':'▼'}</span>`;};
 Object.entries(SKD).forEach(([id,k])=>{
   G['k_'+id]={n:k.n,d:k.d,f:k.f,r:k.r,dir:k.dir||undefined,i:(v,c)=>{const p=c['k_'+id+'_p'];return `${plain(skFmt(id,v))}${nul(p)?'':` (${prevLbl(c).toLowerCase()} : ${plain(skFmt(id,p))})${isAnn(c)?' — calculé sur les comptes annuels':''}`}`}};
   COL['k_'+id]={t:SKSHORT[id]||id,g:'k_'+id,v:c=>c['k_'+id],h:c=>`${skFmt(id,c['k_'+id])}${skDelta(id,c['k_'+id],c['k_'+id+'_p'],c)}`};

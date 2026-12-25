@@ -42,7 +42,7 @@ function bizCard(c,key,title){
     const om=opRow&&!nul(opRow[j])?opRow[j]/v:null;
     return `<tr><td class="l"><span class="sw" style="background:${bizColor(j,f)}"></span>${NM(nm)}</td><td class="num">${money(v)}</td>
       <td><div class="shr"><i style="width:${fr(v/t*100,1)}%;background:${bizColor(j,f)}"></i></div><span class="num">${fr(v/t*100,1)} %</span></td>
-      <td class="num">${isA&&dp?pctC(gr):D}</td>${hasQ?`<td class="num">${pctC(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
+      <td class="num">${isA&&dp?pctS(gr):D}</td>${hasQ?`<td class="num">${pctS(qy)}</td>`:''}${opRow?`<td class="num">${nul(om)?D:pct(om,1)}</td>`:''}</tr>`}).join('');
   return `<div class="card full bizc"><h4>${title}<span class="r mut" style="font-weight:500;text-transform:none;letter-spacing:0">${isA?'exercice clos le '+dLong(S.A_date):'trimestre clos le '+dLong(S.Q_date)}${ax.additive?'':' · ventilation partielle'}</span></h4>
     <div class="bizg"><div class="zoomable" data-ztitle="${esc(title)}">${stackChart(f,lbl)}<div class="leg">${f.names.map((nm,j)=>`<span><i style="background:${bizColor(j,f)}"></i>${NM(nm)}</span>`).join('')}</div>${geo?'':` <span class="olang">${esc(tl('libellés tels que publiés par la société'))}</span>`}</div>
     <div style="min-width:0;overflow-x:auto">${shareBar(f,dl)}<table class="biztab"><thead><tr><th class="l">${key==='geo'?'Zone':key==='segments'?'Division':'Activité'}</th><th>CA ${isA?fyLbl(dl).toLowerCase():'trim.'}</th><th>Part</th><th>${isA?'Croiss. annuelle':''}</th>${hasQ?`<th title="Dernier trimestre comparé au même trimestre de l'an dernier">Dernier trim.</th>`:''}${opRow?'<th title="Résultat opérationnel de la division / son chiffre d\'affaires">Marge op.</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></div>
@@ -155,7 +155,7 @@ function hcols(o){
   if(im-fi0>1&&N-1-im>1) show.add(im);
   v.forEach((x,i)=>{const X=i*sl+(sl-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;if(nul(x))return;
     const y0=y(Math.max(x,0)),h=Math.max(1.5,Math.abs(y(x)-y(0)));
-    g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--div-neg)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"${ttAttr(tid,i)}></rect>`;
+    g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--critical)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"${ttAttr(tid,i)}></rect>`;
     if(show.has(i)) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${x>=0?y0-6:y(x)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(x))}</text>`;});
   if(o.from>0&&o.from<N) g+=`<line x1="${o.from*sl}" x2="${o.from*sl}" y1="${top-8}" y2="${H-bot}" stroke="var(--text-3)" stroke-dasharray="3 3"><title>Rupture de périmètre : exercices non comparables de part et d'autre</title></line>`;
   const r=o.nocagr?null:gcagr(v,o.labels,o.from||0),cg=r?r.g:null;
@@ -222,7 +222,7 @@ const evNote=c=>c.sector==='Finance'?`<div class="dnote"><div>Valeur d'entrepris
 function growthKpis(c){ // indicateurs actuels (ex-onglet « Croissance & rentabilité »)
   const sub=t=>`<span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">${t}</span>`;
   return `<div class="gtitle">Croissance</div>
-    <div class="ktiles">${ktile(c,'rev_growth','Croissance du CA (1 an)',pctC)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctC)}${ktile(c,'eps_growth','Croissance du BPA',pctC)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctC)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctC)}${ktile(c,'rule40','Règle des 40',pctC)}</div>
+    <div class="ktiles">${ktile(c,'rev_growth','Croissance du CA (1 an)',pctS)}${ktile(c,'rev_cagr3','CA : croissance annuelle 3 ans',pctS)}${ktile(c,'eps_growth','Croissance du BPA',pctS)}${ktile(c,'ni_cagr3','Bénéfice : croissance 3 ans',pctS)}${ktile(c,'eps_fwd_growth','Croissance BPA attendue',pctS)}${ktile(c,'rule40','Règle des 40',pctS)}</div>
     <div class="gtitle">Rentabilité</div>
     <div class="ktiles">${ktile(c,'roic','ROIC',v=>pct(v))}${ktile(c,'roe','ROE',v=>pct(v))}${ktile(c,'roa','ROA',v=>pct(v))}${ktile(c,'gross_margin','Marge brute',v=>pct(v))}${ktile(c,'op_margin','Marge opérationnelle',v=>pct(v))}${ktile(c,'net_margin','Marge nette',v=>pct(v))}${ktile(c,'fcf_margin','Marge FCF',v=>pct(v))}${ktile(c,'fcf_conv','Conversion FCF / bénéfice',v=>pct(v,0))}${ktile(c,'rd_intensity','Intensité R&D',v=>pct(v))}</div>`;
 }

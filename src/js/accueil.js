@@ -108,7 +108,7 @@ function idxCard(k){
     <div class="lvl2"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span>${m.live?`<span class="mut lvt" title="Cours de ${m.live}">${m.live}</span>`:''}</div>
     <div class="spk">${spark(sp,150,34)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
-    <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--div-pos)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--div-neg)"></i></div>
+    <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--good)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--critical)"></i></div>
     <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
 }
 const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
@@ -121,7 +121,7 @@ function sectorsDayHTML(){
   const by={},L=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0),cw=capW(L);L.forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=cw(c);o.s+=cw(c)*liveVal(c,'chg_1d')});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
-  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--div-pos)':'var(--div-neg)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
+  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--good)':'var(--critical)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
 }
 function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);

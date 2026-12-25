@@ -25,11 +25,59 @@ def test_tendance_en_texte_simple():
     assert "▲" not in m and "▼" not in m
 
 
-def test_vert_et_rouge_de_bourse_vifs():
-    # hausse / baisse : vert et rouge vifs, en clair comme en sombre
-    for v in ("--good:#16a34a", "--critical:#dc2626", "--div-pos:#16a34a", "--div-neg:#dc2626",
-              "--div-pos:#22c55e", "--div-neg:#ef4444"):
+def _lum(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def _ratio(a, b):
+    x, y = sorted([_lum(a), _lum(b)], reverse=True)
+    return (x + 0.05) / (y + 0.05)
+
+
+def _themes():
+    """Jetons de couleur : clair, sombre du système, sombre choisi."""
+    blocs = [b for b in re.findall(r"\{([^{}]*)\}", CSS) if "--bg:" in b and "--good:" in b]
+    return [dict(re.findall(r"--([\w-]+):(#[0-9a-f]{6})", b)) for b in blocs]
+
+
+def test_vert_et_rouge_de_bourse_adoucis():
+    # hausse / baisse : vert et rouge adoucis (choix du 25/12/2026), en clair comme en sombre
+    for v in ("--good:#0d7547", "--critical:#bd2f2e", "--good:#45b880", "--critical:#ec6a6c"):
         assert v in CSS
+    for v in ("#16a34a", "#dc2626", "#22c55e", "#ef4444"):
+        assert v not in TPL  # plus aucune ancienne teinte vive écrite en dur
+
+
+def test_palette_lisible():
+    themes = _themes()
+    assert len(themes) == 3 and themes[1] == themes[2]  # les deux blocs sombres ne divergent pas
+    for t in themes:
+        for fond in ("bg", "surface", "surface-2", "surface-3"):
+            for texte in ("text", "text-2", "text-3", "accent", "good-ink", "crit-ink", "warn-ink"):
+                assert _ratio(t[texte], t[fond]) >= 4.5, (texte, fond, t[texte], t[fond])
+        assert _ratio(t["on-accent"], t["accent-2"]) >= 4.5 and _ratio(t["field"], t["bg"]) >= 3
+    for t, encre in zip(themes, ("#111111", "#ffffff", "#ffffff")):  # texte des cases de la carte
+        for k in ("div-pos", "div-mid", "div-neg"):
+            assert _ratio(encre, t[k]) >= 4.5, (k, t[k])
+
+
+def test_couleur_reservee_aux_variations():
+    m = TPL[TPL.index("const MET = {"):TPL.index("const VIEWS")]
+    ratios, perfs = m.split('perf_1w:["1 sem."', 1)
+    assert "pctC" not in ratios and "pctC" in perfs
+    assert "'pos'" not in m and '"pos"' not in m
+    t = TPL[TPL.index("function techTable"):]
+    t = t[:t.index("\n}")]
+    assert "'pos'" not in t and "'neg'" not in t
+    k = TPL[TPL.index("function ktile("):]
+    assert "critical" not in k[:k.index("\n}")] and "div-neg" not in k[:k.index("\n}")]
+
+
+def test_cours_a_deux_decimales():
+    assert "const d=2;" in re.search(r"const pxFmt=.*", TPL).group(0)
+    assert "max-width:none" in re.search(r"\.mvr \.nm\{[^}]*\}", CSS).group(0)
 
 
 def test_pas_de_lecture_dans_les_indicateurs_ni_ca_trimestriel_en_kpi():

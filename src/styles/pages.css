@@ -24,7 +24,7 @@
 .mvr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px;min-width:0}
 .mvr:last-child{border-bottom:0}
 .mvr:hover .tk{color:var(--accent)}
-.mvr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvr .nm{flex:1;min-width:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mvr .ch{font-weight:700;font-variant-numeric:tabular-nums}
 .chgpill{display:inline-block;min-width:62px;text-align:right;border-radius:4px;padding:2px 7px;font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
 .chgpill.up{background:color-mix(in srgb,var(--div-pos) 15%,transparent);color:var(--good-ink)}
@@ -77,10 +77,10 @@
 .insum{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin:2px 0 10px}
 .thb{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.thb:hover{color:var(--text)}
 .etab td.l:first-child{min-width:200px}.biztab.etab th,.biztab.etab td{padding-left:4px;padding-right:4px;font-size:11.5px}@media (max-width:700px){.biztab.etab th,.biztab.etab td{font-size:12px}}.etnav{margin:0 0 0 auto}.ovsel{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.ovsel .tchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:3px;padding:3px 8px;font-size:12.5px}.ovsel input{width:58px;font:inherit;padding:3px 5px;border:1px solid var(--border-2);border-radius:3px;background:var(--bg);color:var(--text)}
+.ovsel .tchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:3px;padding:3px 8px;font-size:12.5px}.ovsel input{width:58px;font:inherit;padding:3px 5px;border:1px solid var(--field);border-radius:3px;background:var(--bg);color:var(--text)}
 .ovsel button{background:none;border:0;color:var(--text-3);font-size:15px;cursor:pointer;min-width:24px}.ovm td.num{text-align:center}.ovm th{text-align:center}
 .stk{display:grid;gap:10px;align-content:start}.shtab td{padding:3px 8px}.shtab td:last-child{width:1%}.looks{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 10px;font-size:14px}
-.biztab .wrap{white-space:normal}.simf{margin-bottom:10px}.simf form{grid-template-columns:repeat(8,minmax(0,1fr))}@media (max-width:1300px){.simf form{grid-template-columns:repeat(4,minmax(0,1fr))}}#wlEtf .card{margin-bottom:12px}.pff select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border-2);border-radius:3px;background:var(--bg);color:var(--text);min-width:0}.simw{margin:0 0 10px}
+.biztab .wrap{white-space:normal}.simf{margin-bottom:10px}.simf form{grid-template-columns:repeat(8,minmax(0,1fr))}@media (max-width:1300px){.simf form{grid-template-columns:repeat(4,minmax(0,1fr))}}#wlEtf .card{margin-bottom:12px}.pff select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--field);border-radius:3px;background:var(--bg);color:var(--text);min-width:0}.simw{margin:0 0 10px}
 @media (max-width:700px){.ovsel input,.ovsel button,#tab-etf .ntool select,#tab-etf .ntool input,.cmpadd input,.cmpres button,.pff select,.pff input{min-height:44px}.ovsel button{min-width:44px}.thb{min-height:44px}.etab .wntk,.biztab .wntk{display:inline-block;padding:12px 0}.etnav{margin:0}.simf form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .f13note{font-size:12px;margin:6px 0 10px}
 .instab td:nth-child(3){max-width:260px}
@@ -115,7 +115,7 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .hgt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.hgt .hctl{margin:0;gap:8px}
 .hseg{display:inline-flex;background:var(--surface-2,#eef1f6);border:1px solid var(--border);border-radius:4px;padding:2px}
 .hseg button{background:none;border:0;color:var(--text-2);padding:3px 8px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11.5px;line-height:1.4}
-.hseg button.on{background:var(--accent-2);color:#fff}
+.hseg button.on{background:var(--accent-2);color:var(--on-accent)}
 .hseg button:disabled{opacity:.4;cursor:not-allowed}
 .dtabs button{background:none;border:0;padding:12px 13px;cursor:pointer;color:var(--text-2);font-weight:650;font-size:13.2px;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .dtabs button:hover{color:var(--text)}

@@ -12,7 +12,7 @@ Plus de 200 Md$ : méga-capitalisation ; 10 à 200 Md$ : grande ; 2 à 10 Md$ : 
 à 15 min de décalage selon la place)`
 .join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.
 % au-dessus de la MM200
-gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+
+gauge(Math.min(c.altman_z,6),0,6,'var(--critical) 0 30%,var(--warn-ink) 30% 50%,var(--good) 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+
 % de la valeur couverte
 date;type;titre;quantité;prix;frais
 disabled title="Ajoutez au moins 2 sociétés"

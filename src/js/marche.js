@@ -97,7 +97,7 @@ function computeMedians(){
 function renderSectors(){
   const cw=capW(U()),by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
   const list=Object.entries(by).map(([s,a])=>({s,a,cap:a.reduce((t,c)=>t+cw(c),0)})).sort((a,b)=>b.cap-a.cap);
-  const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"#16a34a","Positive":"#5fbf7f","Neutre":"#9aa0a8","Négative":"#c98a6a","Très négative":"#dc2626"};
+  const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"var(--good)","Positive":"var(--good)","Neutre":"var(--neutral)","Négative":"var(--critical)","Très négative":"var(--critical)"};
   $('#secgrid').innerHTML=list.map(({s,a})=>{
     const sig={}; a.forEach(c=>sig[c.signal]=(sig[c.signal]||0)+1);
     const md=k=>median(a.map(c=>c[k]));

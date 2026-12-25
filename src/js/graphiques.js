@@ -3,7 +3,7 @@ function kv(c,rows){
   const md=SECMED[uni(c)+'|'+c.sector]||{};
   return `<div class="kv">${rows.map(([k,l,f])=>{const v=c[k],m=md[k],d=(G[k]||{}).dir;let dot='';
     if(isND(f(v)))return '';  // valeur indisponible : la ligne n'est pas affichée
-    if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
+    if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot${b?'':' lo'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
     return `<span class="k">${l} ${qi(k,c)}</span><span class="v">${dot}${f(v)}</span><span class="m">${nul(m)||typeof m!=='number'?'':'secteur '+plain(f(m))}</span>`}).join('')}</div>`;
 }
 function bars4(c,key,label,fmt){
@@ -25,15 +25,16 @@ function gauge(v,lo,hi,stops,labels){
 /* ============ courbes ============ */
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:null};
 const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
-const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
+const pxFmt=(v,c)=>{if(nul(v))return '—';const d=2;const cc=c.px_ccy||c.currency||'';
   const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return nfp(d).format(v)+' '+u;};
+const pxCell=(v,c)=>{const t=pxFmt(v,c),i=t.lastIndexOf(' ');return i<0?t:`<b class="num">${t.slice(0,i)}</b> <span class="cur">${t.slice(i+1)}</span>`;}; // colonne Cours : montant, puis devise à part
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
   if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div></div>`;
   const md=GRPMED[uni(c)+'|'+c.sk_group]||{};
   const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
-    let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
+    let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot${b?'':' lo'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
     return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p,c)}</span><span class="m">${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
   return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(c.next_earnings)}`:''}</span></h4>
     <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
@@ -182,7 +183,7 @@ function drawChart(c){
     g+=`<path d="${path(S.c,P.price,plo,phi)}" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linejoin="round"/>`;
   }
   const lastV=b100?M100[N-1]:S.c[N-1],ly=YP(lastV);
-  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:#fff;font-weight:700">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
+  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:var(--on-accent);font-weight:700">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
   const firstC=S.c.slice(i0).find(v=>v!=null),chg0=nul(firstC)||nul(S.c[N-1])?null:S.c[N-1]/firstC-1;
   g+=b100?`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Base 100 · <tspan style="fill:var(--accent-2)">${esc(c.ticker)} ${plain(pct(chg0,1,true))}</tspan>${cmpL.map(x=>` · <tspan style="fill:${x.col}">${esc(x.lab)} ${plain(pct(x.chg,1,true))}</tspan>`).join('')}</text>`
     :`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Cours${fxOk?' en '+st.ccy:''} ${chg0>=0?'▲':'▼'} ${plain(pct(chg0,1,true))}</text>`;

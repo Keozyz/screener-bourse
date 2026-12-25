@@ -11,12 +11,12 @@ function ktile(c,k,label,fmt,o={}){
   const v=c[k],md=(SECMED[uni(c)+'|'+c.sector]||{})[k],g=G[k]||{},p=o.nop?null:pctile(c,k,g.dir);
   if(isND(fmt(v)))return '';  // valeur indisponible : pas de tuile
   return `<div class="kt"><div class="kl">${label} ${G[k]?qi(k,c):''}</div><div class="kv2">${fmt(v)}</div>
-    ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:${p>=.5?'var(--accent-2)':'var(--div-neg)'}"></i></div>`}
+    ${p===null?'':`<div class="pb" role="img" title="mieux que ${Math.round(p*100)} % du secteur" aria-label="mieux que ${Math.round(p*100)} % du secteur"><i style="width:${Math.max(3,p*100)}%;background:var(--text-3)"></i></div>`}
     <div class="ks"><span>${p===null?(o.sub||''):''}</span><span>${nul(md)||typeof md!=='number'||o.nomed?'':'méd. '+plain(fmt(md))}</span></div></div>`;
 }
 // Lot 2.4 : mode Débutant, 6 indicateurs clés expliqués chacun en une phrase
 const KEY6=[['pe','PER',v=>xx(v,1),"Prix payé pour chaque unité de bénéfice annuel : plus il est bas, moins l'action est chère par rapport à ses profits."],
-  ['rev_growth',"Croissance du chiffre d'affaires",v=>pctC(v,1),"Progression des ventes sur un an : elle montre si l'activité grandit."],
+  ['rev_growth',"Croissance du chiffre d'affaires",v=>pctS(v,1),"Progression des ventes sur un an : elle montre si l'activité grandit."],
   ['op_margin','Marge opérationnelle',v=>pct(v,1),"Part des ventes qui reste une fois payés les coûts d'exploitation."],
   ['roic','Rentabilité du capital investi (ROIC)',v=>pct(v,1),"Ce que rapporte chaque année l'argent investi dans l'entreprise ; au-dessus d'environ 10 %, elle crée en général de la valeur."],
   ['fcf_yield','Rendement du free cash-flow',v=>pct(v,1),"Cash disponible chaque année, rapporté au prix de l'action, comme un rendement."],
@@ -33,7 +33,7 @@ function bigBars(labels,vals,fmt,title){
   let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border-2)"/>`;
   vals.forEach((v,i)=>{const X=i*(W/N)+(W/N-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(labels[i]||'')}</text>`;if(nul(v))return;
     const y0=y(Math.max(v,0)),h=Math.max(1.5,Math.abs(y(v)-y(0)));
-    g+=`<rect x="${X}" y="${v>=0?y0:y(0)}" width="${bw}" height="${h}" rx="4" fill="${v<0?'var(--div-neg)':i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${esc(labels[i]||'')} : ${plain(fmt(v))}</title></rect>`;
+    g+=`<rect x="${X}" y="${v>=0?y0:y(0)}" width="${bw}" height="${h}" rx="4" fill="${v<0?'var(--critical)':i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${esc(labels[i]||'')} : ${plain(fmt(v))}</title></rect>`;
     if(i===N-1||i===0) g+=`<text x="${X+bw/2}" y="${v>=0?y0-6:y(v)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(fmt(v))}</text>`;});
   const r=gcagr(vals,labels,0),cg=r?r.g:null;
   return `<div class="chartc"><div class="ct"><span>${title}</span>${nul(cg)?'':`<span class="mut">${plain(pct(cg,1,true))} par an</span>`}</div><svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg></div>`;
@@ -48,7 +48,7 @@ function hbarsCmp(rows,o){
   rows.forEach(([lab,a,b,fmt],i)=>{const y=i*rh+4;
     g+=`<text x="0" y="${y+15}" font-size="12" fill="var(--text-2)">${esc(lab)}</text><line x1="${zx}" x2="${zx}" y1="${y}" y2="${y+26}" stroke="var(--border-2)"/>`;
     [[a,'var(--bar)',0],[b,'var(--neutral)',13]].forEach(([v,col,dy])=>{if(nul(v))return;const w=Math.abs(v)*sc;const x=v>=0?zx:zx-w;
-      g+=`<rect x="${x}" y="${y+dy}" width="${Math.max(1.5,w)}" height="11" rx="3" fill="${v<0&&col!=='var(--neutral)'?'var(--div-neg)':col}"><title>${lab} : ${plain(fmt(v))}</title></rect><text x="${v>=0?x+w+5:zx+5}" y="${y+dy+10}" font-size="11" text-anchor="start" fill="${dy?'var(--text-3)':'var(--text)'}" font-weight="${dy?400:700}">${plain(fmt(v))}</text>`;});
+      g+=`<rect x="${x}" y="${y+dy}" width="${Math.max(1.5,w)}" height="11" rx="3" fill="${v<0&&col!=='var(--neutral)'?'var(--critical)':col}"><title>${lab} : ${plain(fmt(v))}</title></rect><text x="${v>=0?x+w+5:zx+5}" y="${y+dy+10}" font-size="11" text-anchor="start" fill="${dy?'var(--text-3)':'var(--text)'}" font-weight="${dy?400:700}">${plain(fmt(v))}</text>`;});
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="leg"><span><i style="background:var(--bar)"></i>${esc(o.a)}</span><span><i style="background:var(--neutral)"></i>${esc(o.b)}</span></div>`;
 }
@@ -62,7 +62,7 @@ function analystBox(c){
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
   const g=tgtOf(c),lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
   const end=(k,v,p)=>nul(v)?'':`${k} ${g?`<b>${plain(tgtFmt(p,c))}</b> (${plain(pct(v,0,true))})`:plain(pct(v,0,true))}`;
-  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:28px;font-weight:750${g?'':`;color:${c.upside>=0?'var(--good-ink)':'var(--crit-ink)'}`}">${g?`${plain(tgtFmt(g[0],c))} <span class="${c.upside>=0?'pos':'neg'}" style="font-size:17px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11.5px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:28px;font-weight:750">${g?`${plain(tgtFmt(g[0],c))} <span style="font-size:17px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11.5px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
     <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
     <div class="tgtbar" style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
@@ -97,22 +97,22 @@ function techTable(c){
   const grp=k=>{R=GR[k]=GR[k]||[];};
   const add=(k,l,v,o={})=>{if(isND(v))return;const s=md[k],t=o.t||(typeof s==='number'&&o.f?'secteur '+plain(o.f(s)):'');
     R.push(`<div class="tt1"><span class="qi ql" role="button" tabindex="0"${G[k]?` data-g="${k}" data-c="${esc(c.id)}"`:''}>${l}</span><span class="ttv"${t?` title="${esc(t)}"`:''}>${v}</span></div>`);};
-  const two=(a,b)=>nul(b)?'':`${a?`${a} `:''}${pctC(b)}`,num=(k,l,f)=>add(k,l,f(c[k]),{f}),P=(k,l)=>{const v=pv(c,k);if(nul(v))return;const b=ix?pv(mm,k,IDX_CCY[c.index]):null;add('perf_cmp',l,`${pctC(v)}${nul(b)?'':` <small>${plain(pct(b,1,true))}</small>`}`,{t:nul(b)?'':`${ix} ${plain(pct(b,1,true))}`});};
+  const two=(a,b)=>nul(b)?'':`${a?`${a} `:''}${pctS(b)}`,num=(k,l,f)=>add(k,l,f(c[k]),{f}),P=(k,l)=>{const v=pv(c,k);if(nul(v))return;const b=ix?pv(mm,k,IDX_CCY[c.index]):null;add('perf_cmp',l,`${pctC(v)}${nul(b)?'':` <small>${plain(pct(b,1,true))}</small>`}`,{t:nul(b)?'':`${ix} ${plain(pct(b,1,true))}`});};
   const last=c.last_px,prev=!nul(last)&&!nul(c.chg_1d)?last/(1+c.chg_1d):null,g=tgtOf(c);tgtNow([c]);
   grp('Cours');add('last_px','Clôture',px(last));add('last_px','Clôture précédente',px(prev));
   add('from_high','Plus haut 52 sem.',two(px(ttLvl(ch,252,'h')),c.from_high));add('from_low','Plus bas 52 sem.',two(px(ttLvl(ch,252,'l')),c.from_low));add('range_pos','Position 52 sem.',pct(c.range_pos,0));
   add('dist_res3m','Résistance 3 mois',two(px(ttLvl(ch,63,'h')),c.dist_res3m));add('dist_sup3m','Support 3 mois',two(px(ttLvl(ch,63,'l')),c.dist_sup3m));
   if(!c.etf)P('chg_1d','Perf. jour');
   grp('Tendance');add('trend','Tendance',trendTxt(c.trend));
-  add('breakout55','Canal de 55 séances',c.breakout55?`<span class="${c.breakout55==='haussière'?'pos':'neg'}">${c.breakout55==='haussière'?'Cassure à la hausse':'Cassure à la baisse'}</span>`:nul(c.adx)?'':'Dans le canal');
+  add('breakout55','Canal de 55 séances',c.breakout55?`<span>${c.breakout55==='haussière'?'Cassure à la hausse':'Cassure à la baisse'}</span>`:nul(c.adx)?'':'Dans le canal');
   grp('Performance');if(!c.etf){P('perf_1w','Perf. 1 semaine');P('perf_1m','Perf. 1 mois');P('perf_3m','Perf. 3 mois');P('perf_6m','Perf. 6 mois');P('perf_ytd','Perf. depuis janv.');P('perf_1y','Perf. 1 an');
     if(!fx)for(const y of [3,5,10])add('perf_cmp',`Perf. ${y} ans`,pctC(longPerf(ch,y),0));
     add('perf_cmp','Dividendes réinvestis, 1 an',pctC(pv(c,'tr_1y')));add('perf_cmp','Dividendes réinvestis, janv.',pctC(pv(c,'tr_ytd')));}
-  grp('Tendance');add('dist_sma20','Écart MM20',pctC(c.dist_sma20));add('dist_sma50','Écart MM50',pctC(c.dist_sma50));add('dist_sma200','Écart MM200',pctC(c.dist_sma200));
-  add('sma_cross','Croisement MM50/200',c.sma_cross?`<span class="${c.sma_cross==='golden'?'pos':'neg'}">${c.sma_cross==='golden'?'Golden':'Death'}</span> <small>il y a ${c.sma_cross_days} j</small>`:'');
-  add('adx','ADX 14',nul(c.adx)?'':`${n(c.adx,0)} <small class="${c.di_pos?'pos':'neg'}">${c.di_pos?'+DI':'-DI'}</small>`);
-  add('ichimoku','Nuage Ichimoku',c.ichimoku?`<span class="${c.ichimoku==='au-dessus'?'pos':c.ichimoku==='en dessous'?'neg':''}">${{'au-dessus':'Au-dessus','en dessous':'En dessous','dans le nuage':'Dans le nuage'}[c.ichimoku]||''}</span>`:'');
-  if(!BEG)add('macd','MACD et signal',nul(c.macd_pos)?'':`<span class="${c.macd_pos?'pos':'neg'}">${c.macd_pos?'Au-dessus':'En dessous'}</span>`);
+  grp('Tendance');add('dist_sma20','Écart MM20',pctS(c.dist_sma20));add('dist_sma50','Écart MM50',pctS(c.dist_sma50));add('dist_sma200','Écart MM200',pctS(c.dist_sma200));
+  add('sma_cross','Croisement MM50/200',c.sma_cross?`<span>${c.sma_cross==='golden'?'Golden':'Death'}</span> <small>il y a ${c.sma_cross_days} j</small>`:'');
+  add('adx','ADX 14',nul(c.adx)?'':`${n(c.adx,0)} <small>${c.di_pos?'+DI':'-DI'}</small>`);
+  add('ichimoku','Nuage Ichimoku',c.ichimoku?`<span>${{'au-dessus':'Au-dessus','en dessous':'En dessous','dans le nuage':'Dans le nuage'}[c.ichimoku]||''}</span>`:'');
+  if(!BEG)add('macd','MACD et signal',nul(c.macd_pos)?'':`<span>${c.macd_pos?'Au-dessus':'En dessous'}</span>`);
   grp('Oscillateurs');add('rsi','RSI 14',nul(c.rsi)?'':`${n(c.rsi,1)}${!nul(c.rsi)&&c.rsi>70?' <small>suracheté</small>':!nul(c.rsi)&&c.rsi<30?' <small>survendu</small>':''}`);
   add('stoch','Stochastique',n(c.stoch,0));add('willr','Williams %R',n(c.willr,0));add('mfi','MFI 14',n(c.mfi,0));
   if(!BEG)add('pct_b','Bollinger %B',n(c.pct_b,2));
@@ -120,11 +120,11 @@ function techTable(c){
   add('atr_pct','ATR 14',nul(c.atr_pct)||nul(last)?'':`${px(c.atr_pct*last)} <small>${pct(c.atr_pct,1)}</small>`);
   add('vol_regime','Régime de volatilité',xx(c.vol_regime,2));
   grp('Volumes');{const V=ch&&ch.v?ch.v.slice(-50):[],av=V.length===50?V.reduce((s,x)=>s+(x||0),0)/50:0,lv=V[V.length-1];if(lv>0)add('vol_ratio','Volume',pgBig(lv));if(av>0)add('vol_ratio','Volume moyen 50 j',pgBig(av));}
-  add('vol_ratio','Volume relatif',xx(c.vol_ratio,2));add('obv_trend','OBV 1 mois',nul(c.obv_trend)?'':`<span class="${c.obv_trend>0?'pos':'neg'}">${c.obv_trend>0?'En hausse':'En baisse'}</span>`);
+  add('vol_ratio','Volume relatif',xx(c.vol_ratio,2));add('obv_trend','OBV 1 mois',nul(c.obv_trend)?'':`<span>${c.obv_trend>0?'En hausse':'En baisse'}</span>`);
   grp('Risque et momentum');num('volatility','Volatilité annualisée',v=>pct(v,0));num('beta','Bêta',v=>n(v,2));num('corr',"Corrélation à l'indice",v=>n(v,2));num('sharpe','Sharpe 1 an',v=>n(v,2));num('sortino','Sortino 1 an',v=>n(v,2));
-  add('max_dd','Baisse maximale 1 an',pctC(c.max_dd));add('mom_12_1','Momentum 12-1',pctC(c.mom_12_1));add('rs_6m','Force relative 6 mois',pctC(c.rs_6m));
+  add('max_dd','Baisse maximale 1 an',pctS(c.max_dd));add('mom_12_1','Momentum 12-1',pctS(c.mom_12_1));add('rs_6m','Force relative 6 mois',pctS(c.rs_6m));
   grp('Analystes et détention');if(!c.etf){num('short_float','Vente à découvert',v=>pct(v,1));num('institutions','Institutions',v=>pct(v,0));
-    add('upside','Objectif moyen',g?`${plain(tgtFmt(g[0],c))} ${pctC(c.upside,0)}`:pctC(c.upside,0),{t:c.tgt_d?`relevé du ${dfr(c.tgt_d)}`:''});
+    add('upside','Objectif moyen',g?`${plain(tgtFmt(g[0],c))} ${pctS(c.upside,0)}`:pctS(c.upside,0),{t:c.tgt_d?`relevé du ${dfr(c.tgt_d)}`:''});
     if(g&&g[1]>0&&g[2]>0)add('upside','Objectifs bas et haut',`${plain(tgtFmt(g[1],c)).replace(/[\s\u00a0\u202f][^\s\d]+$/,'')} – ${plain(tgtFmt(g[2],c))}`);
     if(recoFR[c.reco]&&c.reco!=='none')add('upside','Consensus',`<span>${recoFR[c.reco]}</span>${nul(c.n_analysts)?'':` <small>${n(c.n_analysts,0)} avis</small>`}`);}
   // colonnes équilibrées : les groupes courts partagent une colonne, puis les deux plus petites se rejoignent tant qu'elles ne dépassent pas la plus longue

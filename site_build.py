@@ -65,7 +65,7 @@ ICONS = ("icon-192.png", "icon-512.png", "apple-touch-icon.png")
 MANIFEST = {
     "name": "ScreenX — S&P 500 · STOXX 600", "short_name": "ScreenX", "lang": "fr", "dir": "ltr",
     "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
-    "background_color": "#0b0e13", "theme_color": "#10151c",
+    "background_color": "#111214", "theme_color": "#111214",
     "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
               {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
               {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
@@ -81,7 +81,7 @@ FONT_CSS = "".join(
 PWA_HEAD = (f'<style>{FONT_CSS}</style>'
             '<link rel="manifest" href="manifest.webmanifest">'
             '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">'
-            '<meta name="theme-color" content="#10151c">'
+            '<meta name="theme-color" content="#111214">'
             '<meta name="mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-title" content="ScreenX">'
