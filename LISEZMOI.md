@@ -96,6 +96,7 @@ Pondérations des piliers : variable `WEIGHTS` dans `scoring.py` (valeurs par d�
 - `ratios.py`       : ratios aberrants -> n.d., prochaine date de résultats, bénéfices normalisés des cycliques
 - `scoring.py`      : note fondamentale (5 piliers, winsorisation, cycliques) et timing technique (séparé)
 - `freshness.py`    : séance attendue par place de cotation, alerte de retard des cours
+                      (jours de fermeture calculés par règle pour chaque Bourse européenne : `PLACES`)
 - `snapshots.py`    : instantané compact à chaque génération (`data/history/snap_*.json`), comparaison
                       avec l'instantané d'il y a ~7 jours (« Note en hausse », « Nouveaux résultats publiés »)
 - `data_provider/`  : accès aux données de marché derrière une interface unique (`base.py`) ;
@@ -314,6 +315,12 @@ Après un changement de texte : `python i18n/hardcoded.py` liste les phrases fra
 (`i18n/missing_en.json`). Les tests `tests/test_i18n.py` vérifient les deux.
 
 ## Sécurité
+
+### Appareil partagé et onglets
+- Une liste laissée sur l'appareil par un autre compte n'est ajoutée au nouveau qu'après accord ; réglages d'alertes et visites ne passent
+  jamais d'un compte à l'autre. Une liste pas encore enregistrée est gardée à part pour son propriétaire.
+- Quand le compte change dans un onglet, les autres se rechargent.
+- La page n'accepte de connexion qu'avec le projet Supabase du site, et aucune image distante (politique de contenu, `encrypt_page.py`).
 
 ### Mot de passe du site
 - Le build échoue si `PAGE_PASSWORD` fait moins de 14 caractères : la page chiffrée et son sel sont publics, donc

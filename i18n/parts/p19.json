@@ -1,0 +1,17 @@
+{
+"La liste et les notes de cet appareil viennent d'un autre compte. Les ajouter à celui-ci ?": "The list and notes on this device come from another account. Add them to this one?",
+"Lien invalide : demandez-en un nouveau.": "Invalid link: request a new one.",
+"date illisible ou impossible": "unreadable or impossible date",
+"{0} opération importée.": "{0} transaction imported.",
+"{0} opération importée. {1} déjà enregistrée, non ajoutée.": "{0} transaction imported. {1} already saved, not added.",
+"{0} opération importée. {1} déjà enregistrées, non ajoutées.": "{0} transaction imported. {1} already saved, not added.",
+"{0} opérations importées.": "{0} transactions imported.",
+"{0} opérations importées. {1} déjà enregistrée, non ajoutée.": "{0} transactions imported. {1} already saved, not added.",
+"{0} opérations importées. {1} déjà enregistrées, non ajoutées.": "{0} transactions imported. {1} already saved, not added.",
+"Import annulé : {0} opérations au plus dans un portefeuille.": "Import cancelled: {0} transactions at most in a portfolio.",
+"Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.": "Permanently delete your ScreenX account? This cannot be undone.",
+"Retirer les {0} sociétés de votre liste ? (cette action ne peut pas être annulée)": "Remove the {0} companies from your list? (this cannot be undone)",
+"Supprimer cette opération (achat de {0} {1} du {2}) ?": "Delete this transaction (purchase of {0} {1} on {2})?",
+"Supprimer cette opération (vente de {0} {1} du {2}) ?": "Delete this transaction (sale of {0} {1} on {2})?",
+"Copiez ce lien :": "Copy this link:"
+}

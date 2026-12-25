@@ -8,7 +8,7 @@
     a.href=location.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir ScreenX dans un nouvel onglet';
     d.append("Par sécurité, ScreenX ne s'affiche pas à l'intérieur d'un autre site. ",a);document.body.append(d);});})();/*<FRAME*/</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com https://s.tradingview.com https://www.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com https://s.tradingview.com https://www.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ScreenX — S&P 500 · STOXX 600</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2230%22%20height%3D%2230%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23284a7e%22/%3E%3Cpath%20d%3D%22M9%209l14%2014%22%20stroke%3D%22%23ffffff%22%20stroke-opacity%3D%22.45%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M8.5%2023.5L23%209%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17.5%208.5H23.5V14.5%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
@@ -1057,6 +1057,7 @@ function setLang(l){if(l!=='fr'&&l!=='en')return;store.set('lang',l);if(typeof A
 const OL={en:'texte original en anglais',fr:'texte original en français'};
 const orig=(html,l,short)=>`<span class="notr" lang="${l}">${html}</span>${l!==LANG?(short?` <span class="olang" title="${esc(tl(OL[l]))}">${l.toUpperCase()}</span>`:` <span class="olang">${esc(tl(OL[l]))}</span>`):''}`;
 /*<I18N*/
+if(LANG!=='fr')['confirm','prompt'].forEach(f=>{const o=window[f].bind(window);window[f]=(m,...a)=>o(tr(m),...a);}); // fenêtres du navigateur, hors de la page
 const ALL = DATA.companies;
 // Lot 6 : les ETF ont leur propre liste ; ils s'ouvrent comme une fiche (BYID) mais restent hors des listes, notes et secteurs des sociétés (ALL)
 const ETFS = featOn('etf')?(DATA.etfs||[]):[], SALL = ETFS.length?ALL.concat(ETFS):ALL;
@@ -3385,7 +3386,7 @@ const SUPA=/*__SUPA__*/null;
 // Retour des liens envoyés par e-mail (confirmation, mot de passe oublié) : #access_token=…&refresh_token=…&type=…
 function authHash(h){
   const p={};String(h||'').replace(/^#/,'').split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0){try{p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '));}catch(e){}}});
-  if(p.error||p.error_code) return {error:p.error_code==='otp_expired'?'Ce lien a expiré ou a déjà servi : demandez-en un nouveau.':'Lien invalide : '+(p.error_description||p.error)};
+  if(p.error||p.error_code) return {error:p.error_code==='otp_expired'?'Ce lien a expiré ou a déjà servi : demandez-en un nouveau.':'Lien invalide : demandez-en un nouveau.'};
   if(p.access_token&&p.refresh_token) return {access_token:p.access_token,refresh_token:p.refresh_token,expires_at:+p.expires_at||Math.floor(Date.now()/1000)+(+p.expires_in||3600),type:p.type||''};
   return null;
 }
@@ -3506,6 +3507,11 @@ function acctSave(s){ACCT.s=s;if(s)store.set(SBK,JSON.stringify(s));else store.r
 function acctSet(j,user){acctSave({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),
   user:j.user?{id:j.user.id,email:j.user.email}:(user||(ACCT.s&&ACCT.s.user)||null)});}
 const acctRedirect=()=>location.origin+location.pathname;
+// La session enregistrée n'est plus celle de cet onglet (déconnexion ou autre compte dans un autre onglet) : l'onglet la suit
+const acctStored=()=>{try{const o=JSON.parse(store.get(SBK)||'null');return o&&o.user&&o.user.id||'';}catch(e){return '';}};
+const acctMoved=()=>acctStored()!==(ACCT.s&&ACCT.s.user&&ACCT.s.user.id||'');
+function acctFollow(){clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);ACCT.s=null;setTimeout(()=>location.reload(),0);}
+addEventListener('storage',e=>{if((e.key===SBK||e.key===null)&&acctOn()&&!ACCT.ask&&acctMoved())acctFollow();});
 // auth : vrai (session de cet appareil), faux (aucune), ou un jeton précis (lien reçu par e-mail, pas encore accepté)
 async function sbFetch(path,opt={},auth=true,again=false){
   if(!acctOn()) throw new Error('Les comptes ne sont pas encore activés.');
@@ -3531,10 +3537,10 @@ async function sbFresh(bad){
       if(o&&s&&o.refresh_token&&o.refresh_token!==s.refresh_token&&o.user&&s.user&&o.user.id===s.user.id&&o.expires_at>s.expires_at){ACCT.s=o;return true;}}catch(e){}return false;};
   if(ok()) return;
   if(!_sbRf) _sbRf=(async()=>{
-    const go=async()=>{adopt();if(ok())return;const s=ACCT.s;
+    const go=async()=>{if(ACCT.s&&acctMoved()){acctFollow();return;}adopt();if(ok())return;const s=ACCT.s;
       try{const j=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false);if(ACCT.s===s)acctSet(j);}
       catch(e){if(ACCT.s!==s||adopt())return;
-        if(sbDead(e)){acctSave(null);acctUI();return;}
+        if(sbDead(e)){if(ACCT.dirty&&s.user)store.set('wl_unsaved',s.user.id);acctSave(null);acctUI();return;}
         if(bad||s.expires_at<=Date.now()/1000+5) throw e;}}; // panne : la session est gardée ; le jeton actuel sert encore s'il est valable
     return navigator.locks?navigator.locks.request('screenx_refresh',go):go();})().finally(()=>{_sbRf=null;});
   await _sbRf;
@@ -3575,6 +3581,7 @@ function acctMerge(r){
 }
 // Lire, fusionner, puis écrire seulement si le compte n'a pas bougé depuis la lecture ; sinon recommencer.
 async function acctOnce(){
+  if(acctMoved()){acctFollow();return {};}
   const uid=ACCT.s.user.id,here=()=>!!(ACCT.s&&ACCT.s.user&&ACCT.s.user.id===uid),all={};
   wlOwn(uid);
   for(let i=0;;i++){
@@ -3622,7 +3629,19 @@ function acctQueue(){ // enregistrement différé dans le compte après une modi
   if(!ACCT.s||!acctOn()) return;
   ACCT.dirty=true;clearTimeout(ACCT.pushT);ACCT.pushT=setTimeout(()=>acctSync().catch(()=>{}),900);
 }
-async function acctIn(){wlOwn(ACCT.s.user.id,true);pfLoadLocal();pushGuard();await acctSync(true);} // après une connexion
+// Liste laissée sur l'appareil par un autre compte : reprise seulement sur accord. Réglages d'alertes et visites ne passent jamais d'un compte à l'autre.
+function wlHand(uid){
+  const L=wlLogGet(),old=L.u;
+  if(old&&old!==uid){
+    if(store.get('wl_unsaved')===old)store.set('screenx_wl_'+old,JSON.stringify({w:[...WL.values()],m:L.m})); // pas encore enregistrée dans son compte : gardée pour lui
+    if(WL.size&&!confirm("La liste et les notes de cet appareil viennent d'un autre compte. Les ajouter à celui-ci ?")){WL.clear();store.set('watchlist','[]');}
+    wnMemSet({});store.remove('alerts');AL.cfg=null;AL.ids=null;
+  }
+  wlOwn(uid,true);store.remove('wl_unsaved');
+  try{const k=JSON.parse(store.get('screenx_wl_'+uid)||'null');if(k){const M=wlLogGet(),log=wlLogMerge(M.m,k.m),w=wlMerge([...WL.values()],wlParse(JSON.stringify(k.w)),log);
+    WL.clear();w.forEach(e=>WL.set(e.id,e));wlLogSet({u:uid,m:log});saveWL(true);store.remove('screenx_wl_'+uid);}}catch(e){}
+}
+async function acctIn(){wlHand(ACCT.s.user.id);pfLoadLocal();pushGuard();await acctSync(true);} // après une connexion
 addEventListener('online',()=>acctSync().catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACCT.s&&(ACCT.dirty||Date.now()-(ACCT.syncAt||0)>3e5))acctSync().catch(()=>{});});
 // Lien reçu par e-mail : rien n'est enregistré ni envoyé avant l'accord de la personne
@@ -3730,7 +3749,7 @@ async function acctAction(a){ // a : action demandée
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
   if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
   if(a==='outall'){if(!confirm('Se déconnecter sur tous les appareils, y compris celui-ci ?'))return;try{await sbFetch('/auth/v1/logout?scope=global',{method:'POST'});}catch(e){}a='out';}
-  if(a==='out'){let kept=false;if(ACCT.dirty)try{await acctSync();}catch(e){kept=true;}clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}if(!kept)store.remove(pfKey());acctSave(null);ACCT.dirty=false;ACCT.err='';pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
+  if(a==='out'){const uid=pushUid();let kept=false;if(ACCT.dirty)try{await acctSync();}catch(e){kept=true;}clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}if(kept)store.set('wl_unsaved',uid);else{store.remove(pfKey());store.remove('wl_unsaved');}acctSave(null);ACCT.dirty=false;ACCT.err='';pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
     try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;clearTimeout(ACCT.pushT);store.remove(pfKey());acctSave(null);ACCT.dirty=false;pfLoadLocal();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
 }
@@ -3780,6 +3799,8 @@ function wnArts(list){
 /*PF>*/
 // Opération : {id, t:'B' (achat) | 'S' (vente), sid (identifiant de la société), q (quantité), p (prix unitaire, devise de cotation), d (AAAA-MM-JJ), f (frais, même devise)}
 const PF_MAX=2000;
+// Date AAAA-MM-JJ qui existe vraiment (ni mois 13, ni 31 février)
+const pfDay=d=>{if(!/^(19|20)\d\d-\d\d-\d\d$/.test(d))return false;const x=new Date(d+'T12:00:00Z');return !isNaN(x)&&x.toISOString().slice(0,10)===d;};
 function pfNorm(raw){
   let o=raw;if(typeof raw==='string'){try{o=JSON.parse(raw);}catch(e){o=null;}}
   const ops=[],ids=new Set();
@@ -3787,7 +3808,7 @@ function pfNorm(raw){
     if(!x||typeof x!=='object')return;
     const t=x.t==='S'?'S':x.t==='B'?'B':null,q=+x.q,p=+x.p,f=x.f==null||x.f===''?0:+x.f,d=String(x.d||'');
     if(!t||typeof x.sid!=='string'||!x.sid||x.sid.length>40)return;
-    if(!(q>0&&q<1e9&&p>0&&p<1e9&&f>=0&&f<1e9)||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
+    if(!(q>0&&q<1e9&&p>0&&p<1e9&&f>=0&&f<1e9)||!pfDay(d))return;
     let id=typeof x.id==='string'&&x.id.length<=40?x.id:'';while(!id||ids.has(id))id=Math.random().toString(36).slice(2,10);ids.add(id);
     ops.push({id,t,sid:x.sid,q,p,f,d,...(+x.m>0&&+x.m<1e14?{m:Math.floor(+x.m)}:{}),...(x.a===1?{a:1}:{})});});
   ops.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -3805,12 +3826,13 @@ function pfMerge(a,b){
     if(!o.m&&!inY.has(o.id)&&x.u0<y.u0)return;
     const e=ops.get(o.id);
     if(!e||(o.m||0)>(e.o.m||0)||((o.m||0)===(e.o.m||0)&&x.u0>e.u0))ops.set(o.id,{o,u0:x.u0});}));
-  return pfNorm({u:Math.max(a.u,b.u),u0,del,ops:[...ops.values()].map(e=>e.o).filter(o=>!(del[o.id]>=(o.m||0)))});
+  // même ordre sur tous les appareils : celui de la saisie (m), puis l'identifiant
+  return pfNorm({u:Math.max(a.u,b.u),u0,del,ops:[...ops.values()].map(e=>e.o).filter(o=>!(del[o.id]>=(o.m||0))).sort((x,y)=>(x.m||0)-(y.m||0)||(x.id<y.id?-1:x.id>y.id?1:0))});
 }
 // Nouvelle liste d'opérations : date les ajouts et les modifications, garde la trace des suppressions
 function pfApply(data,list,now){
   const old=new Map(data.ops.map(o=>[o.id,o])),n=pfNorm({...data,ops:list}),same=(x,y)=>['t','sid','q','p','f','d','a'].every(k=>x[k]===y[k]);
-  n.ops=n.ops.map(o=>{const e=old.get(o.id);old.delete(o.id);return e&&same(e,o)?e:{...o,m:Math.max(now,((e&&e.m)||0)+1,(n.del[o.id]||0)+1)};});
+  let i=0;n.ops=n.ops.map(o=>{const e=old.get(o.id);old.delete(o.id);return e&&same(e,o)?e:{...o,m:Math.max(now+i++,((e&&e.m)||0)+1,(n.del[o.id]||0)+1)};});
   old.forEach((e,id)=>{n.del[id]=Math.max(now,(e.m||0)+1);});n.u=now;
   return n;
 }
@@ -3829,13 +3851,16 @@ function pfRater(byid,fx,hist,dc){
 // Positions au coût moyen pondéré : quantité, coût restant (frais d'achat inclus), plus-values réalisées (frais de vente déduits).
 // Avec rate : les mêmes montants convertis au taux de chaque opération (cc, rc) et le nombre de taux inconnus (unk).
 function pfPositions(ops,until,rate){
-  const P={};
-  ops.forEach(o=>{if(until&&o.d>until)return;const x=P[o.sid]||(P[o.sid]={sid:o.sid,q:0,cost:0,real:0,first:o.d,n:0,over:false,cc:rate?0:null,rc:rate?0:null,unk:0});x.n++;
+  const P={},done=new Set();
+  const put=o=>{if(done.has(o))return;done.add(o);const x=P[o.sid]||(P[o.sid]={sid:o.sid,q:0,cost:0,real:0,first:o.d,n:0,over:false,cc:rate?0:null,rc:rate?0:null,unk:0});x.n++;
     const r=rate?rate(o.sid,o.d):null;if(rate&&!r)x.cc=x.rc=null;if(r&&r.unk)x.unk++;
     if(o.t==='B'){const m=o.q*o.p+o.f;x.q+=o.q;x.cost+=m;if(x.cc!=null)x.cc+=m*r.k;}
-    else{const qs=Math.min(o.q,x.q),e=1e-9+x.q*1e-6;if(o.q>x.q+e)x.over=true;const avg=x.q>0?x.cost/x.q:0,w=x.q>0?qs/x.q:0;x.real+=qs*o.p-o.f-qs*avg;x.cost-=qs*avg;
+    else{let e=1e-9+x.q*1e-6;
+      if(o.q>x.q+e)for(let j=ops.indexOf(o)+1;j<ops.length&&ops[j].d===o.d&&o.q>x.q+e;j++)if(ops[j].sid===o.sid&&ops[j].t==='B')put(ops[j]); // vente listée avant son achat du même jour
+      const qs=Math.min(o.q,x.q);e=1e-9+x.q*1e-6;if(o.q>x.q+e)x.over=true;const avg=x.q>0?x.cost/x.q:0,w=x.q>0?qs/x.q:0;x.real+=qs*o.p-o.f-qs*avg;x.cost-=qs*avg;
       if(x.cc!=null){x.rc+=(qs*o.p-o.f)*r.k-x.cc*w;x.cc-=x.cc*w;}
-      x.q-=qs;if(x.q<e){x.q=0;x.cost=0;if(x.cc!=null)x.cc=0;}}});
+      x.q-=qs;if(x.q<e){x.q=0;x.cost=0;if(x.cc!=null)x.cc=0;}}};
+  ops.forEach(o=>{if(!until||o.d<=until)put(o);});
   return P;
 }
 // Conversion en dollars d'un montant dans la devise de cotation (pence britanniques : GBp = GBP / 100)
@@ -3896,14 +3921,16 @@ function pfHist(ops,charts,byid,fx,rate){
 function pfCsvParse(txt,find){
   const lines=String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
   const sep=lines.length&&lines[0].split(';').length>=4?';':lines.length&&lines[0].split('\t').length>=4?'\t':',';
-  const num=s=>{s=String(s||'').trim().replace(/\s| | /g,'');if(sep!==','&&/,/.test(s))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:+s;};
-  const date=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:null;};
+  const num=s=>{s=String(s||'').trim().replace(/\s| | /g,'');if(sep===','&&/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:+s;};
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),date=s=>{const d=date0(s);return d&&pfDay(d)&&d<=today?d:null;};
+  const cells=l=>{const o=[''];let q=false;for(let i=0;i<l.length;i++){const c=l[i];if(c==='"'){if(q&&l[i+1]==='"'){o[o.length-1]+='"';i++;}else q=!q;}else if(c===sep&&!q)o.push('');else o[o.length-1]+=c;}return o.map(x=>x.trim());}; // séparateur ignoré entre guillemets
+  const date0=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:null;};
   const ops=[],errs=[];
-  lines.forEach((l,i)=>{const c=l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));
+  lines.forEach((l,i)=>{const c=cells(l);
     if(i===0&&!date(c[0])&&!/^\d/.test(c[0]))return; // en-tête
     const d=date(c[0]),ty=(c[1]||'').toLowerCase(),t=/^(a|achat|b|buy|acheter)$/.test(ty)?'B':/^(v|vente|s|sell|vendre)$/.test(ty)?'S':null;
     const co=find(c[2]||''),q=num(c[3]),p=num(c[4]),f=c[5]==null||c[5]===''?0:num(c[5]);
-    const why=!d?'date illisible':!t?'type (achat ou vente) illisible':!co?`titre « ${c[2]||''} » introuvable`:!(q>0)?'quantité invalide':!(p>0)?'prix invalide':!(f>=0)?'frais invalides':'';
+    const why=!d?'date illisible ou impossible':!t?'type (achat ou vente) illisible':!co?`titre « ${c[2]||''} » introuvable`:!(q>0)?'quantité invalide':!(p>0)?'prix invalide':!(f>=0)?'frais invalides':'';
     if(why)errs.push(`Ligne ${i+1} : ${why}`);else ops.push({t,sid:co.id,q,p,f,d,...(/^(oui|yes|1)$/i.test(c[7]||'')?{a:1}:{})});});
   return {ops,errs};
 }
@@ -4074,8 +4101,12 @@ function pfExport(){
 function pfImport(file){
   const r=new FileReader();r.onload=()=>{const {ops,errs}=pfCsvParse(r.result,pfFind);
     if(!ops.length){PF.err=errs.length?errs.slice(0,5).join(' · '):'Aucune opération lisible dans ce fichier.';PF.msg='';return renderPF();}
-    pfPut([...PF.data.ops,...ops]);
-    PF.msg=`${ops.length} opération${ops.length>1?'s':''} importée${ops.length>1?'s':''}.`;PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
+    // opérations déjà enregistrées (même fichier importé deux fois) : pas ajoutées une seconde fois
+    const key=o=>[o.d,o.t,o.sid,o.q,o.p,o.f].join('|'),have=new Map();PF.data.ops.forEach(o=>have.set(key(o),(have.get(key(o))||0)+1));
+    const add=ops.filter(o=>{const n=have.get(key(o))||0;if(n)have.set(key(o),n-1);return !n;}),dup=ops.length-add.length;
+    if(PF.data.ops.length+add.length>PF_MAX){PF.err=`Import annulé : ${PF_MAX} opérations au plus dans un portefeuille.`;PF.msg='';return renderPF();}
+    if(add.length)pfPut([...PF.data.ops,...add]);
+    PF.msg=`${add.length} opération${add.length>1?'s':''} importée${add.length>1?'s':''}.`+(dup?` ${dup} déjà enregistrée${dup>1?'s':''}, non ajoutée${dup>1?'s':''}.`:'');PF.err=errs.length?`${errs.length} ligne(s) ignorée(s) : ${errs.slice(0,4).join(' · ')}`:'';renderPF();};
   r.readAsText(file);
 }
 
@@ -4863,7 +4894,7 @@ function init(){
     const pe=e.target.closest('[data-pfedit]'); if(pe){const o=PF.data.ops.find(x=>x.id===pe.dataset.pfedit);if(o){PF.form={...o,f:o.f||''};PF.msg='';PF.err='';renderPF();window.scrollTo({top:0,behavior:'smooth'});}return;}
     const padj=e.target.closest('[data-pfadj]'); if(padj){PF.form=null;PF.msg='';PF.err='';pfPut(PF.data.ops.map(o=>{if(o.id!==padj.dataset.pfadj)return o;const {a,...x}=o;return padj.checked?{...x,a:1}:x;}));renderPF();return;}
     const pd=e.target.closest('[data-pfdel]'); if(pd){const o=PF.data.ops.find(x=>x.id===pd.dataset.pfdel),c=o&&BYID[o.sid];
-      if(o&&confirm(`Supprimer cette opération (${o.t==='B'?'achat':'vente'} de ${fr(o.q,o.q%1?3:0)} ${c?c.ticker:o.sid} du ${dfr(o.d)}) ?`)){pfPut(PF.data.ops.filter(x=>x.id!==o.id));PF.msg='Opération supprimée.';PF.err='';renderPF();}return;}
+      if(o&&confirm(`Supprimer cette opération (${o.t==='B'?'achat':'vente'} de ${fr(o.q,o.q%1?3:0)} ${dv(c?c.ticker:o.sid)} du ${dfr(o.d)}) ?`)){pfPut(PF.data.ops.filter(x=>x.id!==o.id));PF.msg='Opération supprimée.';PF.err='';renderPF();}return;}
     if(e.target.closest('[data-pfcancel]')){PF.form=null;PF.err='';renderPF();return;}
     if(e.target.closest('[data-pfexport]')){pfExport();return;}
     const ng=e.target.closest('[data-nav-go]'); if(ng){e.preventDefault();navTo(ng.dataset.navGo);return;}

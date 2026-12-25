@@ -29,6 +29,7 @@ import os
 import sys
 import time
 import warnings
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -890,11 +891,11 @@ def refresh_stale(out, now=None):
     """Retélécharge, avec des bornes explicites (end exclusif = demain), les titres dont la dernière
     séance est antérieure à la séance attendue sur leur place. Journalise le retard restant."""
     now = now or datetime.now(timezone.utc)
-    exp = {m: FR.expected_session(m, now) for m in FR.MARKETS}
-    stale = [s for s, df in out.items() if df is not None and (_last_close_date(df) or date.min) < exp[FR.market_of(s)]]
+    exp = {s: FR.expected_session(FR.market_of(s), now, s) for s in out}  # chaque place a son calendrier
+    stale = [s for s, df in out.items() if df is not None and (_last_close_date(df) or date.min) < exp[s]]
     if not stale:
         return []
-    log(f"  {len(stale)} titres sans la séance attendue ({ {m: d.isoformat() for m, d in exp.items()} }) : nouvel essai…")
+    log(f"  {len(stale)} titres sans la séance attendue ({ {d.isoformat(): n for d, n in Counter(exp[s] for s in stale).items()} }) : nouvel essai…")
     start = (now - timedelta(days=740)).strftime("%Y-%m-%d")
     end = (now + timedelta(days=1)).strftime("%Y-%m-%d")
     for i in range(0, len(stale), 50):
@@ -910,12 +911,12 @@ def refresh_stale(out, now=None):
                 continue
             if (_last_close_date(x) or date.min) > (_last_close_date(out[s]) or date.min):
                 out[s] = x
-    late = lambda s: (_last_close_date(out[s]) or date.min) < exp[FR.market_of(s)]
+    late = lambda s: (_last_close_date(out[s]) or date.min) < exp[s]
     todo = [s for s in stale if late(s) and _last_close_date(out[s])]
 
     def one(s):
         try:
-            return s, add_last_session(out[s], P.last_quote(s), exp[FR.market_of(s)])
+            return s, add_last_session(out[s], P.last_quote(s), exp[s])
         except Exception:
             return s, None
     if todo:
