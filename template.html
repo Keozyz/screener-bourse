@@ -351,7 +351,7 @@ body.sidecol #side{margin-left:-252px}
 .pwm i::after{content:"";position:absolute;inset:0 auto 0 0;width:0;background:var(--critical)}
 .pwm[data-s="0"] i::after{width:20%}.pwm[data-s="1"] i::after{width:50%;background:#d97706}.pwm[data-s="2"] i::after{width:80%;background:var(--good)}.pwm[data-s="3"] i::after{width:100%;background:var(--good)}
 .acap{min-height:65px;margin:2px 0}
-.adel{margin-top:10px;font-size:13px}.adel summary{cursor:pointer;color:var(--text-2)}
+.adel{margin-top:10px;font-size:13px}.adel .awipe{display:flex;gap:8px;align-items:center;margin:0 0 10px;min-height:32px}.adel summary{cursor:pointer;color:var(--text-2)}
 .wnhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}.wnhead h2{margin:0 0 4px;font-size:20px}.wnd{font-size:12.5px}
 .wnev{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .wnevi{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-size:13px;line-height:1.5}
@@ -3902,7 +3902,7 @@ function acctClose(){$('#acctDlg').classList.remove('open');if(ACCT.ask){ACCT.as
 let ACCT_OPENER=null;
 function acctRender(){
   const D_=$('#acctDlg'),e=acctEmail(),note=(ACCT.err?`<div class="aerr">${esc(ACCT.err)}</div>`:'')+(ACCT.msg?`<div class="aok">${esc(ACCT.msg)}</div>`:'');
-  const priv=`<p class="apriv">Votre adresse e-mail, votre liste et vos notes, votre portefeuille, vos réglages d'alertes, la date de vos dernières visites et vos abonnements aux notifications sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
+  const priv=`<p class="apriv">Votre adresse e-mail, votre liste et vos notes, votre portefeuille, vos filtres et vues, vos réglages d'alertes, la date de vos dernières visites et vos abonnements aux notifications sont enregistrés (service Supabase). Les mots de passe ne sont jamais visibles par le site.</p>`;
   const pw=(id,ac,ph,mt)=>`<input type="password" id="${id}" autocomplete="${ac}" minlength="${ac==='new-password'?10:1}" maxlength="128" required placeholder="${ph}"${mt?' data-meter="1"':''}>${mt?'<div class="pwm" aria-live="polite"><i></i><span></span></div>':''}`;
   const cap=capOn()?'<div id="aCap" class="acap"></div>':'';
   const wait=lockWait(),lockMsg=wait?`<div class="aerr">Trop d'essais sur cet appareil : réessayez dans ${fmtWait(wait)}.</div>`:'';
@@ -3915,15 +3915,15 @@ function acctRender(){
   else if((ACCT.recovery||ACCT.mode==='chpw')&&e) body=`<h3>${ACCT.recovery?'Choisissez un nouveau mot de passe':'Changer mon mot de passe'}</h3>${note}<form data-aform="newpw"><label>Pour ${esc(e)}</label>${ACCT.recovery?'':pw('aPwOld','current-password','Mot de passe actuel')}${pw('aPw','new-password','Nouveau mot de passe (10 caractères minimum)',1)}${pw('aPw2','new-password','Confirmez le nouveau mot de passe')}${ACCT.recovery?'':cap}<button class="abtn"${ACCT.busy?' disabled':''}>Enregistrer</button></form>${ACCT.recovery?'':'<a class="alink" data-amode="in">← Retour</a>'}`;
   else if(e) body=`<h3>Mon compte</h3>${note}<p>Connecté avec <b class="notr">${esc(e)}</b>.<br><span class="mut">Liste : ${WL.size} action${WL.size>1?'s':''} suivie${WL.size>1?'s':''}${ACCT.sync&&ACCT.sync!=='…'?` · synchronisée à ${esc(ACCT.sync)}`:ACCT.sync==='…'?' · synchronisation…':''}</span></p>
     <div class="arow"><button class="abtn" data-acct="pf">Mon portefeuille</button><button class="abtn sec" data-acct="wn">Quoi de neuf</button><button class="abtn sec" data-acct="out">Se déconnecter</button></div>
-    <a class="alink" data-amode="chpw">Changer mon mot de passe</a> · <a class="alink" data-acct="outall">Se déconnecter de tous les appareils</a>
-    <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail et la liste enregistrée en ligne sont effacés définitivement. La liste reste sur cet appareil.</p><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
+    <a class="alink" data-amode="chpw">Changer mon mot de passe</a> · <a class="alink" data-acct="outall">Se déconnecter de tous les appareils</a> · <a class="alink" data-acct="data">Télécharger mes données</a>
+    <details class="adel"><summary>Supprimer mon compte</summary><p>Le compte, l'adresse e-mail, la liste, les notes, le portefeuille, les filtres, les alertes et les abonnements aux notifications enregistrés en ligne sont effacés définitivement.</p><label class="awipe"><input type="checkbox" id="aWipe"> Effacer aussi la liste, les notes et les alertes de cet appareil</label><button class="abtn danger" data-acct="del">Supprimer définitivement</button></details>${priv}`;
   else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${cap}<button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
   else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
     ${ACCT.mode==='in'?lockMsg:''}<form data-aform="${ACCT.mode}"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${pw('aPw',ACCT.mode==='up'?'new-password':'current-password',ACCT.mode==='up'?'Mot de passe (10 caractères minimum)':'Mot de passe',ACCT.mode==='up')}
     ${ACCT.mode==='up'?'<p class="mut" style="font-size:11.5px;margin:0">Astuce : une phrase de plusieurs mots est plus sûre et plus facile à retenir qu\'un mot compliqué.</p>':''}${cap}
     <button class="abtn"${ACCT.busy||(ACCT.mode==='in'&&wait)?' disabled':''}>${ACCT.mode==='up'?'Créer mon compte':'Se connecter'}</button></form>
     ${ACCT.mode==='in'?'<a class="alink" data-amode="forgot">Mot de passe oublié ?</a>':''}
-    <p class="mut" style="font-size:12px;margin:10px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p>${priv}`;
+    <p class="mut" style="font-size:12px;margin:10px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p><a class="alink" data-acct="data">Télécharger les données de cet appareil</a>${priv}`;
   D_.innerHTML=`<div class="abox"><button class="zclose" data-acct="close" aria-label="Fermer la fenêtre du compte">✕</button>${body}</div>`;
   capMount();
   D_.querySelectorAll('[data-meter]').forEach(i=>i.oninput=()=>{const sc=pwScore(i.value),m=i.nextElementSibling;if(!m)return;
@@ -3964,16 +3964,42 @@ async function acctSubmit(kind,f){
   }catch(x){ACCT.err=x.message;}
   ACCT.busy=false;acctUI();acctRender();
 }
+/*DATAX>*/
+// Export complet (JSON) : ce que contient cet appareil et, connecté, la ligne du compte telle qu'elle est enregistrée. Ni mot de passe, ni jeton de session,
+// ni clé d'accès, ni données d'un autre compte passé par ce navigateur.
+const DATAX=['lang','theme','level','ccy','idx','weights','csvfmt','compare','sim','fxp','hv','ov','pft','pf_ix','sidecol','al_seen'];
+function dataDevice(){const g={};DATAX.forEach(k=>{const v=store.get(k);if(v!==null&&v!==undefined)g[k]=v;});
+  return {liste:[...WL.values()],portefeuille:PF.data,filtres_vues_seuils:SV.data,alertes:alCfg(),visites:wnMem(),reglages:g};}
+async function dataAll(){
+  const o={site:'ScreenX',format:1,date:new Date().toISOString(),appareil:dataDevice()};if(!ACCT.s)return o;
+  if(ACCT.dirty)await acctSync();
+  const id=ACCT.s.user.id,u=await sbFetch('/auth/v1/user'),p=await sbFetch(`/rest/v1/profiles?select=*&user_id=eq.${encodeURIComponent(id)}`);
+  let n=[];try{n=await sbFetch('/rest/v1/push_subs?select=endpoint,created_at&user_id=eq.'+encodeURIComponent(id))||[];}catch(e){if(e.status!==404)throw e;} // notifications jamais installées : aucune table
+  if(!ACCT.s||ACCT.s.user.id!==id||!u||u.id!==id) throw new Error('Session expirée : reconnectez-vous.');
+  o.compte={id,email:u.email,cree_le:u.created_at||null,confirme_le:u.email_confirmed_at||null,derniere_connexion:u.last_sign_in_at||null,profil:p&&p[0]||null,abonnements_notifications:n};
+  return o;
+}
+async function dataExport(){const o=await dataAll();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=`screenx_mes_donnees_${o.date.slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
+// Après la suppression du compte : ses traces techniques partent toujours ; la liste, les notes et les alertes seulement si la personne l'a coché
+function dataWipe(uid,all){
+  ['wl_unsaved','push_uid','screenx_recover','screenx_wl_'+uid,'screenx_pf_'+uid,'screenx_sv_'+uid].forEach(k=>store.remove(k));
+  if(!all)return;
+  ['watchlist','wl_log','alerts','al_seen','screenx_pf_','screenx_sv_',WNK].forEach(k=>store.remove(k));WL.clear();AL.cfg=null;AL.ids=null;
+}
+/*<DATAX*/
 async function acctAction(a){ // a : action demandée
   if(a==='close'||a==='linkno') return acctClose();
   if(a==='linkok') return acctLinkOk();
   if(a==='linkre') return acctLink();
   if(a==='wn'){acctClose();st.nav='wn';return switchTab('wn');}
+  if(a==='data'){ACCT.err='';ACCT.msg='';try{await dataExport();ACCT.msg='Vos données ont été téléchargées.';}catch(e){ACCT.err=e.message;}return acctRender();}
   if(a==='pf'){acctClose();st.nav='pf';return switchTab('pf');}
   if(a==='outall'){if(!confirm('Se déconnecter sur tous les appareils, y compris celui-ci ?'))return;try{await sbFetch('/auth/v1/logout?scope=global',{method:'POST'});}catch(e){}a='out';}
   if(a==='out'){const uid=pushUid();let kept=false;if(ACCT.dirty)try{await acctSync();}catch(e){kept=true;}clearTimeout(ACCT.pushT);clearTimeout(ACCT.retryT);await pushOff().catch(()=>{});AL.push=null;try{await sbFetch('/auth/v1/logout',{method:'POST'});}catch(e){}if(kept)store.set('wl_unsaved',uid);else{store.remove(pfKey());store.remove(svKey());store.remove('wl_unsaved');}acctSave(null);ACCT.dirty=false;ACCT.err='';pfLoadLocal();svLoad();if(st.tab==='pf')renderPF();ACCT.sync='';ACCT.msg='Vous êtes déconnecté. Votre liste reste sur cet appareil.';acctUI();return acctRender();}
   if(a==='del'){if(!confirm('Supprimer définitivement votre compte ScreenX ? Cette action ne peut pas être annulée.'))return;
-    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;clearTimeout(ACCT.pushT);store.remove(pfKey());store.remove(svKey());acctSave(null);ACCT.dirty=false;pfLoadLocal();svLoad();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
+    const uid=pushUid(),all=!!($('#aWipe')||{}).checked;
+    try{await sbFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});await pushOff().catch(()=>{});AL.push=null;clearTimeout(ACCT.pushT);store.remove(pfKey());store.remove(svKey());acctSave(null);ACCT.dirty=false;dataWipe(uid,all);pfLoadLocal();svLoad();if(all)refreshAll();if(st.tab==='pf')renderPF();ACCT.msg='Compte supprimé.';}catch(e){ACCT.err=e.message;}acctUI();acctRender();}
 }
 /* ---- page « Quoi de neuf » ---- */
 function wnCount(){

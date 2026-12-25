@@ -1096,9 +1096,9 @@ def build_html(payload, collected=False):
         sys.exit(2)
     if not SINGLE_FILE:
         sizes = SB.write_site(payload, tpl, OUTPUT_SITE, live=load_json(os.path.join(DATA_DIR, "live.json"), None))
-        charts = sum(v for k, v in sizes.items() if k.startswith("data/charts/"))
+        charts = [v for k, v in sizes.items() if k.startswith("data/charts/")]
         log(f"Site écrit : {OUTPUT_SITE} (index.html {sizes['index.html'] / 1e3:.0f} Ko, data/main.json "
-            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(sizes) - 3} fiches {charts / 1e6:.1f} Mo)")
+            f"{sizes['data/main.json'] / 1e6:.2f} Mo, {len(charts)} fiches {sum(charts) / 1e6:.1f} Mo)")
         return
     data = json.dumps({k: v for k, v in payload.items() if k != "base"}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(OUTPUT_HTML, "w", encoding="utf-8") as f:
