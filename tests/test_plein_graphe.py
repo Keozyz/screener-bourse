@@ -315,3 +315,18 @@ def test_visual_rules(page):
         assert big == 0, t
     show(page, "AAPL", "valo")  # le repère : à droite du trait quand la société est mieux placée que la médiane
     assert page.js("[...document.querySelectorAll('.ktm .pb')].length>=5&&[...document.querySelectorAll('.ktm .pb')].every(p=>parseInt(p.querySelector('i').style.left)===parseInt(p.title.match(/\\d+/)[0]))")
+
+
+@need_web
+def test_list_fits_with_classic_scrollbar(page):
+    """Windows et Linux : la barre de défilement prend de la place ; la liste tient quand même en largeur."""
+    page.js("closeDetail();navTo('ALL/list:all');const s=document.createElement('style');s.id='sbt';s.textContent='.tablebox::-webkit-scrollbar{width:15px}';document.head.append(s);true")
+    try:
+        for w in (1240, 1400, 1440):
+            page.viewport(w, 900)
+            page.js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))")
+            r = page.js("[$('#tbl').scrollWidth-$('.tablebox').clientWidth,$('.tablebox').offsetWidth-$('.tablebox').clientWidth]")
+            assert r[1] >= 15 and r[0] <= 0, (w, r)
+    finally:
+        page.viewport(1440, 900)
+        page.js("$('#sbt').remove();true")
