@@ -1,6 +1,6 @@
 /* ===== Style « outil d'analyse » : plat, dense, les données d'abord (inspiré de Finviz / Koyfin) ===== */
 body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
-.card,.chartc,.hcard,.kt,.icard,.sec,.tcard,.pfhero{border-radius:0;box-shadow:none}
+.card,.chartc,.hcard,.kt,.sec,.tcard,.pfhero{border-radius:0;box-shadow:none}
 .card h4,.hcard>h3,.chartc .ct{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0}
 .card h4 .r,.hcard>h3 .r{font-weight:500;color:var(--text-2)}
 .chartc .ct b{font-size:13px}
@@ -12,10 +12,6 @@ body{font-size:13px;font-feature-settings:"tnum" 1,"cv11" 1}
 .kv2{font-weight:600;letter-spacing:0}
 .pb{height:3px;border-radius:0}
 .kt .pb i{border-radius:0}
-.icard::before{display:none}
-.icard .nm2{font-size:12px;font-weight:600;color:var(--text)}
-.icard .lv{font-size:22px;font-weight:600}
-.icard .ch{font-size:16px;font-weight:600}
 /* variations : texte coloré, sans pastille */
 .chgpill,.chgpill.up,.chgpill.dn{background:none !important;padding:0;border-radius:0;font-weight:600;min-width:0}
 /* étiquettes neutres, discrètes */
@@ -61,34 +57,61 @@ table.cmp tr.grp td{font-size:11px;letter-spacing:0;font-weight:600;color:var(--
 th .q{opacity:.7}
 .legendbar,.help{color:var(--text-3)}
 /* liste : une ligne par société, comme un screener */
-/* accueil compact : 3 colonnes qui s'empilent, pas de bloc étiré à vide */
-.hdash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;align-items:start;margin-bottom:8px}
-.hcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+/* accueil : tableau des indices, deux cartes, puis quatre colonnes ; les actualités courent sur les deux rangées */
+.ixt{width:100%;border-collapse:collapse;margin-bottom:12px;border-top:1px solid var(--border)}
+.ixt th{position:static;background:none;cursor:default;font-weight:500;border-bottom:1px solid var(--border)}
+.ixt thead th:hover{color:var(--text-2)}
+.ixt th,.ixt td{height:24px;padding:0 8px;font-variant-numeric:tabular-nums}
+.ixt th:first-child{padding-left:0}
+.ixt th:last-child,.ixt td:last-child{padding-right:0}
+.ixt tbody th{font-size:12px;color:var(--text)}
+.ixt small{font-size:11px;font-weight:400}
+.ixt tbody tr{cursor:default}
+.ixt tbody tr:hover td{background:none}
+.ixt b{font-weight:600}
+.br3{display:inline-grid;grid-template-columns:32px 120px 32px;gap:8px;align-items:center}
+.br3>:last-child{text-align:left}
+.breadth{display:flex;height:4px;overflow:hidden}
+.hmap{height:312px}
+.hleg{margin:0 0 12px}
+.hixb{display:flex;align-items:center;gap:12px;font-size:12px}
+.hdash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr;gap:12px 24px;align-items:start;margin-bottom:8px}
+.hnews{grid-column:4;grid-row:1/3}
+.hnews .catb{border:0;padding:0}
+.hsig{grid-column:span 2}
+.sg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.sg2 .hsub:first-child{margin-top:0}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px;gap:8px;align-items:center;font-size:12px}
+.hbar .sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvr .tk{min-width:48px}
+.mvr b{font-weight:600}
+@media (max-width:1100px){
+  .hdash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+  .hnews{grid-column:span 2;grid-row:auto;order:1}
+  .hnews .nlist{display:block;columns:2;column-gap:24px}
+  .hnews .ni{break-inside:avoid}
+  .br3{grid-template-columns:28px 56px 28px}
+}
+@media (max-width:700px){
+  .hdash,.sg2{grid-template-columns:minmax(0,1fr)}
+  .hsig,.hnews{grid-column:auto;order:0}
+  .hnews .nlist{columns:1}
+  .ixt .x1,.mv .mvr:nth-of-type(n+8){display:none}
+  .ixt th:nth-child(5),.ixt td:nth-child(5){padding-right:0}
+  .ixt small{display:block;font-size:12px}
+  .ixt td,.ixt tbody th{height:44px}
+}
 .hcard{padding:8px 0}
 .hsub{margin:8px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);letter-spacing:0;text-transform:none}
-.mv.mv1{grid-template-columns:minmax(0,1fr) !important;gap:2px}
-.mv h4{margin:4px 0 2px;font-size:12px;font-weight:600;color:var(--text-2);text-transform:none;letter-spacing:0}
-.mvr{padding:4px 0;font-size:12px}
+.mvr{font-size:12px}
 .ni{padding:4px 0;gap:2px}
 .ni .top{font-size:11px}
 .ni a.tt{font-size:12px;font-weight:500;line-height:1.3}
 .ni .tks{gap:4px}
 .tkchip{font-size:11px;padding:0 4px}
-.hbars{gap:4px}
-.hbar{font-size:12px}
 .hbar .trk{height:9px}
-.hmap{height:400px}
-.icards{margin-bottom:8px}
 .hgrid{gap:12px 24px;margin-bottom:8px}
 .hhead{margin:0 0 8px}
-@media (max-width:1100px){
-  .hdash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .hcol:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;align-items:start}
-}
-@media (max-width:700px){
-  .hdash,.hcol:nth-child(3){grid-template-columns:minmax(0,1fr);display:flex}
-  .hdash{display:flex;flex-direction:column}
-}
 /* fiche ouverte (ordinateur) : plein écran, menu masqué ; il réapparaît quand le curseur touche le bord gauche */
 #sideHot{display:none}
 @media (min-width:901px){
@@ -107,8 +130,6 @@ tr:hover .wlb,tr:hover .cmpb,.wlb:focus-visible,.cmpb:focus-visible{opacity:1}
   #presets{display:none}
 }
 /* déjà dans le menu « Sélections » */
-.breadth{height:4px;border-radius:0}
-.breadth i{border-radius:0}
 @media (max-width:700px){
   .wrap{padding:8px 8px 40px}
   .kv2{font-size:16px}
@@ -224,7 +245,7 @@ body.beg .adv{display:none!important}
   .wrap .wntk,#dbody .wntk{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
   #tab-news select,#tab-news input,.wlb,.thb,#drawer .live,#drawer .close,#dbody table a{min-height:44px;min-width:44px}
   #dbody table a{display:inline-flex;align-items:center}
-  a.tt,a.tag{display:inline-flex;align-items:center;min-height:44px}
+  a.tt,a.tag{display:inline-flex;align-items:center;gap:4px;min-height:44px}
   .wrap a.lnk,#drawer a.lnk{display:inline-flex;align-items:center;min-height:44px}
 }
 .kwhy{font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.4}

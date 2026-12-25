@@ -156,15 +156,6 @@ html.pgopen{overflow:hidden}
   .nfeed>.nday{grid-column:1/-1}
   .nfeed>*{margin:0}
 }
-.icard{padding:8px 0;gap:1px 12px;align-content:start}
-.icards{gap:8px 24px}
-.icard .nm2{height:18px;line-height:18px;white-space:nowrap}
-.icard .nm2 small{line-height:1;font-size:12px;font-weight:400}
-.lvl2{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.lvt{font-size:12px}
-.icard .spk{grid-row:1/3}
-.icard .breadth{margin-top:4px}
-.icard .br3{justify-content:space-between;gap:2px 8px}
 .snav summary{line-height:1.25}
 .snav summary::after{line-height:0}
 .stk>*{margin:0}

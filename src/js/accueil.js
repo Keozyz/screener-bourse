@@ -71,8 +71,8 @@ function drawMap(box,list,key,legendEl){
     h+=`<div class="tm-sec" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"${lab?'':` title="${esc(s.k)}"`}><span>${lab?esc(s.k):''}</span></div>`;
     const top=lab?15:1;
     for(const t of squarify(s.items.map(c=>({c,v:cw(c)})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
-      const c=t.c,v=liveVal(c,key),big=t.w>40&&t.h>22;
-      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${[isPhone()?12:11,13,16,22].filter((s,i)=>!i||s<=Math.sqrt(t.w*t.h)/6.5).pop()}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
+      const c=t.c,v=liveVal(c,key),sz=[isPhone()?12:11,13,16,22].filter((f,i)=>(!i||f<=Math.sqrt(t.w*t.h)/6.5)&&t.w>=c.ticker.length*f*.66+4&&t.h>=f+4).pop();
+      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${sz?`<b style="font-size:${sz}px">${esc(c.ticker)}</b>${t.h>34&&t.w>=48?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
     }
   }
   box.innerHTML=h;
@@ -100,34 +100,32 @@ function freshBanner(){
   return rb+`<div class="fresh-banner" role="status">${al.map(([k,v])=>`Cours ${esc(DATA.indices[k]||k)} : dernière séance ${v.last_date?dfr(v.last_date):'inconnue'}, alors que la séance du ${dfr(v.expected)} devrait être disponible${v.n_late?` (${v.n_late} titre${v.n_late>1?'s':''} en retard)`:''}.`).join(' ')} Les variations « du jour » peuvent porter sur une séance antérieure.</div>`;
 }
 function homeMaps(){if(!$('#hmSP'))return;drawMap($('#hmSP'),ALL.filter(c=>c.index==='SP500'),'chg_1d',$('#hmLeg'));drawMap($('#hmST'),ALL.filter(c=>inIx(c,'STOXX600')),'chg_1d');if($('#hmNote'))$('#hmNote').textContent=liveAny(ALL)?liveNote():'';}
-function idxCard(k){
+function idxRow(k){
   const m=mkt(k),C=ALL.filter(c=>inIx(c,k)),V=c=>m.live?liveVal(c,'chg_1d'):c.chg_1d;
   const up=C.filter(c=>V(c)>0).length,dn=C.filter(c=>V(c)<0).length,fl=C.length-up-dn,a200=C.filter(c=>c.dist_sma200>0).length;
-  const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark;
-  return `<div class="icard"><div class="nm2">${esc(DATA.indices[k])}${benchName(k)!==DATA.indices[k]?` <small class="mut">${esc(benchName(k))}</small>`:''}</div>
-    <div class="lvl2"><span class="lv">${lvlFmt(m.last_px)}</span><span class="ch" style="color:${nul(m.chg_1d)?'inherit':m.chg_1d>=0?'var(--good-ink)':'var(--crit-ink)'}">${nul(m.chg_1d)?'':plain(pct(m.chg_1d,2,true))}</span>${m.live?`<span class="mut lvt" title="Cours de ${m.live}">${m.live}</span>`:''}</div>
-    <div class="spk">${spark(sp,150,34)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
-    <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
-    <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--good)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--critical)"></i></div>
-    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:600">▲ ${up} en hausse</span><span class="neg" style="font-weight:600">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
+  const ch=m.chart,sp=ch&&ch.c?ch.c.slice(-64):m.spark,nm=benchName(k),ix=DATA.indices[k];
+  return `<tr class="icard"><th scope="row" class="l nm2">${esc(nm)}${nm!==ix?` <small class="mut">${esc(ix)}</small>`:''}</th>
+    <td class="lv">${m.live?`<small class="mut lvt" title="Cours de ${m.live}">${m.live}</small> `:''}<b>${lvlFmt(m.last_px)}</b></td><td>${pctC(m.chg_1d,2)}</td><td class="x1">${pctC(m.perf_1w)}</td><td>${pctC(m.perf_ytd)}</td><td class="x1">${pctC(m.perf_1y)}</td><td class="x1">${n(m.rsi,0)}</td>
+    <td class="x1"><span class="br3" title="Titres en hausse / stables / en baisse aujourd'hui : ${up} / ${fl} / ${dn}"><span>${up}</span><span class="breadth"><i style="flex:${up};background:var(--good)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--critical)"></i></span><span>${dn}</span></span></td>
+    <td class="x1">${C.length?pct(a200/C.length,0):D}</td><td class="x1 spk">${spark(sp,120,18)}</td></tr>`;
 }
-const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
-function moversHTML(){
+const idxTable=()=>`<table class="ixt"><thead><tr><th class="l">Indice</th><th>Dernier</th><th>Jour</th><th class="x1">1 sem.</th><th>1er janv.</th><th class="x1">1 an</th><th class="x1">RSI 14</th><th class="x1">Hausses / baisses</th><th class="x1" title="Part des titres au-dessus de leur moyenne mobile 200 jours">&gt; MM200</th><th class="x1">3 mois</th></tr></thead><tbody>${IXK.map(idxRow).join('')}</tbody></table>`;
+const hixSeg=()=>`<span class="sbtn hix" role="group" aria-label="Indice affiché">${IXK.map(k=>`<button data-hix="${k}" aria-pressed="${st.hix===k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
+function moversHTML(up){
   const C=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)).sort((a,b)=>liveVal(b,'chg_1d')-liveVal(a,'chg_1d'));
-  const row=c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(liveVal(c,'chg_1d'))}</div>`;
-  return `<div class="mv mv1"><div><h4>Plus fortes hausses</h4>${C.slice(0,7).map(row).join('')}</div><div><h4>Plus fortes baisses</h4>${C.slice(-7).reverse().map(row).join('')}</div></div>`;
+  return (up?C.slice(0,11):C.slice(-11).reverse()).map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${chgPill(liveVal(c,'chg_1d'))}</div>`).join('');
 }
 function sectorsDayHTML(){
   const by={},L=ALL.filter(c=>inIx(c,st.hix)&&!nul(c.chg_1d)&&c.mcap>0),cw=capW(L);L.forEach(c=>{const o=by[c.sector]=by[c.sector]||{w:0,s:0};o.w+=cw(c);o.s+=cw(c)*liveVal(c,'chg_1d')});
   const rows=Object.entries(by).map(([s,o])=>[s,o.s/o.w]).sort((a,b)=>b[1]-a[1]);
   const mx=Math.max(.005,...rows.map(r=>Math.abs(r[1])));
-  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--good)':'var(--critical)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${v>0?'+':''}${fr(v*100,2)} %</b></div>`}).join('')}</div>`;
+  return `<div class="hbars">${rows.map(([s,v])=>{const w=Math.abs(v)/mx*50;return `<div class="hbar" style="cursor:pointer" data-gosec="${esc(s)}"><span class="mut sn">${esc(s)}</span><span class="trk"><i style="${v>=0?`left:50%`:`right:50%`};width:${w}%;background:${v>=0?'var(--good)':'var(--critical)'}"></i></span><b style="color:${v>=0?'var(--good-ink)':'var(--crit-ink)'}">${pct(v,2,true)}</b></div>`}).join('')}</div>`;
 }
 function agendaHTML(){
   const today=TODAY,lim=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
-  const L=ALL.filter(c=>c.next_earnings&&c.next_earnings>=today&&c.next_earnings<=lim).sort((a,b)=>a.next_earnings.localeCompare(b.next_earnings)||(b.mcap||0)-(a.mcap||0)).slice(0,12);
-  const fresh=ALL.filter(c=>c.sk_new).sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,5);
-  return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)} <small>· ${IDXSHORT[c.index]}</small></span><b style="font-size:12px">${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
+  const L=ALL.filter(c=>inIx(c,st.hix)&&c.next_earnings&&c.next_earnings>=today&&c.next_earnings<=lim).sort((a,b)=>a.next_earnings.localeCompare(b.next_earnings)||(b.mcap||0)-(a.mcap||0)).slice(0,12);
+  const fresh=ALL.filter(c=>inIx(c,st.hix)&&c.sk_new).sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,5);
+  return (L.length?L.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><b>${dfr(c.next_earnings)}</b></div>`).join(''):'<div class="mut">Aucune publication annoncée dans les 30 prochains jours.</div>')
     +(fresh.length?`<h4 class="hsub">Résultats publiés cette semaine</h4>`+fresh.map(c=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span><span class="tag aiG">Nouveau</span></div>`).join(''):'');
 }
 function signalsHTML(){
@@ -136,38 +134,33 @@ function signalsHTML(){
   const os=C.filter(c=>!nul(c.rsi)&&c.rsi<30).sort((a,b)=>a.rsi-b.rsi).slice(0,5), ob=C.filter(c=>c.rsi>70).sort((a,b)=>b.rsi-a.rsi).slice(0,5);
   const row=(c,r)=>`<div class="mvr" data-open="${esc(c.id)}"><span class="tk">${esc(c.ticker)}</span><span class="nm mut">${esc(c.name)}</span>${r}</div>`;
   const h4=t=>`<h4 class="hsub">${t}</h4>`;
-  return h4('Croisements de moyennes mobiles (5 dernières séances)')+(gc.map(c=>row(c,c.sma_cross==='golden'?'<span class="tag aiG">Golden cross</span>':'<span class="tag aiM">Death cross</span>')).join('')||'<div class="mut">Aucun.</div>')
-    +h4('Survendues (RSI &lt; 30)')+(os.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>')
-    +h4('Surachetées (RSI &gt; 70)')+(ob.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>');
+  return `<div class="sg2"><div>${h4('Croisements de moyennes mobiles, 5 séances')}${gc.map(c=>row(c,c.sma_cross==='golden'?'<span class="tag aiG">Golden cross</span>':'<span class="tag aiM">Death cross</span>')).join('')||'<div class="mut">Aucun.</div>'}</div>
+    <div>${h4('Survendues (RSI &lt; 30)')}${os.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>'}
+    ${h4('Surachetées (RSI &gt; 70)')}${ob.map(c=>row(c,`<b class="num">${n(c.rsi,0)}</b>`)).join('')||'<div class="mut">Aucune.</div>'}</div></div>`;
 }
 function renderHome(){
-  const mac=NEWS.filter(it=>it.c==='macro').slice(0,8), mar=NEWS.filter(it=>it.c==='marches').slice(0,8);
+  const nw=['macro','marches'].flatMap(k=>NEWS.filter(it=>it.c===k).slice(0,6)).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const upd=(DATA.news||{}).updated;
   $('#tab-home').innerHTML=`
   <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc(dateFR(DATA.generated))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
-  <div class="icards">${IXK.map(idxCard).join('')}</div>
+  ${idxTable()}
   <div class="hgrid">
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
     <div class="hcard"><h3>STOXX 600 · variation du jour<span class="r"><a data-gomap="STOXX600">Carte détaillée ›</a></span></h3><div class="hmap" id="hmST"></div></div>
   </div>
-  <div class="legendbar" style="margin:-4px 2px 12px"><span class="legend" id="hmLeg"></span><span id="hmNote">${liveAny(ALL)?liveNote():''}</span></div>
+  <div class="legendbar hleg"><span class="legend" id="hmLeg"></span><span id="hmNote">${liveAny(ALL)?liveNote():''}</span></div>
+  <div class="hixb"><span class="mut">Indice affiché</span>${hixSeg()}</div>
   <div class="hdash">
-    <div class="hcol">
-      <div class="hcard"><h3>Macro-économie<span class="r"><a data-gonews="macro">Tout voir ›</a></span></h3><div class="nlist">${mac.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
-      <div class="hcard"><h3>Secteurs du jour<span class="r">${hixSeg()}</span></h3>${sectorsDayHTML()}</div>
-    </div>
-    <div class="hcol">
-      <div class="hcard"><h3>Marchés &amp; sociétés<span class="r"><a data-gonews="marches">Tout voir ›</a></span></h3><div class="nlist">${mar.map(it=>newsItem(it,{cat:false})).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
-      <div class="hcard agenda"><h3>Agenda des résultats${featOn('cal')?'<a class="lnk agl" href="#t=cal" data-nav="cal">Calendrier complet ›</a>':''}</h3>${agendaHTML()}</div>
-    </div>
-    <div class="hcol">
-      <div class="hcard"><h3>Hausses &amp; baisses<span class="r">${hixSeg()}</span></h3>${moversHTML()}</div>
-      <div class="hcard"><h3>Signaux techniques<span class="r">${hixSeg()}</span></h3>${signalsHTML()}</div>
-    </div>
+    <div class="hcard mv"><h3>Plus fortes hausses</h3>${moversHTML(1)}</div>
+    <div class="hcard mv"><h3>Plus fortes baisses</h3>${moversHTML(0)}</div>
+    <div class="hcard"><h3>Secteurs du jour</h3>${sectorsDayHTML()}</div>
+    <div class="hcard hnews"><h3>Actualités<span class="r"><a data-gonews="">Tout voir ›</a></span></h3><div class="nlist">${nw.map(it=>newsItem(it)).join('')||'<div class="mut">Pas encore d\'actualités.</div>'}</div></div>
+    <div class="hcard agenda"><h3>Agenda des résultats${featOn('cal')?'<span class="r"><a class="lnk" href="#t=cal" data-nav="cal">Calendrier complet ›</a></span>':''}</h3>${agendaHTML()}</div>
+    <div class="hcard hsig"><h3>Signaux techniques</h3>${signalsHTML()}</div>
   </div>`;
   requestAnimationFrame(homeMaps);
   const H=$('#tab-home');
-  H.querySelectorAll('[data-hix]').forEach(b=>b.onclick=()=>{st.hix=b.dataset.hix;renderHome();});
+  H.querySelectorAll('[data-hix]').forEach(b=>b.onclick=()=>{st.hix=b.dataset.hix;renderHome();H.querySelector('[data-hix].on').focus({preventScroll:true});});
   H.querySelectorAll('[data-gonews]').forEach(a=>a.onclick=()=>{st.ncat=a.dataset.gonews;switchTab('news');});
   H.querySelectorAll('[data-gomap]').forEach(a=>a.onclick=()=>{$('#mapMetric').value='chg_1d';setIdx(a.dataset.gomap);switchTab('map');});
   H.querySelectorAll('[data-gosec]').forEach(a=>a.onclick=()=>{setIdx(st.hix);goList('all');st.sector=a.dataset.gosec;$('#fSector').value=st.sector;st.sort='chg_1d';st.dir=-1;renderTable();});

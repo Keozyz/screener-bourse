@@ -75,8 +75,8 @@ def test_chart_collection_date_is_long_and_localized():
 
 
 def test_index_cards_format_change_with_language_formatter():
-    card = TPL[TPL.index("function idxCard(k){"):TPL.index("function", TPL.index("function idxCard(k){") + 10)]
-    assert "toFixed" not in card and "pct(m.chg_1d,2,true)" in card
+    card = TPL[TPL.index("function idxRow(k){"):TPL.index("function", TPL.index("function idxRow(k){") + 10)]
+    assert "toFixed" not in card and "pctC(m.chg_1d,2)" in card
 
 
 def test_portfolio_does_not_promise_real_time():

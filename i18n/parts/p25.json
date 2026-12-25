@@ -18,5 +18,14 @@
 "Percentile": "Percentile",
 "Détail": "Detail",
 "Précédent": "Previous",
-"Pairs": "Peers"
+"Pairs": "Peers",
+"Dernier": "Last",
+"{0} sem.": "{0} wk",
+"1er janv.": "Since 1 Jan",
+"Hausses / baisses": "Up / down",
+"> MM200": "> 200d MA",
+"Part des titres au-dessus de leur moyenne mobile {0} jours": "Share of stocks above their {0}-day moving average",
+"Titres en hausse / stables / en baisse aujourd'hui : {0} / {1} / {2}": "Stocks up / flat / down today: {0} / {1} / {2}",
+"Croisements de moyennes mobiles, {0} séances": "Moving-average crossovers, {0} sessions",
+"Indice affiché": "Index shown"
 }

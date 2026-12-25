@@ -98,7 +98,7 @@ def test_candle_toolbar_and_tooltip():
 # ---------- cartes d'indice ----------
 
 def test_index_cards_have_no_trend_label():
-    card = TPL[TPL.index("function idxCard(k){"):TPL.index("function", TPL.index("function idxCard(k){") + 10)]
+    card = TPL[TPL.index("function idxRow(k){"):TPL.index("function", TPL.index("function idxRow(k){") + 10)]
     assert "trendTxt" not in card and "Baiss" not in card
 
 

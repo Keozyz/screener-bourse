@@ -250,7 +250,7 @@ def test_list_fits_and_has_one_search_field(page):
     page.js("$('#gq').focus();$('#gq').value='apple';$('#gq').oninput();$('#gq').blur();navTo('home');true")
     assert page.js("$('#gq').value") == ""
     # accueil : la date de séance n'est écrite qu'une fois, les trois cartes ont la même disposition
-    t = page.js("(()=>{const y=[...document.querySelectorAll('.icard')].map(c=>{const o=c.getBoundingClientRect().top;return ['.lv','.breadth','.br3'].map(s=>Math.round(c.querySelector(s).getBoundingClientRect().top-o)).join()});return [new Set(y).size,(document.querySelector('.icards').textContent.match(/éance du/g)||[]).length]})()")
+    t = page.js("(()=>{const y=[...document.querySelectorAll('.icard')].map(c=>{const o=c.getBoundingClientRect().top;return ['.lv','.breadth','.br3'].map(s=>Math.round(c.querySelector(s).getBoundingClientRect().top-o)).join()});return [new Set(y).size,(document.querySelector('.ixt').textContent.match(/éance du/g)||[]).length]})()")
     assert t == [1, 0]
     h = page.js("[...document.querySelectorAll('#snav>a,#snav summary')].filter(e=>e.offsetParent).map(e=>e.offsetHeight)")
     assert max(h) - min(h) <= 1, h

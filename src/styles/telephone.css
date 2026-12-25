@@ -1,7 +1,7 @@
 /* ============ téléphone ============ */
 @media (max-width:700px){
   html,body{overflow-x:hidden}
-  .mvr{min-height:44px}
+  .mvr,.hbar{min-height:44px}
   .topbar .in{padding:8px 8px;gap:8px}
   .ptitle{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ptitle.dup~.setw{margin-left:auto}
@@ -17,14 +17,7 @@
   .seg button{padding:4px 8px}
   .tbtn{padding:4px 8px}
   .hhead h1{font-size:16px}
-  .icards{grid-template-columns:minmax(0,1fr)}
-  .icard{grid-template-columns:1fr 110px;padding:12px 0}
-  .icard .lv{font-size:22px}
-  .hmap{height:340px}
   .hcard{padding:12px 0}
-  .mv{grid-template-columns:minmax(0,1fr)}
-  .mv>div+div{margin-top:8px}
-  .hbar{grid-template-columns:110px 1fr 56px}
   .ntool input{width:100%;font-size:16px}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -8px 8px;padding:0 8px 2px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}

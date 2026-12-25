@@ -133,7 +133,7 @@ def test_texte_des_graphiques_a_taille_reelle(w, mobile, attendu):
 
 # ---------- Lot 3 : blocs sans cadre, menu de 184 px, en-tête d'une ligne, indicateurs en tables
 def test_blocs_sans_cadre():
-    for c in ("card", "hcard", "icard", "chartc"):
+    for c in ("card", "hcard", "chartc"):
         r = [m.group(1) for m in re.finditer(r"(?<![\w. >+-])\." + c + r"\{([^}]*)\}", CSS)]
         assert any("border-top:1px solid var(--border)" in x for x in r), c
         assert not any(re.search(r"(?:^|;)(?:border|background):", x) for x in r), (c, r)
@@ -165,3 +165,28 @@ def test_structure_de_la_fiche_et_du_menu():
         r = ch.js("""(()=>{const t=document.querySelector('.ktiles'),R=e=>Math.round(e.getBoundingClientRect().right),H=[...t.querySelector('.kth').children].map(R);
           return [...t.querySelectorAll('.kt')].every(k=>[...k.children].slice(1).every((c,i)=>Math.abs(R(c)-H[i+1])<=1))})()""")
         assert r is True
+
+
+# ---------- Lot 4 : accueil en tableau, étiquettes de la carte, un seul choix d'indice
+@need_chrome
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web/data/main.json")), reason="site local absent")
+@pytest.mark.parametrize("w,mobile", [(1440, False), (1024, False), (390, True)])
+def test_accueil(w, mobile):
+    with served(ROOT) as base, Chrome(w, 900) as ch:
+        ch.viewport(w, 900, mobile)
+        ch.goto(base + "/web/index.html", "typeof ALL!=='undefined'&&document.querySelector('#hmSP .tm-cell')")
+        assert ch.js("document.documentElement.scrollWidth-innerWidth") <= 0
+        # chaque valeur du tableau est alignée à droite sous son en-tête
+        n = ch.js("[...document.querySelectorAll('.ixt thead th')].filter(e=>e.offsetWidth).length")
+        assert n == (4 if mobile else 10) and ch.js("document.querySelectorAll('.ixt tbody tr').length===IXK.length")
+        assert ch.js("""(()=>{const R=e=>Math.round(e.getBoundingClientRect().right),H=[...document.querySelectorAll('.ixt thead th')].map(R);
+          return [...document.querySelectorAll('.ixt tbody tr')].every(t=>[...t.children].every((c,i)=>R(c)===H[i]))})()""")
+        # une étiquette de la carte n'est jamais plus large que sa case
+        r = ch.js("""(()=>{const L=[...document.querySelectorAll('.hmap .tm-cell b')];
+          return [L.length,L.filter(b=>{const x=b.getBoundingClientRect(),c=b.parentElement.getBoundingClientRect();return x.left<c.left||x.right>c.right}).map(b=>b.textContent)]})()""")
+        assert r[0] > 0 and r[1] == [], r
+        # un seul choix d'indice : il commande hausses, baisses, secteurs, agenda et signaux, et garde le curseur du clavier
+        assert ch.js("document.querySelectorAll('#tab-home .hix').length") == 1
+        ch.js("document.querySelector('[data-hix=STOXX600]').click();true")
+        assert ch.js("document.activeElement.dataset.hix") == "STOXX600"
+        assert ch.js("[...document.querySelectorAll('#tab-home .mvr')].every(e=>inIx(BYID[e.dataset.open],'STOXX600'))")
