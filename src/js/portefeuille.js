@@ -207,13 +207,13 @@ const moneyS2=v=>nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}
 function renderPF(){
   const T=$('#tab-pf');
   if(!ACCT.s||!ACCT.s.user){
-    T.innerHTML=`<div class="hhead"><h1>Mon portefeuille</h1></div><div class="card pfhero"><p>Créez votre portefeuille avec vos actions et vos ETF : valeur au dernier cours de clôture, plus-values, répartition par secteur, pays et devise, qualité moyenne, risque et dividendes attendus.</p>
+    T.innerHTML=`<div class="hhead"><h1 class="sr">Mon portefeuille</h1></div><div class="card pfhero"><p>Créez votre portefeuille avec vos actions et vos ETF : valeur au dernier cours de clôture, plus-values, répartition par secteur, pays et devise, qualité moyenne, risque et dividendes attendus.</p>
       <p class="mut">Le portefeuille est lié à votre compte : il vous suit sur tous vos appareils et reste privé.</p><button class="abtn" data-acct-open="1">${acctOn()?'Se connecter ou créer un compte':'Comptes bientôt disponibles'}</button></div>`;return;}
   const adj=pfAdj(PF.data.ops,BYID);
   if(!EXT&&adj.some(o=>{const c=BYID[o.sid],m=c&&(c.px_ccy==='GBp'?'GBP':c.px_ccy||c.currency);return m&&m!==st.ccy;})){ // taux passés : fichier lu une fois
-    T.innerHTML='<div class="hhead"><h1>Mon portefeuille</h1></div><div class="card"><p class="mut">Chargement…</p></div>';extLoad().then(()=>{if(st.tab==='pf')renderPF();});return;}
+    T.innerHTML='<div class="hhead"><h1 class="sr">Mon portefeuille</h1></div><div class="card"><p class="mut">Chargement…</p></div>';extLoad().then(()=>{if(st.tab==='pf')renderPF();});return;}
   const rows=pfRows(pfPositions(adj,null,pfRate()),BYID,DATA.fx||{}),tot=pfTotals(rows),open=rows.filter(r=>r.open);
-  const head=`<div class="pfhead"><div><h1>Mon portefeuille</h1><div class="mut">${open.length} ${plur(open.length,'position')} · ${PF.data.ops.length} ${plur(PF.data.ops.length,'opération')} · cours du ${esc(dateFR(DATA.generated))}</div></div>
+  const head=`<div class="pfhead"><div><h1 class="sr">Mon portefeuille</h1><div class="mut">${open.length} ${plur(open.length,'position')} · ${PF.data.ops.length} ${plur(PF.data.ops.length,'opération')} · cours du ${esc(dateFR(DATA.generated))}</div></div>
     ${ACCT.noPf?`<div class="dnote" style="flex-basis:100%"><div>Portefeuille enregistré sur cet appareil seulement : la base des comptes n'a pas encore la colonne « portfolio » (fichier supabase/portfolio.sql à lancer une fois).</div></div>`:''}
     <div class="pfbig"><div class="v">${plain(money(tot.val))}</div><div>${moneyS2(tot.pl)} ${nul(tot.plp)?'':`<span class="${tot.plp>=0?'pos':'neg'}">(${plain(pct(tot.plp,1,true))})</span>`} <span class="mut">latent</span></div></div></div>
     <div class="dtabs pftabs">${PFT.filter(([k])=>k!=='look'||(featOn('etfx')&&open.some(r=>r.c&&r.c.etf))).map(([k,t])=>`<button data-pft="${k}" class="${st.pft===k?'on':''}">${t}</button>`).join('')}</div>`;

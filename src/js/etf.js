@@ -31,7 +31,7 @@ const etNav=k=>`<div class="chips etnav">${[['etf','Liste'],...(featOn('etfx')?[
 function renderEtf(){
   const T=$('#tab-etf'),opt=(v,t,c)=>`<option value="${esc(v)}" ${String(c)===String(v)?'selected':''}>${esc(t)}</option>`,uq=k=>[...new Set(ETFS.map(e=>e[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,LANG));
   const sel=(k,lab,all,L)=>`<select data-etfk="${k}" aria-label="${lab}">${opt('',all,st[k])}${L.map(([v,t])=>opt(v,t,st[k])).join('')}</select>`;
-  T.innerHTML=`<div class="hhead"><h1>ETF</h1><span class="mut" id="etN"></span>${etNav('etf')}</div>
+  T.innerHTML=`<div class="hhead"><h1 class="sr">ETF</h1><span class="mut" id="etN"></span>${etNav('etf')}</div>
     <div class="ntool${st.etopen?' open':''}"><input type="search" id="etQ" placeholder="Nom, code, ISIN ou indice" aria-label="Chercher un ETF" value="${esc(st.etq)}" autocomplete="off">
     <button type="button" id="etF" class="${st.etopen?'on':''}" aria-expanded="${!!st.etopen}"></button>
     ${sel('etz','Place de cotation','Toutes les places',[['EU','Europe (UCITS)'],['US','États-Unis']])}${sel('etcat','Catégorie','Toutes les catégories',ET_CAT.map(x=>[x,x]))}${sel('etreg','Région','Toutes les régions',uq('reg').map(x=>[x,x]))}
@@ -104,7 +104,7 @@ function ovSet(L){st.ov=L.filter(ovOK).slice(0,OV_MAX);store.set('ov',JSON.strin
 function ovAdd(id){if(!st.ov.includes(id)){if(st.ov.length>=OV_MAX){cmpTray('5 ETF au maximum.');return;}ovSet([...st.ov,id]);}if($('#drawer').classList.contains('open'))closeDetail();navTo('etfx');}
 function renderOv(){
   const T=$('#tab-etfx'),E=st.ov.map(id=>BYID[id]);
-  T.innerHTML=`<div class="hhead"><h1>Chevauchement d'ETF</h1>${etNav('etfx')}</div>
+  T.innerHTML=`<div class="hhead"><h1 class="sr">Chevauchement d'ETF</h1>${etNav('etfx')}</div>
     ${E.length<OV_MAX?pickHTML('ovQ','Ajouter un ETF (2 à 5)'):''}
     ${E.length?`<div class="ovsel">${E.map(e=>`<span class="tchip"><b class="notr">${esc(e.ticker)}</b> <span class="mut notr">${esc(e.name)}</span>${E.length>1?`<label>Part <input type="number" min="0" max="100" step="5" data-ovw="${esc(e.id)}" value="${OVW[e.id]??''}" placeholder="${fr(100/E.length,0)}" aria-label="Part de ${dv(esc(e.ticker))} en %"> %</label>`:''}<button type="button" data-ovdel="${esc(e.id)}" aria-label="Retirer ${dv(esc(e.ticker))}">×</button></span>`).join('')}</div>`:''}
     <div id="ovB">${E.length<2?'<div class="mut">Choisissez au moins deux ETF dont la composition complète est connue.</div>':'<div class="mut">Chargement…</div>'}</div>`;
@@ -131,7 +131,7 @@ const simAmt=(v,c)=>Number(v).toLocaleString(LOC,{style:'currency',currency:c,cu
 function openSim(id){if(!own(BYID,id))return;st.simid=id;SIMF.y='';if($('#drawer').classList.contains('open'))closeDetail();navTo('sim');}
 function renderSim(){
   const T=$('#tab-sim'),c=BYID[st.simid],warn='<div class="dnote simw"><div><b>Performances passées, ne préjugent pas des performances futures.</b></div></div>';
-  const head=`<div class="hhead"><h1>Et si j'avais investi</h1>${etNav('sim')}</div>${warn}${pickHTML('simQ',c?'Changer de titre':'Choisir une action ou un ETF')}`;
+  const head=`<div class="hhead"><h1 class="sr">Et si j'avais investi</h1>${etNav('sim')}</div>${warn}${pickHTML('simQ',c?'Changer de titre':'Choisir une action ou un ETF')}`;
   const wire=()=>pickWire('simQ',()=>SALL.filter(x=>x.last_px>0),id=>{st.simid=id;SIMF.y='';renderSim();writeHash();});
   if(!c){T.innerHTML=head;wire();return;}
   if((DATA.split&&!c._full)||!EXT){T.innerHTML=head+'<div class="mut">Chargement…</div>';wire();

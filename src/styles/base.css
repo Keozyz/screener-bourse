@@ -272,7 +272,10 @@ body.sidecol #side{margin-left:-184px}
 #burger{background:none;border:0;color:var(--hdr-text);cursor:pointer;padding:4px 8px;border-radius:2px;line-height:0}
 #burger:hover{background:var(--surface-3)}
 .ptitle{font-weight:600;font-size:16px;letter-spacing:0}
-.ptitle.dup{display:none}
+/* le titre de la page est dans la barre du haut, à largeur fixe : la recherche ne bouge pas d'une page à l'autre */
+@media (min-width:901px){.topbar .ptitle{flex:0 0 230px}}
+@media (min-width:701px) and (max-width:900px){.topbar .ptitle{flex:0 0 160px}}
+.b6{font-weight:600}
 .gsearch{position:relative;flex:0 1 340px}
 @media (min-width:701px){
   .topbar .in{flex-wrap:nowrap}

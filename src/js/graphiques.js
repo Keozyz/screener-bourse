@@ -25,8 +25,9 @@ function gauge(v,lo,hi,stops,labels){
 /* ============ courbes ============ */
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:null};
 const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
+const curSym=cc=>({USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc);
 const pxFmt=(v,c)=>{if(nul(v))return '—';const d=2;const cc=c.px_ccy||c.currency||'';
-  const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return nfp(d).format(v)+' '+u;};
+  const u=curSym(cc);return nfp(d).format(v)+' '+u;};
 // Texte des graphiques : un dessin étiré à la largeur de sa carte étirait aussi ses lettres (14 à 16 px). --k annule l'échelle, la feuille
 // de style écrit donc des tailles réelles.
 const SVGK=typeof ResizeObserver==='function'?new ResizeObserver(L=>L.forEach(({target:e})=>{const b=e.viewBox.baseVal,w=e.getBoundingClientRect().width;if(b&&b.width&&w)e.style.setProperty('--k',(b.width/w).toFixed(4));})):null;

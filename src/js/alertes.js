@@ -154,7 +154,7 @@ function renderAl(){
   const th=`<thead><tr><th class="l">Titre</th>${AL_ROW.map(x=>`<th><span class="lg">${x[1]}</span><span class="sm" aria-hidden="true">${x[2]}</span></th>`).join('')}<th></th></tr></thead>`;
   const fo=T.contains(document.activeElement)&&document.activeElement.closest('[data-thform]')?document.activeElement.name:'',fm=T.querySelector('[data-thform]');
   if(fo){TH.t=fm.t.value;TH.o=fm.o.value;TH.p=fm.p.value;} // la page se recharge pendant une saisie : rien n'est perdu
-  T.innerHTML=`<div class="hhead"><h1>Alertes</h1></div><div class="algrid"><div>${list}</div><div>${pushPanel()}${alSavedHTML()}
+  T.innerHTML=`<div class="hhead"><h1 class="sr">Alertes</h1></div><div class="algrid"><div>${list}</div><div>${pushPanel()}${alSavedHTML()}
     <div class="card"><h4>Règles</h4><div class="alq"><label class="alck"><input type="checkbox" data-alsrc="wl" ${cfg.wl?'checked':''}> Ma liste</label><label class="alck"><input type="checkbox" data-alsrc="pf" ${cfg.pf?'checked':''}> Mon portefeuille</label></div>
     <div class="tscroll" tabindex="0" role="region" aria-label="Règles d'alerte"><table class="biztab altab">${th}<tbody><tr><td class="l"><b>Tous les titres</b></td>${alCells(cfg.def,null)}<td></td></tr>${
       own_.map(c=>`<tr><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a></td>${alCells(alRule(cfg,c.id),c)}<td><button type="button" class="chip" data-alreset="${esc(c.id)}" aria-label="Revenir aux règles communes : ${dv(esc(c.ticker))}">×</button></td></tr>`).join('')}</tbody></table></div>

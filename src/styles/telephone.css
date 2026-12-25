@@ -4,7 +4,6 @@
   .mvr,.hbar{min-height:44px}
   .topbar .in{padding:8px 8px;gap:8px}
   .ptitle{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ptitle.dup~.setw{margin-left:auto}
   .setw{margin-left:0}
   .setbtn b{display:none}
   .setbtn{padding:4px 8px}

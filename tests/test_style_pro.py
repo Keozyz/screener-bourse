@@ -153,7 +153,7 @@ def test_structure_de_la_fiche_et_du_menu():
         # un seul titre visible par page
         for p in ("home", "ALL/list:all", "news", "pf", "wn", "cal", "al", "compare", "method"):
             ch.js(f"navTo('{p}');true")
-            n = ch.js("[...document.querySelectorAll('.main h1,#ptitle')].filter(e=>e.offsetWidth).length")
+            n = ch.js("[...document.querySelectorAll('.main h1:not(.sr),#ptitle')].filter(e=>e.offsetWidth).length")
             assert n == 1, (p, n)
         ch.js("openDetail('AAPL','health');true")
         ch.wait("document.querySelector('#dbody .kt')", 15)

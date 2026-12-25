@@ -142,7 +142,7 @@ function renderHome(){
   const nw=['macro','marches'].flatMap(k=>NEWS.filter(it=>it.c===k).slice(0,6)).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const upd=(DATA.news||{}).updated;
   $('#tab-home').innerHTML=`
-  <div class="hhead"><h1>Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc(dateFR(DATA.generated))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
+  <div class="hhead"><h1 class="sr">Les marchés aujourd'hui</h1><span class="mut">${sessTxt()} · mis à jour le ${esc(dateFR(DATA.generated))}${upd?` · actualités ${timeAgo(upd)}`:''}</span></div>${freshBanner()}
   ${idxTable()}
   <div class="hgrid">
     <div class="hcard"><h3>S&amp;P 500 · variation du jour<span class="r"><a data-gomap="SP500">Carte détaillée ›</a></span></h3><div class="hmap" id="hmSP"></div></div>
@@ -215,7 +215,7 @@ function renderNews2(){
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`;
   const secs=[...new Set(ALL.map(c=>c.sector))].filter(Boolean).sort(),ctrs=[...new Set(ALL.map(c=>c.country))].filter(Boolean).sort();
   const nm=myIds().size,upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1 class="sr">Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
   <div class="ntool"><button class="chip ${st.nmine?'on':''}" id="nmine" aria-pressed="${!!st.nmine}" ${nm?'':'disabled title="Ajoutez des sociétés à votre liste ou à votre portefeuille"'}>Mes sociétés <b>${nm}</b></button>
     <select id="ntype" aria-label="Type d'actualité">${opt('','Tous les types',st.ntype)}${NTYPES.map(([k,t])=>opt(k,t,st.ntype)).join('')}</select>
     <select id="nidx" aria-label="Indice">${opt('','Tous les indices',st.nidx)}${Object.entries(DATA.indices).map(([k,t])=>opt(k,t,st.nidx)).join('')}</select>
@@ -244,7 +244,7 @@ function renderNews1(){
   L.slice(0,250).forEach(it=>{const d=dayKey(it.ts);if(d!==last){feed+=`<div class="nday">${esc(d)}</div>`;last=d;}feed+=newsItem(it,{desc:true});});
   const chips=[['','Toutes'],['macro','Macro-économie'],['cb','Banques centrales'],['marches','Marchés'],['soc','Sociétés citées'],['eco','Économie & société']];
   const upd=(DATA.news||{}).updated;
-  $('#tab-news').innerHTML=`<div class="hhead"><h1>Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
+  $('#tab-news').innerHTML=`<div class="hhead"><h1 class="sr">Actualités</h1><span class="mut"><span>${NEWS.length} ${plur(NEWS.length,'article')} sur 7 jours</span> <span>· ${Object.keys(srcs).length} ${plur(Object.keys(srcs).length,'source')}</span>${upd?` <span>· mis à jour ${timeAgo(upd)}</span>`:''}</span></div>
   <div class="ntool"><div class="chips" style="margin:0">${chips.map(([k,t])=>`<button class="chip ${st.ncat===k?'on':''}" data-ncat="${k}">${t}</button>`).join('')}</div>
     <select id="nsrc" aria-label="Source des actualités"><option value="">Toutes les sources</option>${Object.keys(srcs).sort().map(s=>`<option ${st.nsrc===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
     <input type="search" id="nq" placeholder="Rechercher dans les titres…" value="${esc(st.nq)}"><span class="count">${L.length} ${plur(L.length,'article')}</span></div>
