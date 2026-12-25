@@ -67,7 +67,7 @@ function cmpTable(cs){
       h+=`<tr><td>${esc(label)} ${qi(k)}</td>${cs.map((c,i)=>`<td class="${best.includes(i)?'best':''}">${fmt(c)}</td>`).join('')}</tr>`;
     }
   }
-  return h+`</tbody></table></div><div class="help mut" style="font-size:12px;margin-top:6px">Case surlignée : meilleure valeur de la ligne (plus basse pour les multiples, l'endettement et la volatilité). « n.d. » : donnée indisponible ou écartée. Les multiples des sociétés cycliques sont à lire avec prudence (bénéfices de haut de cycle).</div>`;
+  return h+`</tbody></table></div><div class="help mut" style="font-size:12px;margin-top:4px">Case surlignée : meilleure valeur de la ligne (plus basse pour les multiples, l'endettement et la volatilité). « n.d. » : donnée indisponible ou écartée. Les multiples des sociétés cycliques sont à lire avec prudence (bénéfices de haut de cycle).</div>`;
 }
 function cmpChart(cs){
   const ser=cs.map(c=>chartPts(c.chart)), end=Math.max(...ser.map(p=>p.length?p[p.length-1][0]:0));
@@ -76,7 +76,7 @@ function cmpChart(cs){
   const btns=[[91,'3 mois'],[182,'6 mois'],[365,'1 an']].map(([d,t])=>`<button type="button" class="${st.cmpRange===d?'on':''}" data-cmprange="${d}">${t}</button>`).join('');
   let svg='';
   if(ok.length){
-    const W=820,H=280,L=44,R=12,T=10,B=26, all=ok.flat().map(p=>p[1]);
+    const W=isPhone()?350:820,H=isPhone()?220:280,L=44,R=12,T=10,B=26, all=ok.flat().map(p=>p[1]);
     let lo=Math.min(100,...all),hi=Math.max(100,...all); const pad=(hi-lo)*.06||5; lo-=pad; hi+=pad;
     const X=t=>L+(t-start)/(end-start)*(W-L-R), Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
     const step=[5,10,20,25,50,100].find(s=>(hi-lo)/s<=6)||200;
@@ -86,7 +86,7 @@ function cmpChart(cs){
     svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Performance comparée, base 100">${svg}</svg>`;
   }
   const leg=cs.map((c,i)=>{const p=rb[i];return `<span><i style="background:${CMPCOL[i]}"></i><b>${esc(c.ticker)}</b> ${p?pctC(p[p.length-1][1]/100-1):'<span class="mut">historique indisponible</span>'}</span>`}).join('');
-  return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="cmpleg">${leg}</div><span class="sopt" style="margin-left:auto;min-width:220px">${btns}</span></div>${svg}
+  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="cmpleg">${leg}</div><span class="sopt" style="margin-left:auto;min-width:220px">${btns}</span></div>${svg}
     <div class="mut" style="font-size:12px">Base 100 au premier cours de la période pour chaque société ; performance hors dividendes, dans la devise de cotation de chaque titre (pas de conversion de change).</div>`;
 }
 function renderCompare(){
@@ -105,7 +105,7 @@ function bindCmpAdd(){
   const q=$('#cmpQ'), res=$('#cmpRes'); if(!q) return;
   q.oninput=()=>{const s=fold(q.value.trim()); if(!s){res.hidden=true;return;}
     const hits=SALL.filter(c=>!CMP.includes(c.id)&&rankQ(c,s)<9).sort((a,b)=>rankQ(a,s)-rankQ(b,s)||szOf(b)-szOf(a)).slice(0,8);
-    res.innerHTML=hits.map(c=>`<button type="button" data-cmp="${esc(c.id)}"><b>${esc(c.ticker)}</b><span class="mut">${esc(c.name)} · ${c.etf?'ETF':esc(IDXSHORT[c.index]||'')}</span></button>`).join('')||'<div class="mut" style="padding:8px 11px">Aucun résultat</div>';
+    res.innerHTML=hits.map(c=>`<button type="button" data-cmp="${esc(c.id)}"><b>${esc(c.ticker)}</b><span class="mut">${esc(c.name)} · ${c.etf?'ETF':esc(IDXSHORT[c.index]||'')}</span></button>`).join('')||'<div class="mut" style="padding:8px 12px">Aucun résultat</div>';
     res.hidden=false;};
 }
 /*ETF>*/

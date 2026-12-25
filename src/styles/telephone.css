@@ -2,88 +2,81 @@
 @media (max-width:700px){
   html,body{overflow-x:hidden}
   .mvr{min-height:44px}
-  body{font-size:13px}
-  .topbar .in{padding:8px 10px;gap:8px}
+  .topbar .in{padding:8px 8px;gap:8px}
   .ptitle{font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .setw{margin-left:0}
   .setbtn b{display:none}
-  .setbtn{padding:6px 10px}
+  .setbtn{padding:4px 8px}
   .acctbtn b{display:none}
   #acctDlg{padding:56px 8px 8px}
   #setp{position:fixed;left:10px;right:10px;top:56px;width:auto}
   .topbar .sp{display:none}
   .gsearch{order:9;flex:1 1 100%}
   .gsearch input{font-size:16px}
-  .seg button{padding:5px 8px;font-size:12px}
-  .tbtn{padding:5px 8px;font-size:12px}
-  .wrap{padding:10px 10px 40px}
-  .hhead h1{font-size:20px}
+  .seg button{padding:4px 8px}
+  .tbtn{padding:4px 8px}
+  .hhead h1{font-size:16px}
   .icards{grid-template-columns:minmax(0,1fr)}
-  .icard{grid-template-columns:1fr 110px;padding:12px 14px}
+  .icard{grid-template-columns:1fr 110px;padding:12px 12px}
   .icard .lv{font-size:22px}
   .hmap{height:340px}
   .hcard{padding:12px}
   .mv{grid-template-columns:minmax(0,1fr)}
-  .mv>div+div{margin-top:10px}
+  .mv>div+div{margin-top:8px}
   .hbar{grid-template-columns:110px 1fr 56px}
   .ntool input{width:100%;font-size:16px}
-  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -10px 10px;padding:0 10px 2px;scrollbar-width:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -8px 8px;padding:0 8px 2px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;white-space:nowrap}
-  .bar{gap:6px}
+  .bar{gap:8px}
   .bar input[type=search]{flex:1 1 auto;width:auto;min-width:0;font-size:16px}
-  #fBtn{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:600}
+  #fBtn{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:2px;padding:4px 8px;cursor:pointer;font-weight:600}
   #fBtn.on{border-color:var(--accent);color:var(--accent)}
   #tab-list .bar>select,#tab-list .bar>.lbl{display:none}
   #tab-list .bar.open>select{display:block;flex:1 1 calc(50% - 6px);min-width:0;font-size:14px}
   #tab-list .bar.open>.lbl{display:block;width:100%;margin-top:4px}
-  .count{width:100%;margin-left:0;font-size:12px}
-  .activetheme{flex-wrap:wrap;font-size:12.5px}
-  .tablebox{max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);margin:0 -10px;border-radius:0;border-left:0;border-right:0}
-  th{padding:8px 7px;font-size:11px}
-  td{padding:7px 7px}
+  .count{width:100%;margin-left:0}
+  .activetheme{flex-wrap:wrap;font-size:12px}
+  .tablebox{max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);margin:0 -8px;border-radius:0;border-left:0;border-right:0}
+  th{padding:8px 8px}
+  td{padding:8px 8px}
   .nm{max-width:118px}
   .note{min-width:200px}
-  .legendbar{font-size:11px}
   .tgrid,.secgrid{grid-template-columns:1fr}
   .prow{grid-template-columns:96px 1fr 28px}
   #treemap{height:70vh;min-height:420px}
   .legend .ramp{width:110px}
   #drawer{width:100vw;box-shadow:none}
-  .dhead{padding:10px 12px;gap:10px;flex-wrap:wrap}
+  .dhead{gap:8px;flex-wrap:wrap}
   .dhead .t{font-size:16px;line-height:1.25}
   .dhead .t span{display:block;font-size:13px}
   .dhead>div:nth-child(2){flex:1 1 calc(100% - 140px)}
   .dhead>div:nth-child(2)::before{content:"";float:right;width:46px;height:44px}
   .dlg .logo{width:46px !important;height:46px !important}
-  .dprice{order:5;margin-left:0;text-align:left;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .dprice .px{font-size:20px}
+  .dprice{order:5;margin-left:0;text-align:left;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .dprice .px{font-size:16px}
   .close{position:absolute;right:10px;top:8px}
-  .dtabs{padding:0 6px}
-  .dtabs button{padding:11px 10px;font-size:12.8px}
-  .dbody{padding:10px 10px 40px}
-  .dgrid{gap:10px;grid-template-columns:minmax(0,1fr)}
+  .dtabs{padding:0 8px}
+  .dtabs button{padding:12px 8px;font-size:12px}
+  .dgrid{gap:8px;grid-template-columns:minmax(0,1fr)}
   .dgrid>*{min-width:0}
   .card div[style*="grid-template-columns"]:not(.kv){grid-template-columns:minmax(0,1fr) !important;gap:12px !important}
   .card svg{max-width:100%;height:auto}
   .ktiles{grid-template-columns:1fr 1fr;gap:8px}
   .bizg{grid-template-columns:minmax(0,1fr);gap:12px}
   .biztab .shr{width:36px}
-  .biztab td,.biztab th{padding:6px 5px}
-  .kt{padding:10px 11px}
-  .kt .kv2{font-size:20px}
+  .biztab td,.biztab th{padding:4px 4px}
+  .kt{padding:8px 12px}
   .kt .ks{flex-direction:column;gap:1px}
-  .card{padding:11px 12px}
+  .card{padding:12px 12px}
   .card h4{flex-wrap:wrap}
   .card h4 .r{margin-left:0;width:100%}
-  .kv{font-size:12.5px;gap:3px 8px}
-  .kv .m{min-width:0;font-size:11px}
+  .kv{font-size:12px;gap:4px 8px}
+  .kv .m{min-width:0}
   .checks{grid-template-columns:1fr}
-  .mini{gap:8px}
   .ind{grid-template-columns:1fr 64px}
   .tvframe{height:420px}
   .live{margin-left:0}
   #tip{max-width:calc(100vw - 20px)}
-  .glo .card p{font-size:12.3px}
+  .glo .card p{font-size:12px}
 }
-

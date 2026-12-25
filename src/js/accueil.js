@@ -72,7 +72,7 @@ function drawMap(box,list,key,legendEl){
     const top=lab?15:1;
     for(const t of squarify(s.items.map(c=>({c,v:cw(c)})),s.x+1,s.y+top,s.w-2,Math.max(1,s.h-top-1))){
       const c=t.c,v=liveVal(c,key),big=t.w>40&&t.h>22;
-      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${Math.min(20,Math.max(isPhone()?12:11,Math.sqrt(t.w*t.h)/6.5))}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
+      h+=`<div class="tm-cell" data-id="${esc(c.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${divColor(v,m)};color:${dark?'#fff':'#111'}">${big?`<b style="font-size:${[isPhone()?12:11,13,16,22].filter((s,i)=>!i||s<=Math.sqrt(t.w*t.h)/6.5).pop()}px">${esc(c.ticker)}</b>${t.h>34?`<small>${plain(m.f(v))}</small>`:''}`:''}</div>`;
     }
   }
   box.innerHTML=h;
@@ -109,7 +109,7 @@ function idxCard(k){
     <div class="spk">${spark(sp,150,34)}<div class="mut" style="font-size:11px;text-align:right">3 mois</div></div>
     <div class="meta2"><span>Depuis janv. ${pctC(m.perf_ytd)}</span><span>1 sem. ${pctC(m.perf_1w)}</span><span>1 an ${pctC(m.perf_1y)}</span><span>RSI ${n(m.rsi,0)}</span></div>
     <div class="breadth" title="Titres en hausse / stables / en baisse aujourd'hui"><i style="flex:${up};background:var(--good)"></i><i style="flex:${fl};background:var(--neutral)"></i><i style="flex:${dn};background:var(--critical)"></i></div>
-    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:650">▲ ${up} en hausse</span><span class="neg" style="font-weight:650">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
+    <div class="meta2 br3"><span style="color:var(--good-ink);font-weight:600">▲ ${up} en hausse</span><span class="neg" style="font-weight:600">▼ ${dn} en baisse</span><span>${C.length?Math.round(a200/C.length*100):0} % au-dessus MM200</span></div></div>`;
 }
 const hixSeg=()=>`<span class="sbtn hix">${IXK.map(k=>`<button data-hix="${k}" class="${st.hix===k?'on':''}">${esc(IDXLAB[k])}</button>`).join('')}</span>`;
 function moversHTML(){

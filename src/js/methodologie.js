@@ -2,12 +2,12 @@
 function qualityHTML(){
   const Q=DATA.quality; if(!Q) return '';
   const pc=v=>v==null?D:`<span style="color:${v<50?'var(--crit-ink)':v<80?'var(--warn-ink)':'inherit'}">${v.toFixed(v===100?0:1)} %</span>`;
-  const li=(o,f)=>{const e=Object.entries(o||{});return e.length?`<ul style="margin:4px 0 0;padding-left:18px">${e.map(([k,v])=>`<li><b>${esc(f(k))}</b> : ${v.n} <span class="mut">${esc((v.ex||[]).slice(0,5).join(', '))}${v.n>5?'…':''}</span></li>`).join('')}</ul>`:'<div class="mut">aucune</div>';};
+  const li=(o,f)=>{const e=Object.entries(o||{});return e.length?`<ul style="margin:4px 0 0;padding-left:16px">${e.map(([k,v])=>`<li><b>${esc(f(k))}</b> : ${v.n} <span class="mut">${esc((v.ex||[]).slice(0,5).join(', '))}${v.n>5?'…':''}</span></li>`).join('')}</ul>`:'<div class="mut">aucune</div>';};
   const lab=k=>{const r=(Q.fill||[]).find(x=>x.k===k);return r?r.label:(G[k]&&G[k].n)||k;};
   const fr=Object.entries(Q.freshness||{}).map(([k,v])=>`<div>${esc(DATA.indices[k]||k)} : séance du <b>${dfr(v.last_date)}</b> (attendue : ${dfr(v.expected)})${v.alert?' <span class="tag cyc">retard</span>':''} · ${v.n_late} titre(s) en retard · ${v.n_missing} sans cours</div>`).join('');
   return `<div class="tcat">Qualité des données (génération du ${esc(String(Q.generated||'').replace(' ',' à '))})</div>
-  <div class="dgrid" style="margin-bottom:6px">
-    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:12.5px"><thead><tr><th class="l" style="text-align:left">Champ</th>${IXK.map(k=>`<th>${esc(IDXLAB[k])}</th>`).join('')}</tr></thead><tbody>
+  <div class="dgrid" style="margin-bottom:4px">
+    <div class="card"><h4>Taux de remplissage</h4><div style="overflow-x:auto"><table style="font-size:12px"><thead><tr><th class="l" style="text-align:left">Champ</th>${IXK.map(k=>`<th>${esc(IDXLAB[k])}</th>`).join('')}</tr></thead><tbody>
       ${(Q.fill||[]).filter(r=>!/^(score|rank|s_|signal|tech_raw)/.test(r.k||'')&&!/^Note\b/.test(r.label||'')).map(r=>`<tr><td style="text-align:left">${esc(r.label)}</td>${IXK.map(k=>`<td style="text-align:right">${pc(r[k])}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>
     <div class="card"><h4>Contrôles du run</h4><div class="summary" style="margin:0">
@@ -40,7 +40,7 @@ function renderMethod(){
     ["Portefeuille",["pf_val","pf_pl","pf_real","pf_avg","pf_eff","pf_top5","pf_wperf","pf_yield","pf_yoc"]],
     ...(featOn('insiders')||featOn('funds')?[["Dirigeants et grands fonds",["ins_buy","insb","insb_n","insb_d","nf"]]]:[]),
     ...(featOn('etf')?[["ETF et simulateur",["etf_fee","etf_aum","etf_rep","etf_dis","etf_pea","etf_perf","etf_td","ov_rate","ov_expo","sim_irr"]]]:[])];
-  let h=`<div class="dgrid" style="margin-bottom:6px">
+  let h=`<div class="dgrid" style="margin-bottom:4px">
     <div class="card"><h4>Comment lire les indicateurs</h4><div class="summary" style="margin:0">
       Le site n'attribue <b>aucune note ni recommandation</b> : il affiche les métriques telles qu'elles se calculent à partir des comptes publiés et des cours. Chaque métrique a un bouton <b>« ? »</b> qui explique ce qu'elle mesure, comment elle se calcule et comment la lire.<br><br>
       <b>« Mieux que X % du secteur »</b> : position de la société parmi les sociétés du même secteur dans son univers (S&amp;P 500, STOXX 600 ou France), dans le sens favorable de la métrique (un PER plus bas, une marge plus haute…). « méd. » donne la médiane du secteur.<br><br>

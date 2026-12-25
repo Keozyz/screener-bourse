@@ -27,6 +27,12 @@ const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:n
 const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
 const pxFmt=(v,c)=>{if(nul(v))return '—';const d=2;const cc=c.px_ccy||c.currency||'';
   const u={USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc;return nfp(d).format(v)+' '+u;};
+// Texte des graphiques : un dessin étiré à la largeur de sa carte étirait aussi ses lettres (14 à 16 px). --k annule l'échelle, la feuille
+// de style écrit donc des tailles réelles.
+const SVGK=typeof ResizeObserver==='function'?new ResizeObserver(L=>L.forEach(({target:e})=>{const b=e.viewBox.baseVal,w=e.getBoundingClientRect().width;if(b&&b.width&&w)e.style.setProperty('--k',(b.width/w).toFixed(4));})):null;
+const SVGS=new WeakSet();
+function svgTxt(){document.querySelectorAll('.main svg[viewBox],#drawer svg[viewBox],#zoom svg[viewBox]').forEach(e=>{if(!SVGS.has(e)&&e.querySelector('text')){SVGS.add(e);SVGK.observe(e);}});}
+if(SVGK&&typeof MutationObserver==='function'&&document.body){let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;svgTxt();});}).observe(document.body,{childList:true,subtree:true});}
 const pxCell=(v,c)=>{const t=pxFmt(v,c),i=t.lastIndexOf(' ');return i<0?t:`<b class="num">${t.slice(0,i)}</b> <span class="cur">${t.slice(i+1)}</span>`;}; // colonne Cours : montant, puis devise à part
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
@@ -47,7 +53,7 @@ function qBars(c){
   const q=c.qseries; if(!q||!q.rev||!q.rev.length) return '';const A=isAnn(c),lb=d=>A?d.slice(0,4):qDate(d);
   const N=q.rev.length,W=360,H=150,top=18,bh=H-top-30,mx=Math.max(...q.rev.filter(x=>!nul(x)).map(Math.abs),1),bw=W/N-8;
   const om=q.opm.filter(x=>!nul(x)),olo=Math.min(0,...om),ohi=Math.max(...om,0.01);
-  let g=`<text x="0" y="11" font-size="10.5" font-weight="700" fill="var(--text-2)">CA PAR ${A?'EXERCICE':'TRIMESTRE'}</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#d09a3c" font-weight="700">— marge opérationnelle</text>`, pts=[];
+  let g=`<text x="0" y="11" font-size="10.5" font-weight="600" fill="var(--text-2)">CA PAR ${A?'EXERCICE':'TRIMESTRE'}</text><text x="${W}" y="11" font-size="10.5" text-anchor="end" fill="#d09a3c" font-weight="600">— marge opérationnelle</text>`, pts=[];
   q.rev.forEach((v,i)=>{const X=i*(W/N)+4;if(!nul(v)){const h=Math.abs(v)/mx*bh;g+=`<rect x="${X}" y="${top+bh-h}" width="${bw}" height="${h}" rx="3" fill="${i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${A?'Exercice '+lb(q.dates[i]):lb(q.dates[i])} : CA ${plain(money(v))}, bénéfice ${plain(money(q.ni[i]))}, marge op. ${plain(pct(q.opm[i]))}</title></rect>`}
     g+=`<text x="${X+bw/2}" y="${H-14}" font-size="9.5" text-anchor="middle" fill="var(--text-3)">${lb(q.dates[i]).replace(' ',' ')}</text>`;
     if(!nul(q.opm[i]))pts.push([X+bw/2,top+bh-(q.opm[i]-olo)/((ohi-olo)||1)*bh*.9]);});
@@ -183,7 +189,7 @@ function drawChart(c){
     g+=`<path d="${path(S.c,P.price,plo,phi)}" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linejoin="round"/>`;
   }
   const lastV=b100?M100[N-1]:S.c[N-1],ly=YP(lastV);
-  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:var(--on-accent);font-weight:700">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
+  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:var(--on-accent);font-weight:600">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
   const firstC=S.c.slice(i0).find(v=>v!=null),chg0=nul(firstC)||nul(S.c[N-1])?null:S.c[N-1]/firstC-1;
   g+=b100?`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Base 100 · <tspan style="fill:var(--accent-2)">${esc(c.ticker)} ${plain(pct(chg0,1,true))}</tspan>${cmpL.map(x=>` · <tspan style="fill:${x.col}">${esc(x.lab)} ${plain(pct(x.chg,1,true))}</tspan>`).join('')}</text>`
     :`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Cours${fxOk?' en '+st.ccy:''} ${chg0>=0?'▲':'▼'} ${plain(pct(chg0,1,true))}</text>`;

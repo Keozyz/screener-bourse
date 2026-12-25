@@ -18,7 +18,7 @@ function stackChart(f,lbl){
   P.forEach((d,i)=>{const X=i*(W/N)+(W/N-bw)/2;let yy=H-bot;
     f.data[d].forEach((v,j)=>{if(!(v>0))return;const h=y(v);yy-=h;
       g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-2,1)}" rx="${j===0?0:2}" fill="${bizColor(j,f)}"${ttAttr(tid,i,j)}></rect>`;});
-    g+=`<text x="${X+bw/2}" y="${yy-7}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(money(tot[i]))}</text><text x="${X+bw/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(lbl(d))}</text>`;});
+    g+=`<text x="${X+bw/2}" y="${yy-7}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--text)">${plain(money(tot[i]))}</text><text x="${X+bw/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(lbl(d))}</text>`;});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
 function shareBar(f,d){
@@ -51,7 +51,7 @@ function bizCard(c,key,title){
 function bizKpis(c){
   const S=c.seg||{},A=S.A||{},Q=S.Q||{},tiles=[];
   const main=A.products||A.segments||Q.products||Q.segments;
-  const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
+  const tile=(l,v,sub)=>`<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:16px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;
   if(main){const P=Object.keys(main.data).sort(),dl=P[P.length-1],row=main.data[dl],t=row.reduce((s,v)=>s+(v>0?v:0),0);
     tiles.push(tile('Activité n° 1',`<span class="notr" lang="en">${esc(main.names[0][1])}</span>`,`${fr(row[0]/t*100,0)} % du chiffre d'affaires`));
     const top3=row.slice(0,3).reduce((s,v)=>s+(v||0),0)/t;
@@ -88,7 +88,7 @@ function bizTab(c){
   if(!c.seg) return `<div class="card"><h4>Activités &amp; ventes</h4><p class="mut" style="margin:0">${c.index==='SP500'?
     "Cette société ne publie pas de ventilation exploitable de son chiffre d'affaires dans ses rapports à la SEC (cas fréquent des banques, assureurs et sociétés mono-activité).":
     "Ventilation non disponible pour cette société : son rapport annuel au format européen (ESEF) n'est pas référencé, ou ses tableaux sectoriels n'ont pas pu être lus de façon fiable (la somme des lignes doit retomber exactement sur le chiffre d'affaires publié). Les sociétés suisses et britanniques, hors du dispositif ESEF, sont rarement couvertes."}</p>
-    <p class="mut" style="margin:10px 0 0">Voir l'onglet <a class="lnk" data-dtab="hist">Historique &amp; croissance</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>${opsSection(c)}`;
+    <p class="mut" style="margin:8px 0 0">Voir l'onglet <a class="lnk" data-dtab="hist">Historique &amp; croissance</a> pour l'évolution du chiffre d'affaires total, et <a class="lnk" data-dtab="sk">KPI sectoriels</a>.</p></div>${opsSection(c)}`;
   const S=c.seg;
   const srcTxt=S.src==='esef'?`d'après le rapport financier annuel ${S.A_date.slice(0,4)} (format européen ESEF)${S.cur&&S.cur!=='USD'?`, publié en ${S.cur}`:''}`:`d'après ${S.A_date?'le rapport annuel 10-K':''}${S.A_date&&S.Q_date?' et ':''}${S.Q_date?'le dernier rapport trimestriel 10-Q':''} déposés à la SEC`;
   return `<div class="gtitle">Activités &amp; ventes <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${srcTxt}</span></div>
@@ -156,7 +156,7 @@ function hcols(o){
   v.forEach((x,i)=>{const X=i*sl+(sl-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;if(nul(x))return;
     const y0=y(Math.max(x,0)),h=Math.max(1.5,Math.abs(y(x)-y(0)));
     g+=`<rect x="${X}" y="${x>=0?y0:y(0)}" width="${bw}" height="${h}" rx="3" fill="${x<0?'var(--critical)':o.color||(i===N-1?'var(--bar)':'var(--bar-2)')}"${ttAttr(tid,i)}></rect>`;
-    if(show.has(i)) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${x>=0?y0-6:y(x)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(x))}</text>`;});
+    if(show.has(i)) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${x>=0?y0-6:y(x)+14}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--text)">${plain(o.fmt(x))}</text>`;});
   if(o.from>0&&o.from<N) g+=`<line x1="${o.from*sl}" x2="${o.from*sl}" y1="${top-8}" y2="${H-bot}" stroke="var(--text-3)" stroke-dasharray="3 3"><title>Rupture de périmètre : exercices non comparables de part et d'autre</title></line>`;
   const r=o.nocagr?null:gcagr(v,o.labels,o.from||0),cg=r?r.g:null;
   return `${hOpen(o)}<div class="ct"><span>${o.title} ${o.g?qi(o.g):''}</span>${nul(cg)?'':`<span class="mut" title="Croissance annuelle moyenne de ${r.from} à ${r.to}">${plain(pct(cg,1,true))} par an${o.from>0?` depuis ${r.from}`:''}</span>`}</div>${o.ctl||''}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>${o.help?`<div class="help">${o.help}</div>`:''}</div>`;
@@ -190,7 +190,7 @@ function hstack(o){
   o.labels.forEach((lb,i)=>{const X=i*sl+(sl-bw)/2;let yy=H-bot;
     P.forEach((p,j)=>{const v=p.v[i];if(!(v>0))return;const h=y(v);yy-=h;g+=`<rect x="${X}" y="${yy}" width="${bw}" height="${Math.max(h-1.5,.8)}" rx="2" fill="${p.c}"${ttAttr(tid,i,j)}></rect>`;});
     g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(L[i])}</text>`;
-    if((i===N-1||i===0)&&tot[i]>0) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${yy-6}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(o.fmt(tot[i]))}</text>`;});
+    if((i===N-1||i===0)&&tot[i]>0) g+=`<text x="${Math.min(Math.max(X+bw/2,30),W-30)}" y="${yy-6}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--text)">${plain(o.fmt(tot[i]))}</text>`;});
   if(o.line){let d='',pen=false;lv.forEach((v,i)=>{if(nul(v)){pen=false;return;}const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));d+=`${pen?'L':'M'}${X},${Y}`;pen=true;});
     g+=`<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-dasharray="5 3"/>`;
     lv.forEach((v,i)=>{if(nul(v))return;const X=i*sl+sl/2,Y=H-bot-y(Math.max(v,0));g+=`<circle cx="${X}" cy="${Y}" r="3.2" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"><title>${esc(o.line.n)} · ${esc(String(o.labels[i]))} : ${plain(o.fmt(v))}</title></circle>`;});}
@@ -207,7 +207,7 @@ function hSrc(H){
   return `${n} exercice${n>1?'s':''}, ${A.y[0]} à ${A.y[n-1]} · ${s}${H.cur&&H.cur!=='USD'?`, publiés en ${H.cur}`:''}`;
 }
 const hNo=c=>`<div class="card"><h4>Historique</h4><p class="mut" style="margin:0">Historique des comptes indisponible pour ce titre.</p></div>`;
-function hTile(l,v,sub){return `<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:20px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;}
+function hTile(l,v,sub){return `<div class="kt"><div class="kl">${l}</div><div class="kv2" style="font-size:16px">${v}</div><div class="ks"><span>${sub||''}</span></div></div>`;}
 const cagr=(v,ys,s)=>gcagr(v,ys,s);
 const hmean=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;};
 const hsum=v=>{const a=v.filter(x=>!nul(x));return a.length?a.reduce((s,x)=>s+x,0):null;};

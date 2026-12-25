@@ -34,13 +34,13 @@ function bigBars(labels,vals,fmt,title){
   vals.forEach((v,i)=>{const X=i*(W/N)+(W/N-bw)/2;g+=`<text x="${X+bw/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--text-3)">${esc(labels[i]||'')}</text>`;if(nul(v))return;
     const y0=y(Math.max(v,0)),h=Math.max(1.5,Math.abs(y(v)-y(0)));
     g+=`<rect x="${X}" y="${v>=0?y0:y(0)}" width="${bw}" height="${h}" rx="4" fill="${v<0?'var(--critical)':i===N-1?'var(--bar)':'var(--bar-2)'}"><title>${esc(labels[i]||'')} : ${plain(fmt(v))}</title></rect>`;
-    if(i===N-1||i===0) g+=`<text x="${X+bw/2}" y="${v>=0?y0-6:y(v)+14}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${plain(fmt(v))}</text>`;});
+    if(i===N-1||i===0) g+=`<text x="${X+bw/2}" y="${v>=0?y0-6:y(v)+14}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--text)">${plain(fmt(v))}</text>`;});
   const r=gcagr(vals,labels,0),cg=r?r.g:null;
   return `<div class="chartc"><div class="ct"><span>${title}</span>${nul(cg)?'':`<span class="mut">${plain(pct(cg,1,true))} par an</span>`}</div><svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg></div>`;
 }
 function hbarsCmp(rows,o){
   // rows : [label, valeur société, valeur référence, fmt]
-  const W=520,rh=30,H=rows.length*rh+6,L=96,R=58;
+  const W=typeof isPhone==="function"&&isPhone()?320:520,rh=30,H=rows.length*rh+6,L=96,R=58;
   const all=rows.flatMap(r=>[r[1],r[2]]).filter(x=>!nul(x)),MX=Math.max(...all.map(Math.abs),1e-9),NEG=all.some(x=>x<0),POS=all.some(x=>x>0);
   // échelle commune : le zéro est au même endroit sur toutes les lignes, les longueurs sont comparables
   const lo=NEG?-MX:0,hi=POS?MX:0,sc=(W-L-R)/(hi-lo||1),zx=L-lo*sc;
@@ -48,7 +48,7 @@ function hbarsCmp(rows,o){
   rows.forEach(([lab,a,b,fmt],i)=>{const y=i*rh+4;
     g+=`<text x="0" y="${y+15}" font-size="12" fill="var(--text-2)">${esc(lab)}</text><line x1="${zx}" x2="${zx}" y1="${y}" y2="${y+26}" stroke="var(--border-2)"/>`;
     [[a,'var(--bar)',0],[b,'var(--neutral)',13]].forEach(([v,col,dy])=>{if(nul(v))return;const w=Math.abs(v)*sc;const x=v>=0?zx:zx-w;
-      g+=`<rect x="${x}" y="${y+dy}" width="${Math.max(1.5,w)}" height="11" rx="3" fill="${v<0&&col!=='var(--neutral)'?'var(--critical)':col}"><title>${lab} : ${plain(fmt(v))}</title></rect><text x="${v>=0?x+w+5:zx+5}" y="${y+dy+10}" font-size="11" text-anchor="start" fill="${dy?'var(--text-3)':'var(--text)'}" font-weight="${dy?400:700}">${plain(fmt(v))}</text>`;});
+      g+=`<rect x="${x}" y="${y+dy}" width="${Math.max(1.5,w)}" height="11" rx="3" fill="${v<0&&col!=='var(--neutral)'?'var(--critical)':col}"><title>${lab} : ${plain(fmt(v))}</title></rect><text x="${v>=0?x+w+5:zx+5}" y="${y+dy+10}" font-size="11" text-anchor="start" fill="${dy?'var(--text-3)':'var(--text)'}" font-weight="${dy?400:600}">${plain(fmt(v))}</text>`;});
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg><div class="leg"><span><i style="background:var(--bar)"></i>${esc(o.a)}</span><span><i style="background:var(--neutral)"></i>${esc(o.b)}</span></div>`;
 }
@@ -62,9 +62,9 @@ function analystBox(c){
   if(nul(c.upside)) return '<div class="mut">Pas de consensus d\'analystes disponible.</div>';
   const g=tgtOf(c),lo=Math.min(c.target_low??c.upside,0),hi=Math.max(c.target_high??c.upside,0),r=(hi-lo)||1,X=v=>((v-lo)/r*100).toFixed(1)+'%';
   const end=(k,v,p)=>nul(v)?'':`${k} ${g?`<b>${plain(tgtFmt(p,c))}</b> (${plain(pct(v,0,true))})`:plain(pct(v,0,true))}`;
-  return `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11.5px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:28px;font-weight:750">${g?`${plain(tgtFmt(g[0],c))} <span style="font-size:17px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11.5px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
-    <div><div class="mut" style="font-size:11.5px">Consensus</div><div style="font-size:17px;font-weight:700">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11.5px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
-    <div class="tgtbar" style="position:relative;height:42px;margin:14px 6px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
+  return `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:baseline"><div><div class="kl mut" style="font-size:11px">${g?'Objectif moyen':"Potentiel vers l'objectif moyen"}</div><div class="tgtv" style="font-size:22px;font-weight:600">${g?`${plain(tgtFmt(g[0],c))} <span style="font-size:16px">${plain(pct(c.upside,0,true))}</span>`:plain(pct(c.upside,0,true))}</div>${g&&c.tgt_d?`<div class="mut" style="font-size:11px">relevé du ${dfr(c.tgt_d)}</div>`:''}</div>
+    <div><div class="mut" style="font-size:11px">Consensus</div><div style="font-size:16px;font-weight:600">${recoFR[c.reco]||'—'}</div><div class="mut" style="font-size:11px">${n(c.n_analysts,0)} analystes${nul(c.reco_mean)?'':` · note ${n(c.reco_mean,1)}/5`}${nul(c.reco_mean)?'':' (1 = achat fort)'}</div></div></div>
+    <div class="tgtbar" style="position:relative;height:42px;margin:12px 8px 0"><div style="position:absolute;top:14px;left:0;right:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid) ${X(0)},var(--div-pos))"></div>
       <div title="Cours actuel" style="position:absolute;left:${X(0)};top:6px;width:3px;height:22px;background:var(--text);border-radius:2px;transform:translateX(-50%)"></div>
       <div title="Objectif moyen" style="position:absolute;left:${X(c.upside)};top:9px;width:14px;height:14px;border-radius:50%;background:var(--accent-2);border:2px solid var(--surface);transform:translateX(-50%)"></div>
       <span class="mut" style="position:absolute;left:0;top:28px;font-size:11px">${end('bas',c.target_low,g&&g[1])}</span><span class="mut" style="position:absolute;right:0;top:28px;font-size:11px">${end('haut',c.target_high,g&&g[2])}</span>

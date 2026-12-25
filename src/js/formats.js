@@ -130,7 +130,7 @@ const SPK={wait:!!DATA.split,on:0};
 function sparkLoad(){if(SPK.on||!SPK.wait||!window.__fetchJSON)return;SPK.on=1;const done=d=>{SPK.wait=false;Object.keys(d).forEach(id=>{if(own(BYID,id))BYID[id].spark=d[id];});ROWK='';
   document.querySelectorAll('[data-spk]').forEach(e=>{const c=BYID[e.dataset.spk];e.outerHTML=spark(c&&c.spark);});};
   window.__fetchJSON('data/spark.json',DATA.generated).then(d=>done(d||{}),()=>done({}));}
-function spark(arr,w=86,h=22){
+function spark(arr,w=86,h=18){
   if(!arr||arr.length<2) return D;
   const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
   const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/r*(h-4)).toFixed(1)}`).join(' ');

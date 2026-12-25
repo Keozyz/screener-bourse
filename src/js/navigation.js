@@ -154,7 +154,7 @@ function gsearch(){
   if(!q){box.style.display='none';return;}
   const L=SALL.map(c=>[rankQ(c,q),c])
     .filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||szOf(b[1])-szOf(a[1])).slice(0,8);
-  box.innerHTML=L.map(([_,c],i)=>`<a data-open="${esc(c.id)}" class="${i===0?'on':''}"><b>${esc(c.ticker)}</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><small>${c.etf?'ETF':esc(IDXLAB[c.index])}</small></a>`).join('')||'<div class="mut" style="padding:10px 12px">Aucun titre trouvé.</div>';
+  box.innerHTML=L.map(([_,c],i)=>`<a data-open="${esc(c.id)}" class="${i===0?'on':''}"><b>${esc(c.ticker)}</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span><small>${c.etf?'ETF':esc(IDXLAB[c.index])}</small></a>`).join('')||'<div class="mut" style="padding:8px 12px">Aucun titre trouvé.</div>';
   box.style.display='block';
 }
 

@@ -16,7 +16,7 @@ const DT={
     <div class="ktiles">${ktile(c,'net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v))}${ktile(c,'debt_eq','Dette / fonds propres',v=>xx(v,2))}${ktile(c,'interest_cov','Couverture des intérêts',xx)}${ktile(c,'current_ratio','Ratio de liquidité',v=>n(v,2))}${ktile(c,'cash','Trésorerie',money,{nop:true,nomed:true})}${ktile(c,'debt','Dette financière',money,{nop:true,nomed:true})}${ktile(c,'goodwill_assets','Goodwill / actif',v=>pct(v))}${ktile(c,'accruals',"Ratio d'accruals",v=>pct(v))}</div>
     <div class="charts2 adv" style="margin-top:12px"><div class="chartc"><div class="ct"><span>Qualité financière : Piotroski ${qi('piotroski',c)}</span><b>${nul(c.piotroski)?'—':c.piotroski+'/9'}</b></div>
       ${nul(c.piotroski)?'<div class="mut">Données insuffisantes.</div>':gauge(c.piotroski,0,9,'var(--critical),var(--warn-ink) 50%,var(--good)','0 fragile|3|5|7|9 excellent'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.piotroski.i(c.piotroski)}</div>`}
-      <div class="checks" style="margin-top:10px">${Object.entries(pio).map(([k,v])=>`<div><span class="${v===true?'ok':v===false?'ko':'na'}">${v===true?'✓':v===false?'✗':'·'}</span>${esc(k)}</div>`).join('')}</div></div>
+      <div class="checks" style="margin-top:8px">${Object.entries(pio).map(([k,v])=>`<div><span class="${v===true?'ok':v===false?'ko':'na'}">${v===true?'✓':v===false?'✗':'·'}</span>${esc(k)}</div>`).join('')}</div></div>
     <div class="chartc"><div class="ct"><span>Risque de faillite : Altman Z ${qi('altman_z',c)}</span><b>${nul(c.altman_z)?'—':fr(c.altman_z,2)}</b></div>
       ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'var(--critical) 0 30%,var(--warn-ink) 30% 50%,var(--good) 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}</div></div>
     <div class="gtitle">Dividende &amp; rachats</div>
@@ -31,14 +31,14 @@ const DT={
       <div class="ktiles">${tiles}</div>
       ${isAnn(c)?'<div class="help"><b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels.</div>':''}`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
-    <div class="card prof"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
+    <div class="card prof"><h4>Synthèse</h4><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
       ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v||D]])}
       <p class="summary">${c.summary?orig(esc(c.summary)+(c.summary.length>=900?'…':''),'en'):''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
     <div class="card"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
       ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${orig(esc(c.moat.why),'fr')}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
       ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${orig(esc(c.mstruct.why),'fr')}</div>`:`<div>${NEV} <span class="mut">Structure de marché non évaluée.</span></div>`}
       ${c.ai?`<div>${aiTag(c)} ${orig(esc(c.ai.why),'fr')}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
-      ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
+      ${themesOf.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
   news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
 };
@@ -47,7 +47,7 @@ const DT={
 const LOGO_OK=/^data:image\/(png|jpeg|gif|webp|x-icon);base64,[A-Za-z0-9+\/=]+$/;
 function logoHTML(c,sz){
   const ini=(c.ticker||'?').replace(/\.[A-Z]+$/,'').replace(/[^A-Za-z0-9]/g,'').slice(0,sz<34?2:3)||'?';
-  const fs=Math.max(11,Math.min(17,Math.round(sz*(ini.length>2?.27:.34)))); // U4 : jamais sous 11 px
+  const fs=[11,13,16].filter(s=>s<=Math.max(11,sz*(ini.length>2?.27:.34))).pop(); // U4 : jamais sous 11 px
   const img=typeof c.logo==='string'&&LOGO_OK.test(c.logo)?`<img alt="" src="${c.logo}">`:'';
   return `<span class="logo" style="width:${sz}px;height:${sz}px" title="${esc(c.name)}"><i style="font-size:${fs}px">${esc(ini)}</i>${img}</span>`;
 }

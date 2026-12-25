@@ -1,7 +1,13 @@
 """Style « outil d'analyse » : pas de petites majuscules espacées, coins quasi carrés, pas d'ombres décoratives."""
-import site_build as SB
+import os
 import re
-from pathlib import Path
+
+import pytest
+
+import site_build as SB
+from chrome import Chrome, need_chrome, served
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TPL = SB.template()
 CSS = TPL[TPL.index("<style>"):TPL.index("</style>")]
@@ -85,3 +91,41 @@ def test_pas_de_lecture_dans_les_indicateurs_ni_ca_trimestriel_en_kpi():
     assert "Lecture" not in TPL[i:TPL.index("\n}", i)]
     j = TPL.index("  sk:c=>{")
     assert "qBars(c)" not in TPL[j:TPL.index("\n  profile:", j)]
+
+
+# ---------- Lot 2 : une seule échelle de tailles, de graisses et de rayons
+def _valeurs(prop):
+    return {v.replace("!important", "").strip() for v in re.findall(r"(?<![-\w])" + prop + r":([^;}\"]+)", CSS)}
+
+
+def test_echelle_de_texte():
+    px = {v for v in _valeurs("font-size") if re.fullmatch(r"[\d.]+px", v)}
+    assert px <= {"11px", "12px", "13px", "14px", "16px", "22px"}, px
+    js = {m for m in re.findall(r"font-size:([\d.]+)px", TPL[TPL.index("</style>"):])}
+    assert js <= {"11", "12", "13", "16", "22"}, js
+    assert _valeurs("font-weight") <= {"400", "500", "600", "400 700"}, _valeurs("font-weight")
+
+
+def test_espacements_du_systeme():
+    ecarts = {float(n) for v in _valeurs("gap") for n in re.findall(r"([\d.]+)px", v)}
+    assert ecarts <= {0, 1, 2, 4, 8, 12, 16, 24}, ecarts
+
+
+def test_un_seul_selecteur():
+    m = re.search(r"\.sbtn button\.on,\.hseg button\.on,\.sopt button\.on,\.seg button\.on,\.atabs button\.on\{([^}]*)\}", CSS)
+    assert m and "inset 0 -2px 0 var(--accent)" in m.group(1) and "background:none" in m.group(1)
+
+
+@need_chrome
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "web/data/main.json")), reason="site local absent")
+@pytest.mark.parametrize("w,mobile,attendu", [(1440, False, {11, 12}), (390, True, {12})])
+def test_texte_des_graphiques_a_taille_reelle(w, mobile, attendu):
+    # le texte d'un graphique étiré à la largeur de sa carte reste à 11 ou 12 px (12 sur téléphone)
+    with served(ROOT) as base, Chrome(w, 900) as ch:
+        ch.viewport(w, 900, mobile)
+        ch.goto(base + "/web/index.html", "typeof ALL!=='undefined'&&ALL.length>1000")
+        ch.js("openDetail('AAPL','health');true")
+        ch.wait("[...document.querySelectorAll('#drawer svg[viewBox]')].some(e=>e.querySelector('text')&&e.style.getPropertyValue('--k'))", 15)
+        r = ch.js("""[...new Set([...document.querySelectorAll('#drawer svg[viewBox] text')].filter(t=>t.getBoundingClientRect().width).map(t=>{
+          const s=t.ownerSVGElement;return Math.round(parseFloat(getComputedStyle(t).fontSize)*s.getBoundingClientRect().width/s.viewBox.baseVal.width*10)/10}))]""")
+        assert r and set(r) <= attendu, r

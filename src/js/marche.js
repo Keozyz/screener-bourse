@@ -2,7 +2,7 @@
 function renderThemes(){
   const cats={}; THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
   const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
-  let h=`<p class="mut" style="margin:0 0 4px;font-size:12.5px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
+  let h=`<p class="mut" style="margin:0 0 4px;font-size:12px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
   for(const cat of order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)))){
     h+=`<div class="tcat">${esc(cat)}</div><div class="tgrid">`;
     for(const t of cats[cat]){
@@ -105,7 +105,7 @@ function renderSectors(){
     return `<div class="sec" data-sec="${esc(s)}"><h3>${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+cw(c),0)))}</span></h3>
       <div class="prow"><span class="mut">Variation du jour ${qi('chg_1d')}</span><b class="num">${plain(pct(md('chg_1d'),2,true))}</b></div><div class="prow"><span class="mut">Depuis le 1er janvier ${qi('perf_ytd')}</span><b class="num">${plain(pct(md('perf_ytd'),1,true))}</b></div>
       <div class="mut" style="margin-top:8px;font-size:12px">Médianes · PER <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
-      <div style="margin-top:7px;font-size:12px">Plus grosses capitalisations : ${top.map(c=>`<b>${esc(c.ticker)}</b>`).join(' · ')}</div></div>`}).join('');
+      <div style="margin-top:8px;font-size:12px">Plus grosses capitalisations : ${top.map(c=>`<b>${esc(c.ticker)}</b>`).join(' · ')}</div></div>`}).join('');
   document.querySelectorAll('.sec').forEach(el=>el.onclick=()=>{st.sector=el.dataset.sec;$('#fSector').value=st.sector;switchTab('list');renderTable();});
 }
 

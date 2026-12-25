@@ -319,10 +319,10 @@ function acctRender(){
   else if(ACCT.mode==='forgot') body=`<h3>Mot de passe oublié</h3>${note}<form data-aform="forgot"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${cap}<button class="abtn">Recevoir un lien</button></form><a class="alink" data-amode="in">← Retour à la connexion</a>`;
   else body=`<div class="atabs"><button data-amode="in" class="${ACCT.mode==='in'?'on':''}">Se connecter</button><button data-amode="up" class="${ACCT.mode==='up'?'on':''}">Créer un compte</button></div>${note}
     ${ACCT.mode==='in'?lockMsg:''}<form data-aform="${ACCT.mode}"><input type="email" id="aEm" autocomplete="email" required maxlength="254" placeholder="Adresse e-mail">${pw('aPw',ACCT.mode==='up'?'new-password':'current-password',ACCT.mode==='up'?'Mot de passe (10 caractères minimum)':'Mot de passe',ACCT.mode==='up')}
-    ${ACCT.mode==='up'?'<p class="mut" style="font-size:11.5px;margin:0">Astuce : une phrase de plusieurs mots est plus sûre et plus facile à retenir qu\'un mot compliqué.</p>':''}${cap}
+    ${ACCT.mode==='up'?'<p class="mut" style="font-size:11px;margin:0">Astuce : une phrase de plusieurs mots est plus sûre et plus facile à retenir qu\'un mot compliqué.</p>':''}${cap}
     <button class="abtn"${ACCT.busy||(ACCT.mode==='in'&&wait)?' disabled':''}>${ACCT.mode==='up'?'Créer mon compte':'Se connecter'}</button></form>
     ${ACCT.mode==='in'?'<a class="alink" data-amode="forgot">Mot de passe oublié ?</a>':''}
-    <p class="mut" style="font-size:12px;margin:10px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p><a class="alink" data-acct="data">Télécharger les données de cet appareil</a>${priv}`;
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Avec un compte, votre liste et votre page « Quoi de neuf » vous suivent sur tous vos appareils. Votre liste actuelle (${WL.size} action${WL.size>1?'s':''}) sera reprise.</p><a class="alink" data-acct="data">Télécharger les données de cet appareil</a>${priv}`;
   D_.innerHTML=`<div class="abox"><button class="zclose" data-acct="close" aria-label="Fermer la fenêtre du compte">✕</button>${body}</div>`;
   capMount();
   D_.querySelectorAll('[data-meter]').forEach(i=>i.oninput=()=>{const sc=pwScore(i.value),m=i.nextElementSibling;if(!m)return;
@@ -439,6 +439,6 @@ function wnArts(list){
   const ids=new Set(list.map(c=>c.id)),secs=new Set(list.map(c=>c.sector));
   const near=NEWS.filter(it=>!seen.has(key(it))&&(it.k||[]).some(id=>BYID[id]&&!ids.has(id)&&secs.has(BYID[id].sector))).slice(0,8);
   el.innerHTML=(arts.length?arts.slice(0,30).map(it=>newsItem(it,{desc:true})).join(''):`<p class="mut">Pas d'article récent sur vos actions.</p>`)
-    +(near.length?`<div class="gtitle" style="margin-top:14px">Dans les mêmes secteurs</div>${near.map(it=>newsItem(it,{desc:true})).join('')}`:'');
+    +(near.length?`<div class="gtitle" style="margin-top:12px">Dans les mêmes secteurs</div>${near.map(it=>newsItem(it,{desc:true})).join('')}`:'');
 }
 
