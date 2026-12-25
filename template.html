@@ -318,6 +318,7 @@ body.sidecol #side{margin-left:-252px}
 #colDlg{position:fixed;inset:0;z-index:59;background:rgba(5,10,20,.6);display:none;align-items:flex-start;justify-content:center;padding:50px 16px 16px;overflow:auto}#colDlg.open{display:flex}#colDlg .abox{position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:4px;width:min(480px,100%);padding:20px 20px 16px}#colDlg .zclose{position:absolute;top:10px;right:12px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:4px;width:34px;height:34px;font-size:16px;cursor:pointer}
 @media (max-width:700px){#crit select,#crit input,#crit button,.thform input,.thform select,.thform button,#colDlg input,#colDlg select,#colDlg .chip,#critBtn,#colBtn{min-height:44px;font-size:14px}#crit .chip.on{min-height:0;font-size:12px}#crit button.chip,.clist .chip,#alTh .chip{min-width:44px;min-height:44px}.crow{border-bottom:1px solid var(--border);padding:6px 0}.crow select,.cfoot select{width:100%}.cb{min-width:0}.cm{flex:1;min-width:0;font-size:12px}.cact{margin-left:0}#colDlg .zclose{width:44px;height:44px}}
 .leg i.lgd{background:none;border-top:2px dashed var(--text-2);height:0}.leg i.lgb{background:var(--accent);opacity:.3}
+.spk0{display:inline-block;width:86px;height:22px;vertical-align:middle}
 #pfIx{font:inherit;font-size:12.5px;background:var(--surface);color:var(--text);border:1px solid var(--border-2);border-radius:3px;padding:3px 6px}@media (max-width:700px){#pfIx{min-height:44px}}
 #acctDlg h3,#colDlg h3,#noteDlg h3{margin:0 0 10px;font-size:17px}
 #noteDlg{position:fixed;inset:0;z-index:59;background:rgba(5,10,20,.6);display:none;align-items:flex-start;justify-content:center;padding:70px 16px 16px;overflow:auto}#noteDlg.open{display:flex}
@@ -1272,6 +1273,11 @@ const aiTag = c => c.ai?`<span class="tag ${aiCls[c.ai.e]}">IA : ${c.ai.e}</span
 const structTag = c => c.mstruct?`<span class="tag">${c.mstruct.t}</span>`:'';
 const pillarBars = c => `<span class="bars">${FPILL.map(p=>{const v=c['s_'+p]??0;return `<i class="${v<50?'lo':''}" style="height:${Math.max(3,v/100*20)}px"></i>`}).join('')}</span>`;
 const rsiGauge = r => nul(r)?D:`<span><span class="rsi"><i style="left:calc(${r}% - 1.5px)"></i></span> ${fr(r,0)}</span>`;
+// Mini-graphiques : lus après l'affichage de la liste, puis posés sur place dans les lignes déjà dessinées
+const SPK={wait:!!DATA.split,on:0};
+function sparkLoad(){if(SPK.on||!SPK.wait||!window.__fetchJSON)return;SPK.on=1;const done=d=>{SPK.wait=false;Object.keys(d).forEach(id=>{if(own(BYID,id))BYID[id].spark=d[id];});ROWK='';
+  document.querySelectorAll('[data-spk]').forEach(e=>{const c=BYID[e.dataset.spk];e.outerHTML=spark(c&&c.spark);});};
+  window.__fetchJSON('data/spark.json',DATA.generated).then(d=>done(d||{}),()=>done({}));}
 function spark(arr,w=86,h=22){
   if(!arr||arr.length<2) return D;
   const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
@@ -1462,7 +1468,7 @@ const COL = {
   last_px:{t:"Cours",g:"last_px",v:c=>liveVal(c,'last_px'),h:c=>nul(c.last_px)?D:`<b class="num">${pxFmt(liveVal(c,'last_px'),c)}</b>`},
   chg_1d:{t:"Jour",g:"chg_1d",v:c=>dayV(c),h:c=>chgPill(dayV(c))},
   trend:{t:"Tendance",g:"trend",cls:"l",v:c=>c.dist_sma200,h:c=>trendTxt(c.trend)},
-  spark:{t:"12 mois",g:"spark",cls:"c",v:c=>c.perf_1y,h:c=>spark(c.spark)},
+  spark:{t:"12 mois",g:"spark",cls:"c",v:c=>c.perf_1y,h:c=>!c.spark&&SPK.wait?`<i class="spk0" data-spk="${esc(c.id)}"></i>`:spark(c.spark)},
   moat:{t:"MOAT",g:"moat",cls:"l",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
   mstruct:{t:"Structure",g:"mstruct",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||NEV},
   ai:{t:"Exposition IA",g:"ai",cls:"l",v:c=>c.ai?({"Gagnant":4,"Résilient":3,"Modéré":2,"Débattu":1,"Menacé":0}[c.ai.e]):null,h:c=>aiTag(c)},
@@ -5293,6 +5299,7 @@ function init(){
   /*<SIDEPEEK*/
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(st.tab==='home')renderHome();},200);if(st.tab==='map')renderMap();if($('#drawer').classList.contains('open')&&window._dc&&!CH.live)drawChart(window._dc)});
   tgtNow(ALL);renderMethod(); refreshAll(); switchTab('home');
+  requestAnimationFrame(()=>setTimeout(sparkLoad,0));setTimeout(sparkLoad,1500); // après le premier affichage (un onglet caché n'a pas d'image à dessiner)
   if(DATA.split&&window.__fetchJSON){ // cartes en continu (mode site seulement)
     const poll=()=>{if(document.hidden)return;window.__fetchJSON('data/live.json',Date.now()).then(d=>{if(liveApply(d,liveMap()))liveShow();}).catch(()=>{});};
     poll();setInterval(poll,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});

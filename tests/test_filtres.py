@@ -358,3 +358,13 @@ def test_filters_never_leak_to_another_account():
         assert names(a) == [] and not [k for k in a.js("Object.keys(localStorage)") if k.startswith("screenx_sv_")]
         a.js(f"acctSave({J(S.session('u2'))});acctIn()")
         assert names(a) == [] and S.rows["u2"]["saved"]["i"] == {}
+
+
+@need_chrome
+def test_small_charts_arrive_after_the_list():
+    with served(ROOT) as b, Chrome(1440, 900) as ch:
+        ch.goto(b + "/web/index.html#t=list&ix=SP500", READY)
+        ch.wait("!SPK.wait&&window._tbl")
+        assert ch.js("document.querySelectorAll('#tbl tbody svg polyline').length") > 20 and ch.js("document.querySelectorAll('.spk0').length") == 0
+        assert ch.js("ALL.filter(c=>c.spark&&c.spark.length>40).length") > 1000
+        assert ch.js("(()=>{const c={id:'ZZ'};SPK.wait=true;const h=COL.spark.h(c);SPK.wait=false;return [/spk0/.test(h),COL.spark.h(c)===D]})()") == [True, True]
