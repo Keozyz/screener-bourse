@@ -30,9 +30,10 @@ const pxFmt=(v,c)=>{if(nul(v))return '—';const d=2;const cc=c.px_ccy||c.curren
   const u=curSym(cc);return nfp(d).format(v)+' '+u;};
 // Texte des graphiques : un dessin étiré à la largeur de sa carte étirait aussi ses lettres (14 à 16 px). --k annule l'échelle, la feuille
 // de style écrit donc des tailles réelles.
-const SVGK=typeof ResizeObserver==='function'?new ResizeObserver(L=>L.forEach(({target:e})=>{const b=e.viewBox.baseVal,w=e.getBoundingClientRect().width;if(b&&b.width&&w)e.style.setProperty('--k',(b.width/w).toFixed(4));})):null;
+const SVGK=typeof ResizeObserver==='function'?new ResizeObserver(L=>L.forEach(x=>svgK(x.target))):null;
+function svgK(e){const b=e.viewBox.baseVal,w=e.getBoundingClientRect().width;if(b&&b.width&&w)e.style.setProperty('--k',(b.width/w).toFixed(4));}
 const SVGS=new WeakSet();
-function svgTxt(){document.querySelectorAll('.main svg[viewBox],#drawer svg[viewBox],#zoom svg[viewBox]').forEach(e=>{if(!SVGS.has(e)&&e.querySelector('text')){SVGS.add(e);SVGK.observe(e);}});}
+function svgTxt(){document.querySelectorAll('.main svg[viewBox],#drawer svg[viewBox],#zoom svg[viewBox]').forEach(e=>{if(!SVGS.has(e)&&e.querySelector('text')){SVGS.add(e);svgK(e);if(SVGK)SVGK.observe(e);}});}
 if(SVGK&&typeof MutationObserver==='function'&&document.body){let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;svgTxt();});}).observe(document.body,{childList:true,subtree:true});}
 const pxCell=(v,c)=>{const t=pxFmt(v,c),i=t.lastIndexOf(' ');return i<0?t:`<b class="num">${t.slice(0,i)}</b> <span class="cur">${t.slice(i+1)}</span>`;}; // colonne Cours : montant, puis devise à part
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
@@ -130,8 +131,8 @@ function tvSymbol(c){
   let b=m[1]; if(['ST','CO','HE'].includes(m[2])) b=b.replace(/-/g,'_'); else b=b.replace(/-/g,'.');
   return EX[m[2]]?`${EX[m[2]]}:${b}`:b;
 }
-function drawChart(c){
-  const box=$('#chartBox'); if(!box) return; hideTip();
+function drawChart(c,first){
+  const box=$('#chartBox'); if(!box) return; if(!first)hideTip(); // premier dessin : une bulle ouverte entre-temps reste
   const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
   if(CH.live){
     const sym=tvSymbol(c);
@@ -281,12 +282,13 @@ function wireChart(c){
   document.querySelectorAll('.tg[data-k]').forEach(t=>t.onclick=()=>{CH[t.dataset.k]=!CH[t.dataset.k];t.classList.toggle('off',!CH[t.dataset.k]);if(!CH.live)drawChart(c)});
   $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes':'Graphique en temps réel';drawChart(c)};
   $('#pgBtn').onclick=()=>pgOpen(c);
-  drawChart(c);
+  // boutons branchés tout de suite (un clic immédiat n'est pas perdu) ; le dessin attend que la fiche ait sa taille
+  requestAnimationFrame(()=>{if($('#chRange')===r)drawChart(c,true);});
 }
 function openZoom(el){ZOOM_OPENER=el; // agrandit un graphique de la fiche ; les réglages et infobulles restent actifs
   const z=$('#zoom'),t=el.dataset.ztitle?`<div class="ct" style="margin-bottom:8px">${el.dataset.ztitle}</div>`:'';
   hideTip();z.innerHTML=`<div class="zbox"><button class="zclose" title="Fermer (Échap)" aria-label="Fermer le graphique agrandi">✕</button>${el.classList.contains('chartc')?el.outerHTML:`<div class="chartc">${t}${el.innerHTML}</div>`}</div>`;
-  z.classList.add('open');z.querySelector('.zclose').focus();
+  z.classList.add('open');svgTxt();z.querySelector('.zclose').focus();
 }
 function closeZoom(){const z=$('#zoom'),was=z.classList.contains('open');z.classList.remove('open');z.innerHTML='';hideTip();
   if(was&&ZOOM_OPENER&&ZOOM_OPENER.isConnected){const o=ZOOM_OPENER;o.tabIndex=o.tabIndex<0?-1:o.tabIndex;o.focus({preventScroll:true});}ZOOM_OPENER=null;}

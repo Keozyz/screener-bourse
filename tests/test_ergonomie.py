@@ -166,10 +166,13 @@ def test_phone_comparator_shows_every_company_without_scrolling(phone):
 
 @need
 def test_phone_compare_menu_stays_on_screen(phone):
+    # barre de défilement qui prend de la place (Windows, Linux) : la fiche ne sort pas de l'écran
+    phone.js("(()=>{const s=document.createElement('style');s.id='sbw';s.textContent='::-webkit-scrollbar{width:15px;height:15px}html{overflow-y:scroll}';document.head.prepend(s);return 1})()")
     phone.js("openDetail('AAPL');true")
     phone.wait("document.querySelector('#chCmpBtn')")
     time.sleep(.5)
+    assert phone.js("Math.round(document.querySelector('#drawer').getBoundingClientRect().left)") == 0
     phone.js("document.querySelector('#chCmpBtn').click();true")
     r = phone.js("(()=>{const p=document.querySelector('#chCmpPop').getBoundingClientRect();return [p.left,p.right,innerWidth]})()")
     assert r[0] >= 0 and r[1] <= r[2] and r[1] - r[0] > 250, r
-    phone.js("closeDetail();true")
+    phone.js("document.querySelector('#sbw').remove();closeDetail();true")

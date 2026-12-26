@@ -204,6 +204,18 @@ def test_full_chart(page):
 
 
 @need_web
+def test_full_chart_opens_on_an_immediate_click(page):
+    """Les boutons du graphique répondent dès l'affichage de la fiche, sans attendre l'image suivante."""
+    show(page, "AAPL")
+    assert page.js("closeDetail();openDetail('AAPL','gen');document.querySelector('#pgBtn').click();document.querySelector('#pg').classList.contains('open')")
+    page.wait("PG.R")
+    page.js("pgClose();closeDetail();true")
+    # une définition ouverte aussitôt n'est pas refermée par le premier dessin du graphique
+    assert page.js("(async()=>{openDetail('AAPL','gen');document.querySelector('.ttab [data-g=rsi]').click();const f=()=>new Promise(r=>requestAnimationFrame(()=>r()));await f();await f();await f();return document.querySelector('#tip').style.display==='block'&&!!document.querySelector('#chartBox svg')})()")
+    page.js("closeDetail();true")
+
+
+@need_web
 def test_full_chart_covers_a_visible_scrollbar(page):
     """Windows et Linux : la barre de défilement de la page ne reste pas à côté du plein graphique."""
     show(page, "AAPL")

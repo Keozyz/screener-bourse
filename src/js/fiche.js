@@ -95,13 +95,13 @@ function renderDTab(c){
   const dr=$('#drawer'),same=dr._rk===c.id+'|'+st.dtab,top=dr.scrollTop; // même fiche, même onglet : on garde la position
   dr._rk=c.id+'|'+st.dtab;TTR.length=0;
   $('#dbody').innerHTML=(c.etf?ET:DT)[st.dtab](c);
-  dropND($('#dbody'));
+  dropND($('#dbody'));svgTxt(); // taille des textes des graphiques posée avant le premier affichage
   dr.querySelectorAll('#dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.dtab===st.dtab));
   dr.style.setProperty('--dh',$('.dhead').offsetHeight+'px');
   if(window.ResizeObserver){if(dr._ro)dr._ro.disconnect();dr._ro=new ResizeObserver(()=>{const h=$('#drawer .dhead');if(h)dr.style.setProperty('--dh',h.offsetHeight+'px');});dr._ro.observe($('.dhead'));}
   dr.scrollTop=same?top:0;
   $('#dbody').querySelectorAll('[data-theme]').forEach(a=>a.onclick=e=>{e.preventDefault();closeDetail();goList('theme',a.dataset.theme);});
-  if(st.dtab==='gen'){CH.live=false;requestAnimationFrame(()=>wireChart(c));}
+  if(st.dtab==='gen'){CH.live=false;wireChart(c);}
 }
 
 

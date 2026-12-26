@@ -43,7 +43,7 @@
 .nfeed .ni{background:var(--surface);border:1px solid var(--border);border-radius:0;padding:12px 12px;margin-bottom:8px}
 .nside{position:sticky;top:70px;display:flex;flex-direction:column;gap:12px}
 /* ============ fiche société ============ */
-#drawer{width:min(1240px,100vw);z-index:41}
+#drawer{width:min(1240px,100%);z-index:41}
 #ov{z-index:40}
 .dprice{margin-left:auto;text-align:right;line-height:1.15}
 .dlg{display:flex;align-items:center;gap:8px;flex:none}
