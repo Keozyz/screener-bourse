@@ -10,7 +10,6 @@ const COL = {
   moat:{t:"MOAT",g:"moat",cls:"l opt",v:c=>c.moat?(c.moat.w==='Large'?3:2):(c.moat_eval==='Aucun'?1:0),h:c=>moatTag(c)||NEV},
   mstruct:{t:"Structure",g:"mstruct",cls:"l",v:c=>c.mstruct?({"Monopole":4,"Quasi-monopole":3,"Duopole":2,"Oligopole":1}[c.mstruct.t]):0,h:c=>structTag(c)||NEV},
   ai:{t:"Exposition IA",g:"ai",cls:"l opt",v:c=>c.ai?({"Gagnant":4,"Résilient":3,"Modéré":2,"Débattu":1,"Menacé":0}[c.ai.e]):null,h:c=>aiTag(c)},
-  tnote:{t:"Pourquoi ce thème",cls:"l",v:c=>c.ticker,h:c=>{const t=TBYID[st.theme];const m=t&&t.members[c.id];const why=m||(c.moat&&/^moat/.test(st.theme)?c.moat.why:'')||(c.mstruct&&/poly/.test(st.theme)?c.mstruct.why:'')||(c.ai&&/^ai_/.test(st.theme)?c.ai.why:'');return why?`<span class="note">${orig(esc(why),'fr',1)}</span>`:''}},
   mcap:{t:"Capi.",g:"mcap",v:c=>c.mcap,h:c=>money(c.mcap)},
   revenue:{t:"CA",g:"revenue",v:c=>c.revenue,h:c=>money(c.revenue)},
 };
@@ -61,7 +60,7 @@ COL.ichimoku={t:"Ichimoku",g:"ichimoku",cls:"c",v:c=>({"au-dessus":1,"dans le nu
 
 const VIEWS = {
   essential:["Essentielle",["ticker","sector","last_px","chg_1d","mcap","pe","rev_growth","roic","fcf_yield","upside","trend","spark","moat","ai"]],
-  themes:["Thèmes & MOAT",["ticker","sector","moat","mstruct","ai","tnote","mcap","roic","gross_margin","pe"]],
+  themes:["Thèmes & MOAT",["ticker","sector","moat","mstruct","ai","mcap","roic","gross_margin","pe"]],
   valuation:["Valorisation",["ticker","sector","pe","pe_vs_avg","fpe","peg","ps","ev_ebitda","eve_vs_avg","ev_fcf","fcf_yield","target","upside"]],
   quality:["Qualité & rentabilité",["ticker","sector","roic","roe","gross_margin","op_margin","net_margin","fcf_margin","fcf_conv","op_margin_trend","rule40"]],
   growth:["Croissance",["ticker","sector","rev_growth","rev_cagr3","eps_growth","ni_cagr3","eps_fwd_growth","rule40","revenue"]],

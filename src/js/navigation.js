@@ -33,7 +33,7 @@ function markSide(){
 }
 function buildSide(){
   const cats={};THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
-  const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
+  const order=["Avantage concurrentiel","Structure de marché","Technologie","Énergie & ressources","Industrie & défense","Consommation","Santé","Finance","Infrastructures","Qualité","Rendement"];
   const catList=order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)));
   const cur=navKey();
   const a=(key,label,ic,nb)=>`<a data-nav="${esc(key)}" class="${cur===key?'on':''}"><span class="ic">${ic||''}</span>${label}${nb!==undefined?`<span class="nb">${nb}</span>`:''}</a>`;

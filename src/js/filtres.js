@@ -142,7 +142,7 @@ function critSubmit(form){
 /* ---- colonnes au choix ---- */
 const CD={id:'',n:'',c:[]};
 const colLab=k=>k.startsWith('k_')?SKD[k.slice(2)].n:(G[COL[k].g]||{}).n||COL[k].t;
-const COL_OUT=['ticker','tnote','wl_d','wl_perf','wl_note'];
+const COL_OUT=['ticker','wl_d','wl_perf','wl_note'];
 function colOpts(){const done=new Set([...COL_OUT,...CD.c]),g=(t,L)=>{L=L.filter(k=>!done.has(k)&&own(COL,k));L.forEach(k=>done.add(k));return L.length?`<optgroup label="${t}">${L.map(k=>`<option value="${k}">${esc(colLab(k))}</option>`).join('')}</optgroup>`:'';};
   return Object.entries(VIEWS).filter(([k,v])=>v[1]&&!k.startsWith('u_')).map(([,v])=>g(esc(v[0]),v[1])).join('')+g('Autres',Object.keys(COL).filter(k=>!k.startsWith('k_')))+g('KPI sectoriels',Object.keys(COL).filter(k=>k.startsWith('k_')));}
 function colOpen(){const u=st.view.startsWith('u_');CD.id=u?st.view.slice(2):'';CD.n=u?VIEWS[st.view][0]:'';CD.c=viewCols0().filter(k=>!COL_OUT.includes(k));colDraw();$('#colDlg').classList.add('open');$('#colDlg input').focus();}

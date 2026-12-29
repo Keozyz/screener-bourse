@@ -237,6 +237,20 @@ def test_chart_cursor_mouse_touch_keyboard_and_compare():
 
 
 @need_chrome
+def test_compare_search_survives_late_data():
+    """Les données de l'indice arrivent pendant la frappe : la recherche en cours n'est pas effacée."""
+    with served(ROOT) as base, Chrome(1440, 1000) as ch:
+        _open(ch, base)
+        ch.js("openDetail('AAPL');true")
+        ch.wait("document.querySelector('#chHit')&&window._dc&&window._dc._full")
+        ch.js("EXT=null;extLoad=()=>new Promise(r=>window._late=r);$('#chCmpBtn').click();document.querySelector('[data-cmpk=idx]').click();true")
+        ch.js("$('#chCmpQ').value='msft';$('#chCmpQ').dispatchEvent(new Event('input'));_late();true")
+        time.sleep(0.2)
+        assert ch.js("$('#chCmpQ').value") == "msft"
+        assert ch.js("!!document.querySelector('#chCmpR [data-cmpk=MSFT]')")
+
+
+@need_chrome
 def test_performance_guardrails_with_lot2():
     with served(ROOT) as base, Chrome(1440, 1000) as ch:
         _open(ch, base, "localStorage.setItem('fxp','1');localStorage.setItem('ccy','EUR');")

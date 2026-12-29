@@ -1088,6 +1088,8 @@ def attach_news(payload):
 
 def build_html(payload, collected=False):
     """collected=True : la page suit une collecte (complète ou du jour), la date de génération doit être neuve."""
+    if payload.get("companies"):  # thèmes toujours conformes à knowledge.py, même quand seules les actualités changent
+        payload["themes"] = KB.apply_themes(payload["companies"])
     payload = attach_news(payload)
     tpl = SB.template()
     try:

@@ -41,7 +41,7 @@ function init(){
   [['#fSector','sector'],['#fCountry','country'],['#fPea','pea'],['#fSignal','signal'],['#fGrade','grade'],['#fMoat','moat'],['#fAI','ai'],['#fCap','cap']].forEach(([id,k])=>$(id).onchange=e=>{st[k]=e.target.value;renderTable()});
   $('#view').onchange=e=>{st.view=e.target.value;if(!viewCols().includes(st.sort)){st.sort=st.view==='risk'?'perf_1y':'mcap';st.dir=-1}renderTable()};
   document.querySelectorAll('.fidx').forEach(s=>s.onchange=e=>{setIdx(e.target.value);$('#ptitle').textContent=st.watch?listTitle():ixT()+(st.tab==='list'?listTitle():TTITLE[st.tab]||'');writeHash();});
-  $('#tbl thead').onclick=e=>{if(e.target.closest('.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country','tnote'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
+  $('#tbl thead').onclick=e=>{if(e.target.closest('.qi'))return;const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=['ticker','sector','country'].includes(k)?1:((G[k]||{}).dir===-1?1:-1)}renderTable()};
   $('#tbl tbody').onclick=e=>{if(e.target.closest('[data-cmp],[data-wl],[data-note]'))return;const tr=e.target.closest('tr[data-id]');if(tr)openDetail(tr.dataset.id)};
   $('#snav').onclick=e=>{const a=e.target.closest('a[data-nav]');if(a){e.preventDefault();navTo(a.dataset.nav);}};
   $('#burger').onclick=()=>toggleSide(); $('#sideOv').onclick=()=>document.body.classList.remove('sideopen');

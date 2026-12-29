@@ -261,9 +261,10 @@ function cmpPop(c){
     <input type="search" id="chCmpQ" placeholder="Une société : ticker ou nom" aria-label="Comparer à une société" autocomplete="off"><div id="chCmpR" role="listbox" aria-label="Sociétés"></div>
     ${CH.cmp.length?'<button type="button" class="tbtn" data-cmpk="__clear">Retirer les comparaisons</button>':''}`;
   const go=()=>{cmpPop(c);if(!CH.live)drawChart(c);};
+  const late=()=>{const v=($('#chCmpQ')||{}).value;go();const n=$('#chCmpQ');if(n&&v){n.value=v;n.oninput();n.focus();}}; // données arrivées pendant la frappe : la recherche reste
   const toggle=k=>{if(k==='__clear')CH.cmp=[];else if(has(k))CH.cmp=CH.cmp.filter(x=>x!==k);else{CH.cmp=[...CH.cmp.filter(x=>x==='idx'||k==='idx'),k].slice(-2);
-      if(k!=='idx'&&BYID[k]&&DATA.split&&!BYID[k]._full)ensureDetail(BYID[k]).then(go,go);}
-    if(k==='idx'&&!EXT)extLoad().then(go);go();const q=$('#chCmpQ');if(q)q.focus();};
+      if(k!=='idx'&&BYID[k]&&DATA.split&&!BYID[k]._full)ensureDetail(BYID[k]).then(late,late);}
+    if(k==='idx'&&!EXT)extLoad().then(late);go();const q=$('#chCmpQ');if(q)q.focus();};
   pop.querySelectorAll('[data-cmpk]').forEach(b=>b.onclick=()=>toggle(b.dataset.cmpk));
   const q=$('#chCmpQ'),res=$('#chCmpR');
   q.oninput=()=>{const L=q.value.trim()?ckFind(q.value,{co:SALL.filter(o=>o.id!==c.id),pages:[],acts:[],rank:rankQ}).filter(r=>r.t==='co').slice(0,6):[];
