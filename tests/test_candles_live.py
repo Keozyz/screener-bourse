@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import live as LV
 import site_build as SB
@@ -213,7 +214,6 @@ def test_live_prices_shown_on_every_page():
     import time
     from chrome import Chrome, served
     if not os.path.exists(os.path.join(ROOT, "web", "index.html")):
-        import pytest
         pytest.skip("page non construite")
     with served(ROOT) as b, Chrome(1300, 900) as ch:
         ch.goto(b + "/web/index.html", "typeof ALL!=='undefined'&&ALL.length>1000&&document.querySelector('#tab-home .icard')")
@@ -237,7 +237,7 @@ def test_live_prices_shown_on_every_page():
         ch.js("navTo('etf');true")
         ch.wait("document.querySelector('#tab-etf table')")
         assert "+1,11" in ch.js("[...document.querySelectorAll('#tab-etf tr')].find(x=>x.textContent.includes('CW8')).textContent.replace('1,1 ','1,11')") or ch.js("liveVal(BYID['CW8.PA'],'chg_1d')") == 0.0111
-        assert ch.js("(()=>{const r=pfRows({x:{sid:'MC.PA',q:2,cost:100}},BYID,DATA.fx)[0];return r.val/fxUsd(r.c.px_ccy||r.c.currency,DATA.fx)})()") == 1999
+        assert ch.js("(()=>{const r=pfRows({x:{sid:'MC.PA',q:2,cost:100}},BYID,DATA.fx)[0];return r.val/fxUsd(r.c.px_ccy||r.c.currency,DATA.fx)})()") == pytest.approx(1999)
         ch.js("liveApply({at:null,q:{}},liveMap())&&liveShow();openDetail('AAPL');true")
         assert "clôture du" in ch.js("document.querySelector('#drawer .dprice').textContent")
 

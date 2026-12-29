@@ -23,7 +23,7 @@ def test_every_metric_has_a_definition():
     keys = set(re.findall(r"[\s,{](\w+):(?:\{n:|perfG\()", gl))
     # colonnes des vues standard (hors identité de la ligne)
     views = TPL[TPL.index("const VIEWS = {"):TPL.index("/* ============ KPI sectoriels")]
-    cols = set(re.findall(r'"(\w+)"', "".join(re.findall(r",\[(.*?)\]\]", views)))) - {"ticker", "sector", "country", "tnote"}
+    cols = set(re.findall(r'"(\w+)"', "".join(re.findall(r",\[(.*?)\]\]", views)))) - {"ticker", "sector", "country"}
     tt = TPL[TPL.index("function techTable"):TPL.index("function techTable") + 9000]
     used = set(re.findall(r"ktile\(c,'(\w+)'", TPL)) | set(re.findall(r"(?:\badd|\bnum|\bP)\('(\w+)'", tt))
     missing = sorted(k for k in cols | used if k not in keys)
