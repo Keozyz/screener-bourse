@@ -3,7 +3,7 @@ function kv(c,rows){
   const md=SECMED[uni(c)+'|'+c.sector]||{};
   return `<div class="kv">${rows.map(([k,l,f])=>{const v=c[k],m=md[k],d=(G[k]||{}).dir;let dot='';
     if(isND(f(v)))return '';  // valeur indisponible : la ligne n'est pas affichée
-    if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
+    if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot${b?'':' lo'}" title="${b?'Meilleur':'Moins bon'} que la médiane du secteur"></span>`;}
     return `<span class="k">${l} ${qi(k,c)}</span><span class="v">${dot}${f(v)}</span><span class="m">${nul(m)||typeof m!=='number'?'':'secteur '+plain(f(m))}</span>`}).join('')}</div>`;
 }
 function bars4(c,key,label,fmt){
@@ -26,17 +26,25 @@ function gauge(v,lo,hi,stops,labels){
 const CH={range:'1a',type:'k',s50:true,s200:true,bb:false,live:false,cmp:[],ki:null};
 const MOIS=[...Array(12).keys()].map(m=>new Date(2026,m,15).toLocaleDateString(LOC,{month:'short'}));
 const curSym=cc=>({USD:'$',EUR:'€',GBP:'£',GBp:'p',GBX:'p',CHF:'CHF',SEK:'SEK',DKK:'DKK',NOK:'NOK',PLN:'zł'}[cc]||cc);
-const pxFmt=(v,c)=>{if(nul(v))return '—';const a=Math.abs(v),d=a>=1000?0:a>=100?1:2;const cc=c.px_ccy||c.currency||'';
+const pxFmt=(v,c)=>{if(nul(v))return '—';const d=2;const cc=c.px_ccy||c.currency||'';
   const u=curSym(cc);return nfp(d).format(v)+' '+u;};
+// Texte des graphiques : un dessin étiré à la largeur de sa carte étirait aussi ses lettres (14 à 16 px). --k annule l'échelle, la feuille
+// de style écrit donc des tailles réelles.
+const SVGK=typeof ResizeObserver==='function'?new ResizeObserver(L=>L.forEach(x=>svgK(x.target))):null;
+function svgK(e){const b=e.viewBox.baseVal,w=e.getBoundingClientRect().width;if(b&&b.width&&w)e.style.setProperty('--k',(b.width/w).toFixed(4));}
+const SVGS=new WeakSet();
+function svgTxt(){document.querySelectorAll('.main svg[viewBox],#drawer svg[viewBox],#zoom svg[viewBox]').forEach(e=>{if(!SVGS.has(e)&&e.querySelector('text')){SVGS.add(e);svgK(e);if(SVGK)SVGK.observe(e);}});}
+if(SVGK&&typeof MutationObserver==='function'&&document.body){let q=0;new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;svgTxt();});}).observe(document.body,{childList:true,subtree:true});}
+const pxCell=(v,c)=>{const t=pxFmt(v,c),i=t.lastIndexOf(' ');return i<0?t:`<b class="num">${t.slice(0,i)}</b> <span class="cur">${t.slice(i+1)}</span>`;}; // colonne Cours : montant, puis devise à part
 const dOf=(ch,i)=>{const d=new Date(ch.d0+'T12:00:00');d.setDate(d.getDate()+ch.dt[i]);return d;};
 function sectorKpiCard(c){
   const g=SKG[c.sk_group];
   if(!g) return `<div class="card full"><h4>KPI sectoriels</h4><div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div></div>`;
   const md=GRPMED[uni(c)+'|'+c.sk_group]||{};
   const rows=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id],d=(SKD[id]||{}).dir;
-    let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot" style="background:${b?'var(--good)':'var(--critical)'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
+    let dot='';if(d&&!nul(v)&&!nul(m)&&v!==m){const b=d>0?v>m:v<m;dot=`<span class="dot${b?'':' lo'}" title="${b?'Meilleur':'Moins bon'} que la médiane des pairs"></span>`}
     return `<span class="k">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</span><span class="v">${dot}${skFmt(id,v)} ${skDelta(id,v,p,c)}</span><span class="m">${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span class="m">${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span>`}).join('');
-  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${esc(dfrY(c.next_earnings))}`:''}</span></h4>
+  return `<div class="card full"><h4>KPI sectoriels · ${esc(g.name)}<span class="r" style="font-weight:500">${isAnn(c)?'Dernier exercice':'Dernier bilan'} : <b>${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}</b>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}${c.next_earnings?` · prochain : ${dfr(c.next_earnings)}`:''}</span></h4>
     <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
       <div class="kv" style="grid-template-columns:1fr auto auto auto">${rows}</div>
       <div>${qBars(c)}</div>
@@ -123,8 +131,8 @@ function tvSymbol(c){
   let b=m[1]; if(['ST','CO','HE'].includes(m[2])) b=b.replace(/-/g,'_'); else b=b.replace(/-/g,'.');
   return EX[m[2]]?`${EX[m[2]]}:${b}`:b;
 }
-function drawChart(c){
-  const box=$('#chartBox'); if(!box) return; hideTip();
+function drawChart(c,first){
+  const box=$('#chartBox'); if(!box) return; if(!first)hideTip(); // premier dessin : une bulle ouverte entre-temps reste
   const dark=getComputedStyle(document.documentElement).colorScheme==='dark';
   if(CH.live){
     const sym=tvSymbol(c);
@@ -183,7 +191,7 @@ function drawChart(c){
     g+=`<path d="${path(S.c,P.price,plo,phi)}" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linejoin="round"/>`;
   }
   const lastV=b100?M100[N-1]:S.c[N-1],ly=YP(lastV);
-  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:#fff;font-weight:600">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
+  if(!nul(lastV))g+=`<rect x="${L+PW+2}" y="${ly-9}" width="${R-4}" height="18" rx="4" fill="var(--accent-2)"/><text x="${L+PW+6}" y="${ly+3.5}" style="fill:var(--on-accent);font-weight:600">${b100?fr(lastV,1):plain(pxFmt(lastV,pc)).replace(/ [^ ]+$/,'')}</text>`;
   const firstC=S.c.slice(i0).find(v=>v!=null),chg0=nul(firstC)||nul(S.c[N-1])?null:S.c[N-1]/firstC-1;
   g+=b100?`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Base 100 · <tspan style="fill:var(--accent-2)">${esc(c.ticker)} ${plain(pct(chg0,1,true))}</tspan>${cmpL.map(x=>` · <tspan style="fill:${x.col}">${esc(x.lab)} ${plain(pct(x.chg,1,true))}</tspan>`).join('')}</text>`
     :`<text class="plab" x="${L+4}" y="${P.price[0]+11}">Cours${fxOk?' en '+st.ccy:''} ${chg0>=0?'▲':'▼'} ${plain(pct(chg0,1,true))}</text>`;
@@ -275,12 +283,13 @@ function wireChart(c){
   document.querySelectorAll('.tg[data-k]').forEach(t=>t.onclick=()=>{CH[t.dataset.k]=!CH[t.dataset.k];t.classList.toggle('off',!CH[t.dataset.k]);if(!CH.live)drawChart(c)});
   $('#liveBtn').onclick=()=>{CH.live=!CH.live;$('#liveBtn').lastChild.textContent=CH.live?'Revenir aux courbes':'Graphique en temps réel';drawChart(c)};
   $('#pgBtn').onclick=()=>pgOpen(c);
-  drawChart(c);
+  // boutons branchés tout de suite (un clic immédiat n'est pas perdu) ; le dessin attend que la fiche ait sa taille
+  requestAnimationFrame(()=>{if($('#chRange')===r)drawChart(c,true);});
 }
 function openZoom(el){ZOOM_OPENER=el; // agrandit un graphique de la fiche ; les réglages et infobulles restent actifs
   const z=$('#zoom'),t=el.dataset.ztitle?`<div class="ct" style="margin-bottom:8px">${el.dataset.ztitle}</div>`:'';
   hideTip();z.innerHTML=`<div class="zbox"><button class="zclose" title="Fermer (Échap)" aria-label="Fermer le graphique agrandi">✕</button>${el.classList.contains('chartc')?el.outerHTML:`<div class="chartc">${t}${el.innerHTML}</div>`}</div>`;
-  z.classList.add('open');svgFit(z);z.querySelector('.zclose').focus();
+  z.classList.add('open');svgTxt();z.querySelector('.zclose').focus();
 }
 function closeZoom(){const z=$('#zoom'),was=z.classList.contains('open');z.classList.remove('open');z.innerHTML='';hideTip();
   if(was&&ZOOM_OPENER&&ZOOM_OPENER.isConnected){const o=ZOOM_OPENER;o.tabIndex=o.tabIndex<0?-1:o.tabIndex;o.focus({preventScroll:true});}ZOOM_OPENER=null;}

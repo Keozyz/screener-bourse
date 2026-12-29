@@ -246,8 +246,8 @@ def test_page_net_cash_finance_dual_classes_and_total_return():
         assert r[0] == 2 and r[2] <= r[1] <= r[3] and r[4] is True
         ch.js("switchTab('map');true")
         ch.wait("document.querySelector('#treemap .tm-cell[data-id=GOOG]')&&document.querySelector('#treemap .tm-cell[data-id=GOOGL]')")
-        a = ch.js("(()=>{const s=i=>{const e=document.querySelector(`#treemap .tm-cell[data-id=${i}]`);return e.offsetWidth*e.offsetHeight},m=ALL.find(c=>c.id==='META');return (s('GOOG')+s('GOOGL'))/s('META')*m.mcap/BYID.GOOGL.mcap})()")
-        assert .85 < a < 1.15, a
+        a = ch.js("(()=>{const s=i=>{const e=document.querySelector(`#treemap .tm-cell[data-id=${i}]`);return parseFloat(e.style.width)*parseFloat(e.style.height)},m=ALL.find(c=>c.id==='META');return (s('GOOG')+s('GOOGL'))/s('META')*m.mcap/BYID.GOOGL.mcap})()")
+        assert .99 < a < 1.01, a
         # performances dividendes réinvestis sur la fiche
         ch.js("Object.assign(BYID.KO,{tr_ytd:.123,tr_1y:.156});true")
         h = ch.js("techTable(BYID.KO).replace(/[\\u202f\\u00a0]/g,' ')")

@@ -8,46 +8,46 @@ const DT={
   exp:c=>expTab(c),
   gen:c=>`<div class="dgrid">${BEG?keyCard(c):''}${techTable(c)}${chartCard(c)}${(pc=>`<div class="gen2${pc?'':' solo'}">${pc}<div class="card"><h4>Dernières actualités<span class="r"><a class="lnk" data-dtab="news">Tout voir ›</a></span></h4><div class="nlist">${companyNews(c).slice(0,8).map(it=>newsItem(it,{cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente.</div>'}</div></div></div>`)(featOn('peers')?peerCard(c):'')}</div>`,
   valo:c=>`<div class="gtitle">Valorisation</div>${evNote(c)}
-    <div class="ktiles">${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
-    <div class="mas"><div class="charts2"><div class="chartc"><div class="ct"><span>Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</span></div>${(()=>{const md=SECMED[uni(c)+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}</div>
-      <div class="stk"><div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div>${valHistCard(c)}</div></div>
+    <div class="kcols"><div class="ktiles" role="table">${KH()}${ktile(c,'pe','PER',xx)}${ktile(c,'fpe','PER prévisionnel',xx)}${ktile(c,'peg','PEG',v=>n(v,2))}${ktile(c,'ev_ebitda','VE / EBITDA',xx)}${ktile(c,'ev_fcf','VE / FCF',xx)}${ktile(c,'ps','Prix / ventes',xx)}${ktile(c,'pb','Prix / actif net',xx)}${ktile(c,'fcf_yield','Rendement FCF',v=>pct(v))}${ktile(c,'earn_yield','Rendement bénéficiaire',v=>pct(v))}</div>
+    <div class="chartc"><div class="ct"><span>Multiples : <span class="notr">${esc(c.ticker)}</span> et médiane du secteur</span></div>${(()=>{const md=SECMED[uni(c)+'|'+c.sector]||{};return hbarsCmp([['PER','pe'],['PER prév.','fpe'],['VE / EBITDA','ev_ebitda'],['VE / FCF','ev_fcf'],['Prix / ventes','ps'],['Prix / actif net','pb']].map(([l,k])=>[l,c[k],md[k],xx]),{a:c.ticker,b:'Médiane '+c.sector})})()}</div></div>
+    <div class="mas"><div class="stk"><div class="chartc"><div class="ct">Objectif de cours des analystes</div>${analystBox(c)}</div>${valHistCard(c)}</div>
     ${vcCard(c)}</div>`,
-  health:c=>{const pfin=['Finance','Immobilier'].includes(c.sector),pio=c.piotroski_detail||{};return `<div class="gtitle">Solidité du bilan</div>
-    <div class="ktiles">${ktile(c,'net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v))}${ktile(c,'debt_eq','Dette / fonds propres',v=>xx(v,2))}${ktile(c,'interest_cov','Couverture des intérêts',xx)}${ktile(c,'current_ratio','Ratio de liquidité',v=>n(v,2))}${ktile(c,'cash','Trésorerie',money,{nop:true,nomed:true})}${ktile(c,'debt','Dette financière',money,{nop:true,nomed:true})}${ktile(c,'goodwill_assets','Goodwill / actif',v=>pct(v))}${ktile(c,'accruals',"Ratio d'accruals",v=>pct(v))}</div>
+  health:c=>{const pfin=['Finance','Immobilier'].includes(c.sector),pio=c.piotroski_detail||{};return `<div class="kcols"><div><div class="gtitle">Solidité du bilan</div>
+    <div class="ktiles" role="table">${KH()}${ktile(c,'net_debt_ebitda','Dette nette / EBITDA',v=>nul(v)?D:v<0?'Tréso. nette':xx(v))}${ktile(c,'debt_eq','Dette / fonds propres',v=>xx(v,2))}${ktile(c,'interest_cov','Couverture des intérêts',xx)}${ktile(c,'current_ratio','Ratio de liquidité',v=>n(v,2))}${ktile(c,'cash','Trésorerie',money,{nop:true,nomed:true})}${ktile(c,'debt','Dette financière',money,{nop:true,nomed:true})}${ktile(c,'goodwill_assets','Goodwill / actif',v=>pct(v))}${ktile(c,'accruals',"Ratio d'accruals",v=>pct(v))}</div>
+    </div><div><div class="gtitle">Dividende &amp; rachats</div>
+    <div class="ktiles" role="table">${KH()}${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${netTiles(c)}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctS)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",pctS)}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div></div></div>
     <div class="charts2 adv" style="margin-top:12px"><div class="chartc"><div class="ct"><span>Qualité financière : Piotroski ${qi('piotroski',c)}</span><b>${nul(c.piotroski)?'—':c.piotroski+'/9'}</b></div>
-      ${nul(c.piotroski)?'<div class="mut">Données insuffisantes.</div>':gauge(c.piotroski,0,9,'#dc2626,#c98a6a 35%,#c9973a 55%,#5fbf7f 75%,#16a34a','0 fragile|3|5|7|9 excellent'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.piotroski.i(c.piotroski)}</div>`}
-      <div class="checks" style="margin-top:10px">${Object.entries(pio).map(([k,v])=>`<div><span class="${v===true?'ok':v===false?'ko':'na'}">${v===true?'✓':v===false?'✗':'·'}</span>${esc(k)}</div>`).join('')}</div></div>
+      ${nul(c.piotroski)?'<div class="mut">Données insuffisantes.</div>':gauge(c.piotroski,0,9,'var(--critical),var(--warn-ink) 50%,var(--good)','0 fragile|3|5|7|9 excellent'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.piotroski.i(c.piotroski)}</div>`}
+      <div class="checks" style="margin-top:8px">${Object.entries(pio).map(([k,v])=>`<div><span class="${v===true?'ok':v===false?'ko':'na'}">${v===true?'✓':v===false?'✗':'·'}</span>${esc(k)}</div>`).join('')}</div></div>
     <div class="chartc"><div class="ct"><span>Risque de faillite : Altman Z ${qi('altman_z',c)}</span><b>${nul(c.altman_z)?'—':fr(c.altman_z,2)}</b></div>
-      ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'#dc2626 0 30%,#c9973a 30% 50%,#16a34a 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}</div></div>
-    <div class="gtitle">Dividende &amp; rachats</div>
-    <div class="ktiles">${ktile(c,'div_yield','Rendement du dividende',v=>pct(v,2))}${netTiles(c)}${ktile(c,'payout','Taux de distribution',v=>pct(v,0))}${ktile(c,'buyback_yield','Rendement des rachats',pctF)}${ktile(c,'shareholder_yield','Rendement actionnaire total',v=>pct(v,2))}${ktile(c,'shares_cagr3',"Nombre d'actions (par an)",v=>pct(v,1,true))}${ktile(c,'sbc_pct','Rémunération en actions / CA',v=>pct(v))}</div>
+      ${nul(c.altman_z)?`<div class="mut">${pfin?'Non applicable aux banques, assurances et foncières (bilans de nature différente).':'Données insuffisantes.'}</div>`:gauge(Math.min(c.altman_z,6),0,6,'var(--critical) 0 30%,var(--warn-ink) 30% 50%,var(--good) 50%','0|1,8 détresse|3 grise|sûre|6+'.split('|'))+`<div class="help"><b>Lecture :</b> ${G.altman_z.i(c.altman_z)}</div>`}</div></div>
     <div class="charts2" style="margin-top:12px">${featOn('dilution')?dilCard(c):''}${featOn('divs')?divCard(c):''}</div>`;},
   sk:c=>{const g=SKG[c.sk_group];if(!g) return `<div class="mut">Comptes trimestriels et annuels indisponibles pour ce titre.</div>`;
     const md=GRPMED[uni(c)+'|'+c.sk_group]||{};
     const tiles=g.kpis.map(id=>{const v=c['k_'+id],p=c['k_'+id+'_p'],m=md['k_'+id];
-      return `<div class="kt"><div class="kl">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</div><div class="kv2">${skFmt(id,v)} ${skDelta(id,v,p,c)}</div>
-        <div class="ks"><span>${nul(p)?'':(isAnn(c)?'ex. préc. ':'trim. préc. ')+plain(skFmt(id,p))}</span><span>${nul(m)?'':'pairs '+plain(skFmt(id,m))}</span></div></div>`}).join('');
-    return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${esc(dfrY(c.next_earnings))}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
-      <div class="ktiles">${tiles}</div>
+      return `<div class="kt" role="row"><div class="kl" role="rowheader">${esc((SKD[id]||{}).n||id)} ${qi('k_'+id,c)}</div><div role="cell" class="kv2">${skFmt(id,v)} ${skDelta(id,v,p,c)}</div>
+        <div class="ks" role="cell">${nul(p)?'':plain(skFmt(id,p))}</div><div class="ks" role="cell">${nul(m)?'':plain(skFmt(id,m))}</div></div>`}).join('');
+    return `<div class="gtitle">KPI sectoriels · ${esc(g.name)} <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${isAnn(c)?'dernier exercice':'dernier bilan'} : ${isAnn(c)?c.sk_last_q.slice(0,4):qDate(c.sk_last_q)}${c.next_earnings?` · prochain : ${dfr(c.next_earnings)}`:''}</span>${annTag(c)}${c.sk_new?' <span class="tag aiG">Nouveau cette semaine</span>':''}</div>
+      <div class="ktiles kq" role="table">${KHS()}${tiles}</div>
       ${isAnn(c)?'<div class="help"><b>Comptes annuels :</b> cette société ne publie pas de comptes trimestriels.</div>':''}`;},
   profile:c=>{const themesOf=THEMES.filter(t=>c.id in t.members),ms=c.moat?c.moat.src.map(s=>MOATSRC[s]||[s,'']):[];return `<div class="dgrid">
-    <div class="card prof"><h4>Synthèse</h4><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
-      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v?dfrY(v):D]])}
+    <div class="card prof"><h4>Synthèse</h4><p class="mut notr dplace">${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${moatTag(c)} ${structTag(c)} ${cycTag(c)} ${aiTag(c)}</div>
+      ${kv(c,[["mcap","Capitalisation",money],["ev","Valeur d'entreprise",money],["revenue","Chiffre d'affaires",money],["net_income","Bénéfice net",money],["fcf","Free cash-flow",money],["employees","Employés",v=>nul(v)?D:Math.round(v).toLocaleString(LOC)],["next_earnings","Prochains résultats",v=>v?dfr(v):D]])}
       <p class="summary">${c.summary?orig(esc(c.summary)+(c.summary.length>=900?'…':''),'en'):''}</p>${c.website&&/^https?:/.test(c.website)?`<a href="${esc(c.website)}" target="_blank" rel="noopener" style="font-size:12px">${esc(c.website)}</a>`:''}</div>
     <div class="card"><h4>Avantage concurrentiel, structure de marché &amp; IA</h4><div class="moatbox">
       ${c.moat?`<div><span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span> ${orig(esc(c.moat.why),'fr')}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">${ms.map(([a,b])=>`<div class="src"><span class="tag moatN">${a}</span><span class="mut">${b}</span></div>`).join('')}</div>`:(c.moat_eval==='Aucun'?`<div><span class="tag">Pas de MOAT</span> ${esc(c.moat_none_why||'')}</div>`:`<div>${NEV} <span class="mut">MOAT non évalué : la base d'analyse ne couvre qu'une partie des sociétés ; cela ne prouve ni la présence ni l'absence d'avantage concurrentiel.</span></div>`)}
       ${c.mstruct?`<div><span class="tag">${c.mstruct.t}</span> ${orig(esc(c.mstruct.why),'fr')}</div>`:`<div>${NEV} <span class="mut">Structure de marché non évaluée.</span></div>`}
       ${c.ai?`<div>${aiTag(c)} ${orig(esc(c.ai.why),'fr')}${c.ai.auto?' <span class="mut">(évaluation automatique selon l\'activité)</span>':''}</div>`:''}
-      ${themesOf.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
+      ${themesOf.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mut">Thèmes :</span>${themesOf.map(t=>`<a href="#" class="tag" data-theme="${t.id}">${esc(t.name)}</a>`).join('')}</div>`:''}
     </div></div></div>`;},
-  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} article${L.length>1?'s':''}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
+  news:c=>{const L=companyNews(c);return `<div class="gtitle">Actualités · <span class="notr">${esc(c.name)}</span> <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· ${L.length} ${plur(L.length,'article')}</span></div><div class="nfeed">${L.map(it=>newsItem(it,{desc:true,cat:false,tk:false})).join('')||'<div class="mut">Aucune actualité récente pour cette société.</div>'}</div>`;},
 };
 /* logos : téléchargés pendant la collecte (logos.py) et intégrés à la fiche ; sinon tuile aux initiales.
    Aucune requête vers un site tiers (U4). Seules des images data: en PNG/JPEG/GIF/WebP/ICO sont acceptées. */
 const LOGO_OK=/^data:image\/(png|jpeg|gif|webp|x-icon);base64,[A-Za-z0-9+\/=]+$/;
 function logoHTML(c,sz){
   const ini=(c.ticker||'?').replace(/\.[A-Z]+$/,'').replace(/[^A-Za-z0-9]/g,'').slice(0,sz<34?2:3)||'?';
-  const fs=Math.max(11,Math.min(17,Math.round(sz*(ini.length>2?.27:.34)))); // U4 : jamais sous 11 px
+  const fs=[11,13,16].filter(s=>s<=Math.max(11,sz*(ini.length>2?.27:.34))).pop(); // U4 : jamais sous 11 px
   const img=typeof c.logo==='string'&&LOGO_OK.test(c.logo)?`<img alt="" src="${c.logo}">`:'';
   return `<span class="logo" style="width:${sz}px;height:${sz}px" title="${esc(c.name)}"><i style="font-size:${fs}px">${esc(ini)}</i>${img}</span>`;
 }
@@ -64,10 +64,10 @@ function openDetail(id,tab){
   if(!wasOpen){const a=document.activeElement;OPENER={el:a&&a!==document.body&&!a.closest('#drawer')?a:null,id};}
   const TB=c.etf?ETABS:DTABS;st.dtab=TB.some(([k])=>k===tab)?tab:'gen'; window._dc=c; $('#drawer')._rk='';
   $('#drawer').innerHTML=`
-  <div class="dhead"><div class="dlg">${logoHTML(c,40)}</div>
-    <div style="min-width:0"><div class="t">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
-    ${c.etf?etHead(c):`<div class="mut dmeta" style="font-size:12px"><span>${esc(ixNames(c))}</span><span class="notr"> · ${esc(sectorName(c.sector,LANG))} · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
-    <div class="dtags">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)} <span class="mut" style="font-size:12px">Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span></div>
+  <div class="dhead"><div class="dlg">${logoHTML(c,28)}</div>
+    <div class="dmain"><div class="t" title="${esc(c.name)}">${esc(c.ticker)} <span>${esc(c.name)}</span></div>
+    ${c.etf?etHead(c):`<div class="mut dmeta"><span>${esc(ixNames(c))}</span><span class="notr"> · ${esc(sectorName(c.sector,LANG))}</span><span class="notr dmore"> · ${esc(indName(c.industry,LANG))} · ${esc(placeName(c.hq,c.country,LANG))}</span>${c.stale?' · <span class="neg">données de la semaine précédente</span>':''}</div>
+    <div class="dtags">${moatTag(c)||NEV.replace('non évalué','MOAT non évalué')} ${cycTag(c)} ${aiTag(c)} ${peaTag(c)} <span>Prochains résultats : ${nextEarn(c)?dfr(nextEarn(c)):'non communiquée'}</span></div>
     <div class="dact">${wlBtn(c,true)}${cmpBtn(c,true)}<button type="button" class="cmpbtn" data-pfadd="${esc(c.id)}" title="Ajouter au portefeuille">Portefeuille</button>${featOn('alerts')?`<button type="button" class="cmpbtn" data-thadd="${esc(c.id)}" title="Alerte de cours">Alerte</button>`:''}${simBtn(c)}</div>`}</div>
     <div class="dprice">${pxNow(c)}</div>
     <button class="close" onclick="closeDetail()" title="Fermer (Échap)" aria-label="Fermer la fiche">✕</button></div>
@@ -83,6 +83,7 @@ function openDetail(id,tab){
 function dropND(root){
   const ND='.mut[title="non disponible"]';
   root.querySelectorAll('.kt').forEach(t=>{const v=t.querySelector('.kv2');if(v&&isND(v.innerHTML))t.remove();});
+  root.querySelectorAll('.ktiles').forEach(t=>{if(!t.querySelector('.kt'))t.remove();});
   root.querySelectorAll('tbody tr').forEach(tr=>{const td=[...tr.children].slice(1);
     if(td.length&&td.every(x=>isND(x.innerHTML)))tr.remove();
     else tr.querySelectorAll(ND).forEach(e=>e.remove());});
@@ -94,13 +95,13 @@ function renderDTab(c){
   const dr=$('#drawer'),same=dr._rk===c.id+'|'+st.dtab,top=dr.scrollTop; // même fiche, même onglet : on garde la position
   dr._rk=c.id+'|'+st.dtab;TTR.length=0;
   $('#dbody').innerHTML=(c.etf?ET:DT)[st.dtab](c);
-  dropND($('#dbody'));ktRows($('#dbody'));svgFit($('#dbody'));
+  dropND($('#dbody'));svgTxt(); // taille des textes des graphiques posée avant le premier affichage
   dr.querySelectorAll('#dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.dtab===st.dtab));
   dr.style.setProperty('--dh',$('.dhead').offsetHeight+'px');
   if(window.ResizeObserver){if(dr._ro)dr._ro.disconnect();dr._ro=new ResizeObserver(()=>{const h=$('#drawer .dhead');if(h)dr.style.setProperty('--dh',h.offsetHeight+'px');});dr._ro.observe($('.dhead'));}
   dr.scrollTop=same?top:0;
   $('#dbody').querySelectorAll('[data-theme]').forEach(a=>a.onclick=e=>{e.preventDefault();closeDetail();goList('theme',a.dataset.theme);});
-  if(st.dtab==='gen'){CH.live=false;requestAnimationFrame(()=>wireChart(c));}
+  if(st.dtab==='gen'){CH.live=false;wireChart(c);}
 }
 
 
@@ -108,7 +109,7 @@ function renderDTab(c){
 // Lot 5 : transactions des dirigeants (formulaires 4) et positions des fonds suivis (13F), sources SEC
 const FUNDS = (typeof DATA!=='undefined'&&DATA.funds)||[], FUNDK = Object.fromEntries(FUNDS.map(f=>[f.k,f]));
 const insPh = (s,one,many) => s?(s[1]>0?`${s[0]} ${s[0]>1?many:one} pour ${plain(money(s[1]))} sur 12 mois`:`${s[0]} ${s[0]>1?many:one} sur 12 mois`):'';
-const insRole = r => r.off&&r.t?`<span class="notr">${esc(r.t)}</span>`:r.off?'Responsable':r.dir?'Administrateur':'Plus de 10 % du capital';
+const insRole = r => r.off&&r.t?`<span class="notr">${esc(r.t)}</span>`:r.off?'Responsable':r.dir?'Administrateur':'Plus de 10 % du capital';
 const secDoc = (cik,a) => /^\d{10}-\d\d-\d{6}$/.test(a||'')&&+cik>0?`https://www.sec.gov/Archives/edgar/data/${+cik}/${a.replace(/-/g,'')}/${a}-index.htm`:'';
 const FMV = {new:['Nouvelle position',''],up:['Renforcée',''],dn:['Allégée','mut'],out:['Vendue','mut'],eq:['Stable','mut']};
 const fMove = r => { const m=FMV[r.m]; return m?`<span class="${m[1]}"><span>${m[0]}</span>${nul(r.d)||r.m==='eq'?'':` <span>${pct(r.d,0,true)}</span>`}</span>`:D; };
@@ -126,7 +127,7 @@ function insCard(c){
   const ph=[I.P&&`<b>${insPh(I.P,'achat de dirigeant','achats de dirigeants')}</b>`,I.S&&`<b>${insPh(I.S,'vente de dirigeant','ventes de dirigeants')}</b>${I.S[3]?`<span class="mut">dont ${I.S[3]} programmée${I.S[3]>1?'s':''}</span>`:''}`].filter(Boolean);
   const bg=[insPh(I.bP,'achat','achats'),insPh(I.bS,'vente','ventes')].filter(Boolean);
   return `<div class="card full"><h4>Transactions des dirigeants ${qi('ins_buy',c)}${I.rows&&I.n>I.rows.length?`<span class="r mut">${I.rows.length} affichées sur ${I.n}</span>`:''}</h4>${ph.length?`<div class="insum">${ph.join('')}</div>`:''}${I.rows?insTable(I.rows,c):''}</div>
-    ${bg.length?`<div class="card full"><h4>Actionnaires détenant plus de 10 %</h4><div class="insum">${bg.map(x=>`<b>${x}</b>`).join('')}</div>${insTable(I.big||[],c)}</div>`:''}`;
+    ${bg.length?`<div class="card full"><h4>Actionnaires détenant plus de 10 %</h4><div class="insum">${bg.map(x=>`<b>${x}</b>`).join('')}</div>${insTable(I.big||[],c)}</div>`:''}`;
 }
 function fundsCard(c){
   const L=c.f13||[]; if(!L.length) return '';
@@ -241,14 +242,14 @@ function resTab(c){
   const L=c.res||[],ix=benchName(c.index);
   if(!L.length) return `<div class="gtitle">Résultats trimestriels et réaction du cours</div><div class="mut">Aucune date de publication passée disponible pour cette société dans les sources gratuites et officielles utilisées par le site.</div>`;
   const S=resStats(L),cur=(c.hist||{}).cur||c.fin_currency||'USD',fx=(DATA.fx||{})[cur],M=v=>nul(v)||!fx?D:money(v*fx);
-  const T=(k,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${k}</div><div class="kv2">${pctC(v)}</div><div class="ks"><span>${sub}</span></div></div>`;
+  const T=(k,v,sub)=>nul(v)?'':`<div class="kt" role="row"><div class="kl" role="rowheader">${k}</div><div role="cell" class="kv2">${pctC(v)}</div><div class="ks" role="cell"><span>${sub}</span></div></div>`;
   const R=(e,k)=>{const r=e.r&&e.r[k];return `<td class="num">${r?`${pctC(r[0])}${nul(r[1])?'':`<small>${plain(pct(r[1],1,true))}</small>`}`:D}</td>`;};
   const day=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'});
   const num=L.some(e=>!nul(e.rev)||!nul(e.eps));
   return `<div class="gtitle">Résultats trimestriels et réaction du cours</div>
-    <div class="ktiles">${T('Réaction moyenne à J+1',S.avg,`${S.n} publications mesurées`)}${T('Réaction médiane à J+1',S.med,`${S.up} hausses, ${S.down} baisses`)}${T('Moyenne à J+1, indice déduit',S.aavg,'rendement anormal moyen')}${T('Médiane à J+1, indice déduit',S.amed,'rendement anormal médian')}</div>
+    <div class="ktiles kn" role="table">${KHN()}${T('Réaction moyenne à J+1',S.avg,`${S.n} publications mesurées`)}${T('Réaction médiane à J+1',S.med,`${S.up} hausses, ${S.down} baisses`)}${T('Moyenne à J+1, indice déduit',S.aavg,'rendement anormal moyen')}${T('Médiane à J+1, indice déduit',S.amed,'rendement anormal médian')}</div>
     <div class="card full" style="margin-top:12px"><div class="tscroll" tabindex="0" role="region" aria-label="Publications de résultats"><table class="biztab rest"><thead><tr><th class="l">Publication</th>${num?'<th>CA</th><th>sur un an</th><th>BPA</th><th>sur un an</th>':''}<th>J-5 à J-1</th><th>J</th><th>J+1</th><th>J+2</th><th>J+5</th></tr></thead><tbody>${
-      L.map(e=>{const u=safeUrl(e.url||'');return `<tr><td class="l">${u&&u!=='#'?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(day(e.d))}</a>`:esc(day(e.d))}<small>${e.lab?`<span>${esc(e.lab)}</span> · `:''}<span>${SESS[e.s]||'heure inconnue'}</span></small></td>${num?`<td class="num">${M(e.rev)}</td><td class="num">${pctF(e.rev_g)}</td><td class="num">${nul(e.eps)?D:`<span class="notr">${fr(e.eps,2)} ${esc(curSym(cur))}</span>`}</td><td class="num">${pctF(e.eps_g)}</td>`:''}${['pre','r0','r1','r2','r5'].map(k=>R(e,k)).join('')}</tr>`;}).join('')}</tbody></table></div>
+      L.map(e=>{const u=safeUrl(e.url||'');return `<tr><td class="l">${u&&u!=='#'?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(day(e.d))}</a>`:esc(day(e.d))}<small>${e.lab?`<span>${esc(e.lab)}</span> · `:''}<span>${SESS[e.s]||'heure inconnue'}</span></small></td>${num?`<td class="num">${M(e.rev)}</td><td class="num">${pctS(e.rev_g)}</td><td class="num">${nul(e.eps)?D:`<span class="notr">${fr(e.eps,2)} ${esc(curSym(cur))}</span>`}</td><td class="num">${pctS(e.eps_g)}</td>`:''}${['pre','r0','r1','r2','r5'].map(k=>R(e,k)).join('')}</tr>`;}).join('')}</tbody></table></div>
       <div class="help"><span>J : première séance après l'annonce. En petit : écart avec l'indice.</span></div></div>`;
 }
 function dilCard(c){
@@ -273,7 +274,7 @@ function divCard(c){
   const info=L.map(([k,v])=>`<div class="dvl"><span class="mut">${k}</span> <b>${v}</b></div>`).join('');
   const note=V&&V.odd&&V.odd.length?` <span>Versement inhabituel ou changement de rythme :</span> <span class="notr">${V.odd.join(', ')}</span>. <span>La croissance n'est calculée qu'après la dernière de ces années.</span>`:'';
   const help=note.trim();
-  return V?hcols({labels:V.y,vals:V.v,fmt:px,title:'Historique du dividende',nocagr:true,ctl:info,help}):`<div class="chartc"><div class="ct">Dividende</div>${info}</div>`;
+  return V?hcols({labels:V.y,vals:V.v,fmt:px,title:'Historique du dividende',nocagr:true,color:HC.div,ctl:info,help}):`<div class="chartc"><div class="ct">Dividende</div>${info}</div>`;
 }
 /* ---- pages Calendrier des résultats et Dividendes à venir ---- */
 function pfIds(){return new Set((PF.data.ops||[]).map(o=>o.sid).filter(Boolean));}
@@ -296,10 +297,11 @@ function renderCal(){
   const item=x=>`<button type="button" class="calb ${my.has(x.c.id)?'mine':''}" data-cores="${esc(x.c.id)}"><b class="notr">${esc(x.c.ticker)}</b> ${m?'':`<span class="notr">${esc(x.c.name)}</span> `}<small>${x.past?'publié':x.s?SESS[x.s]:x.est?'date estimée':''}</small></button>`;
   const cell=d=>`<div class="cald ${d===TODAY?'now':''} ${m&&d.slice(0,7)!==mo?'off':''} ${by[d].length?'':'void'}"><h4>${esc(F(d,m?{weekday:'short',day:'numeric'}:{weekday:'long',day:'numeric',month:'short'}))}</h4>${by[d].slice(0,cap).map(item).join('')}${by[d].length>cap?`<button type="button" class="calb lnk" data-calmore="${d}">+ ${by[d].length-cap} ${by[d].length-cap>1?'autres':'autre'}</button>`:''}</div>`;
   const ti=m?F(mo+'-01',{month:'long',year:'numeric'}):`${F(all[0],{day:'numeric',month:'short'})} – ${F(all[6],{day:'numeric',month:'short',year:'numeric'})}`;
-  $('#tab-cal').innerHTML=`<div class="hhead"><h1 class="sr">Calendrier des résultats</h1><span class="mut">${N} publications</span></div>
+  const nx=N?'':Object.keys(I).filter(d=>d>=TODAY&&!all.includes(d)&&I[d].some(x=>calMatch(x.c,f))).sort()[0];
+  $('#tab-cal').innerHTML=`<div class="hhead"><h1 class="sr">Calendrier des résultats</h1><span class="mut">${N} ${plur(N,'publication')}</span></div>
     <div class="ntool"><span class="sbtn" role="group" aria-label="Vue"><button data-cview="w" class="${m?'':'on'}" aria-pressed="${!m}">Semaine</button><button data-cview="m" class="${m?'on':''}" aria-pressed="${m}">Mois</button></span>
     <button class="chip" data-cstep="-1" aria-label="Période précédente">‹</button><b class="notr" aria-live="polite">${esc(ti)}</b><button class="chip" data-cstep="1" aria-label="Période suivante">›</button><button class="chip" data-cstep="0">Aujourd'hui</button>${calTools()}</div>
-    ${N?'':'<div class="mut" style="margin:8px 0">Aucune publication sur cette période.</div>'}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
+    ${N?'':`<div class="vide"><p>Aucune publication sur cette période.</p>${nx?`<button type="button" class="abtn sec" data-calmore="${nx}">Prochaine publication : ${dfr(nx)}</button>`:''}</div>`}<div class="calg" style="--cols:${showWe?7:5}">${days.map(cell).join('')}</div>
     `;
   const T=$('#tab-cal'),go=()=>{renderCal();writeHash();};
   T.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{st.cview=b.dataset.cview;go();T.querySelector(`[data-cview=${st.cview}]`).focus();});
@@ -310,7 +312,7 @@ function renderCal(){
 }
 function renderDivs(){
   const f=calF(),my=myIds(),L=divItems(ALL,TODAY).filter(c=>calMatch(c,f));
-  $('#tab-divs').innerHTML=`<div class="hhead"><h1 class="sr">Dividendes à venir</h1><span class="mut">${L.length} détachements annoncés dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
+  $('#tab-divs').innerHTML=`<div class="hhead"><h1 class="sr">Dividendes à venir</h1><span class="mut">${L.length} ${plur(L.length,'détachement')} ${plur(L.length,'annoncé')} dans les 30 prochains jours</span></div><div class="ntool">${calTools()}</div>
     ${L.length?`<div class="card tscroll" tabindex="0" role="region" aria-label="Dividendes à venir"><table class="biztab"><thead><tr><th class="l">Société</th><th>Détachement</th><th>Paiement</th><th>Dernier versement</th><th>Fréquence</th><th>Rendement</th></tr></thead><tbody>${
       L.map(c=>`<tr class="${my.has(c.id)?'mine':''}"><td class="l"><a data-open="${esc(c.id)}" class="wntk notr">${esc(c.ticker)}</a> <span class="mut notr">${esc(c.name)}</span></td><td>${dfr(c.ex_div)}</td><td>${c.pay_div?dfr(c.pay_div):D}</td><td class="num">${nul(c.div_last)?D:pxFmt(c.div_last,c)}</td><td>${c.div_freq||D}</td><td class="num">${c.div_yield>0?pct(c.div_yield,2):D}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">Aucun détachement annoncé ne correspond.</div>'}
     `;

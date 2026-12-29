@@ -18,6 +18,7 @@
 /*@@ styles/telephone.css */
 /*@@ styles/theme.css */
 /*@@ styles/dense.css */
+/*@@ styles/controles.css */
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@
         <button class="sdl" data-csv="SP500"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le S&amp;P 500<small class="csvN" data-ix="SP500"></small></span></button>
         <button class="sdl" data-csv="STOXX600"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>Tout le STOXX 600<small class="csvN" data-ix="STOXX600"></small></span></button>
         <button class="sdl" data-csv="FR1B"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg> <span>France : plus de 1 Md€<small class="csvN" data-ix="FR1B"></small></span></button>
-        <div class="sopt" id="optCsv" style="margin-top:6px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
+        <div class="sopt" id="optCsv" style="margin-top:4px"><button data-v="fr">Excel français</button><button data-v="intl">International</button></div>
         </div>
     </div>
     <button class="setbtn acctbtn" id="acctBtn" title="Se connecter ou créer un compte" aria-label="Se connecter ou créer un compte"><span><svg class="ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span><b>Se connecter</b></button></div>
@@ -80,10 +81,9 @@
     <div id="wlEtf"></div>
     <div id="wBanner"></div>
     <div class="activetheme" id="activeTheme"></div>
-    <div class="chips" id="presets"></div>
     <div class="bar">
       <input type="search" id="q" aria-label="Rechercher un ticker, une société, une industrie…" placeholder="Rechercher un ticker, une société, une industrie…">
-      <button id="fBtn" type="button">Filtres</button>
+      <button id="fBtn" type="button" aria-expanded="false" aria-controls="presets">Filtres</button>
       <select id="fIdx" class="fidx" aria-label="Marché"></select>
       <select id="fTheme" aria-label="Thème"><option value="">Thème</option></select>
       <select id="fSector" aria-label="Secteur"><option value="">Secteur</option></select>
@@ -94,6 +94,7 @@
       <select id="fMoat" aria-label="MOAT" title="MOAT : seules ~270 sociétés ont été évaluées"><option value="">MOAT</option><option value="any">Avec MOAT (parmi les sociétés évaluées)</option><option value="Large">MOAT large</option><option value="none">Pas de MOAT (évaluées)</option><option value="ne">MOAT non évalué</option></select>
       <select id="fAI" aria-label="Exposition à l'IA"><option value="">IA</option><option>Gagnant</option><option>Résilient</option><option>Modéré</option><option>Débattu</option><option>Menacé</option></select>
       <select id="fCap" aria-label="Capitalisation"><option value="">Capi.</option><option value="200e9">&gt; 200 Md</option><option value="50e9">&gt; 50 Md</option><option value="10e9">&gt; 10 Md</option><option value="-10e9">&lt; 10 Md</option></select>
+      <div class="chips" id="presets" role="group" aria-label="Sélections"></div>
       <button id="critBtn" type="button" aria-expanded="false" aria-controls="crit">Critères</button>
       <span class="lbl adv">Vue</span>
       <select id="view" aria-label="Colonnes affichées"></select>
@@ -123,7 +124,7 @@
   <section id="tab-sectors" hidden><div class="bar secbar"><select id="secIdx" class="fidx" aria-label="Marché"></select></div><div class="secgrid" id="secgrid"></div></section>
   <section id="tab-method" hidden><div id="method"></div></section>
   <section id="tab-compare" hidden><div id="cmpBox"></div></section>
-  <div class="mut" style="font-size:12px;margin-top:26px" id="meta"></div>
+  <div class="mut" style="font-size:11px;margin-top:26px" id="meta"></div>
 </div>
 </div>
 </div>

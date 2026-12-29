@@ -55,6 +55,7 @@ KNOWN = {  # sociétés citées par les tests : nom et rang dans IND ; leurs val
     "MC.PA": (None, 12), "OR.PA": (None, 15), "SHEL.L": (None, 16), "BP.L": (None, 16), "TTE.PA": (None, 16), "SAP.DE": (None, 1), "ASML.AS": (None, 0), "NESN.SW": (None, 15),
     "BNP.PA": (None, 7), "GLE.PA": (None, 7), "LGEN.L": (None, 8), "MRK.DE": (None, 4), "BA.L": (None, 9), "AIR.PA": (None, 9), "AI.PA": (None, 20),
     "STMPA.PA": (None, 0), "RMS.PA": (None, 12), "KER.PA": (None, 12)}
+PAYERS = {"AAPL", "MC.PA"}  # les tests lisent leurs dividendes
 SUFFIX = {"PA": "EUR", "DE": "EUR", "AS": "EUR", "BR": "EUR", "MI": "EUR", "MC": "EUR", "HE": "EUR", "VI": "EUR", "LS": "EUR", "IR": "EUR", "AT": "EUR", "F": "EUR",
           "L": "GBp", "SW": "CHF", "ST": "SEK", "CO": "DKK", "OL": "NOK", "WA": "PLN", "IL": "USD"}
 RATE = {"EUR": 1.15, "GBP": 1.33, "CHF": 1.24, "SEK": .105, "DKK": .154, "NOK": .098, "PLN": .27, "CAD": .72, "USD": 1.0}
@@ -112,9 +113,11 @@ def daily(s):
         x = np.exp(np.cumsum(steps))
         x = x / x[-1] * (5000 if idx else float(np.exp(r.uniform(np.log(12), np.log(600)))) * (100 if ccy(s) == "GBp" else 1))
         dv = np.zeros(n)
-        if not idx and not same and r.random() < .75:  # dividendes : 4 par an aux États-Unis, 1 ailleurs
+        # dividendes : 4 par an aux États-Unis, 1 ailleurs. Graine à part : le tirage de r dépend du nombre de séances, donc du jour
+        rd = seed("div", s)
+        if not idx and not same and (rd.random() < .75 or s in PAYERS):
             q = 4 if "." not in s else 1
-            y = r.uniform(.008, .045)
+            y = rd.uniform(.008, .045)
             months = {2, 5, 8, 11} if q == 4 else {5}
             seen = set()
             for i, d in enumerate(ix):

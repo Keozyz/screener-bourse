@@ -99,7 +99,7 @@ function pgCalc(k){const d=TAI[k],p=PG.on[k],S=PG.S;if(d.w)return d.f(S,p,PG.i0,
 function pgTicks(lo,hi,k){const s=Math.pow(10,Math.floor(Math.log10((hi-lo)/k))),f=[1,2,2.5,5,10].find(x=>(hi-lo)/(s*x)<=k)||10,m=f*s,o=[];for(let v=Math.ceil(lo/m)*m;v<=hi+m*1e-6;v+=m)o.push(Math.abs(v)<m*1e-6?0:v);return o;}
 function pgDraw(){
   const B=$('#pgBox');if(!B||!PG.S)return;const S=PG.S,{i0,i1}=PG,cs=getComputedStyle(document.documentElement),V=k=>cs.getPropertyValue(k).trim();
-  const T={txt:V('--text'),t2:V('--text-2'),t3:V('--text-3'),bd:V('--border'),bd2:V('--border-2'),bg:V('--surface'),g:V('--good'),r:V('--critical'),ac:V('--accent-2')};
+  const T={txt:V('--text'),t2:V('--text-2'),t3:V('--text-3'),bd:V('--border'),bd2:V('--border-2'),bg:V('--surface'),g:V('--good'),r:V('--critical'),ac:V('--accent-2'),on:V('--on-accent')};
   const act=Object.keys(TAI).filter(k=>own(PG.on,k)&&pgOk(k,S)),over=act.filter(k=>TAI[k].o),sub=act.filter(k=>!TAI[k].o);
   const W=B.clientWidth,A=B.clientHeight,ph=innerWidth<=700,L=4,RA=ph?52:66,AX=20,n=sub.length,mp=Math.max(ph?200:230,Math.round(A*(n?.4:1))-AX),hp=n?Math.max(ph?74:80,Math.min(150,Math.floor((A-AX-mp)/n))):0,HP=Math.max(mp,A-AX-n*hp),H=HP+n*hp+AX;
   const O=over.map(k=>[k,pgCalc(k)]),g=$('#pgC1').getContext('2d'),FS=ph?12:11,FF=getComputedStyle(document.body).fontFamily,font=(w='')=>`${w?w+' ':''}${FS}px ${FF}`;g.font=font();
@@ -140,7 +140,7 @@ function pgDraw(){
        else if(s.k==='d'){g.fillStyle=s.c;for(let i=i0;i<=i1;i++)if(!nul(s.v[i])){g.beginPath();g.arc(X(i),Y(s.v[i]),Math.max(1.2,Math.min(2.4,bw*.22)),0,7);g.fill();}}
        else if(!s.k)line(s.v,Y,s.c,s.dash);}));});
    {lvls.sort((a,b)=>a.y-b.y);const h=FS+2;let p=TP-h;lvls.forEach(q=>{q.z=Math.max(q.y,p+h);p=q.z;});p=HP-2+h/2;for(let i=lvls.length-1;i>=0;i--){lvls[i].z=Math.min(lvls[i].z,p-h);p=lvls[i].z;}lvls.forEach(q=>{g.fillStyle=q.c;g.fillText(q.t,L+PW+5,q.z+.5);});}
-   const lp=S.c[S.c.length-1],y=Y(lp);if(y>TP-6&&y<HP){hline(y,T.ac,1);lab(y,pgNum(lp),'#fff',T.ac);}
+   const lp=S.c[S.c.length-1],y=Y(lp);if(y>TP-6&&y<HP){hline(y,T.ac,1);lab(y,pgNum(lp),T.on,T.ac);}
    panes.push({y:0,h:HP,inv:y=>{const z=lo2+(1-(y-TP)/(HP-8-TP))*(hi2-lo2);return pgNum(lg?Math.exp(z):z);}});}
   // une zone par indicateur sous le cours
   sub.forEach((k,j)=>{const d=TAI[k],y0=HP+j*hp,L2=pgCalc(k);let [lo,hi]=span(L2);const emp=lo===Infinity;if(emp){lo=0;hi=1;}(d.ref||[]).forEach(v=>{if(d.ref.length<2||(v>=lo-(hi-lo)*.5&&v<=hi+(hi-lo)*.5)){lo=Math.min(lo,v);hi=Math.max(hi,v);}});
