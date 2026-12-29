@@ -2,7 +2,7 @@
 function renderThemes(){
   const cats={}; THEMES.forEach(t=>(cats[t.cat]=cats[t.cat]||[]).push(t));
   const order=["Avantage concurrentiel","Structure de marché","Intelligence artificielle","Mégatendances","Qualité","Rendement","Défensif","Rentes & infrastructures","Situations spéciales"];
-  let h=`<p class="mut" style="margin:0 0 4px;font-size:13px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
+  let h=`<p class="mut" style="margin:0 0 4px;font-size:12px">Les thèmes <b>qualitatifs</b> (MOAT, structures de marché, exposition à l'IA, mégatendances) sont des analyses rédigées ; les thèmes <b>quantitatifs</b> (critères affichés) sont recalculés automatiquement à chaque mise à jour. Cliquez sur un thème pour voir ses sociétés et la raison de leur présence.</p>`;
   for(const cat of order.filter(c=>cats[c]).concat(Object.keys(cats).filter(c=>!order.includes(c)))){
     h+=`<div class="tcat">${esc(cat)}</div><div class="tgrid">`;
     for(const t of cats[cat]){
@@ -13,7 +13,7 @@ function renderThemes(){
         ${t.rule?`<div class="rule"><b>Critères :</b> ${esc(t.rule)}</div>`:''}
         <div class="rule"><b>Risques :</b> ${esc(t.risks||'—')}</div>
         <div class="tops">${tops.map(c=>`<span><b>${esc(c.ticker)}</b></span>`).join('')}</div>
-        <div class="avg"><span>PER méd. <b>${plain(xx(median(mem.map(c=>c.pe))))}</b></span><span>ROIC méd. <b>${plain(pct(median(mem.map(c=>c.roic))))}</b></span><span>Perf 1 an méd. <b>${plain(pct(median(mem.map(c=>c.perf_1y)),1,true))}</b></span></div></div>`;
+        <div class="avg"><span>PER méd. <b>${plain(xx(median(mem.map(c=>c.pe))))}</b></span><span>ROIC méd. <b>${plain(pct(median(mem.map(c=>c.roic))))}</b></span><span>Perf. 1 an méd. <b>${plain(pct(median(mem.map(c=>c.perf_1y)),1,true))}</b></span></div></div>`;
     }
     h+='</div>';
   }
@@ -53,10 +53,10 @@ const ttReg=f=>TTR.push(f)-1;
 const ttAttr=(id,i,j)=>` data-tr="${id}" data-i="${i}" data-j="${j??0}"`;
 // Une couleur d'une barre empilée : montant, part du total, et le détail de la colonne
 function segTip(head,items,k,total,totName,fmt){
-  const pc=v=>total>0&&v>0?fr(v/total*100,1)+' %':'';
+  const pc=v=>total>0&&v>0?fr(v/total*100,1)+PSP+'%':'';
   const it=items[k]||{},rows=items.map((x,j)=>x.v>0?`<div class="tr${j===k?' on':''}"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${plain(fmt(x.v))}</b><em>${pc(x.v)}</em></div>`:'').join('');
   return `<div class="h">${esc(it.n||'')} · ${esc(String(head))}</div><div class="tl"><b>${plain(fmt(it.v))}</b>${pc(it.v)?` · <b>${pc(it.v)}</b> ${esc(totName)}`:''}</div>`+
-    `<div class="tt">${rows}<div class="tr tot"><i></i><span>${esc(totName==='du chiffre d\'affaires'?'Chiffre d\'affaires':'Total')}</span><b>${total>0?plain(fmt(total)):'—'}</b><em>${total>0&&totName!=='du chiffre d\'affaires'?'100 %':''}</em></div></div>`;
+    `<div class="tt">${rows}<div class="tr tot"><i></i><span>${esc(totName==='du chiffre d\'affaires'?'Chiffre d\'affaires':'Total')}</span><b>${total>0?plain(fmt(total)):'—'}</b><em>${total>0&&totName!=='du chiffre d\'affaires'?'100 %':''}</em></div></div>`;
 }
 /*<STIP*/
 
@@ -79,7 +79,7 @@ const peaTag = c => peaOK(c)?`<span class="tag aiG" title="${PEA_T}">PEA</span>`
 function netTiles(c){
   const d=featOn('divnet')?divNet(c,DATA.tax):null;if(!d)return '';
   const P=v=>{const x=+(v*100).toFixed(2);return pct(v,(String(x).split('.')[1]||'').length);},r=d.r;
-  const t=(k,l,v,sub)=>nul(v)?'':`<div class="kt"><div class="kl">${l} ${qi(k,c)}</div><div class="kv2">${pct(v,2)}</div><div class="ks"><span>${sub}</span></div></div>`;
+  const t=(k,l,v,sub)=>nul(v)?'':`<div class="kt ksub" role="row"><div class="kl" role="rowheader">${l} ${qi(k,c)}</div><div role="cell" class="kv2">${pct(v,2)}</div><div class="ks" role="cell"><span>${sub}</span></div></div>`;
   return (r.w>0?t('div_net','Après retenue étrangère',d.after,`<span>Retenue ${P(r.w)}</span>${r.r&&r.cap<r.w?` · <span>${P(r.w-r.cap)} récupérables</span>`:''}`):'')
     +t('div_fr','Après impôt français',d.fr,'Estimation, hors situation personnelle');
 }
@@ -97,7 +97,7 @@ function computeMedians(){
 function renderSectors(){
   const cw=capW(U()),by={}; U().forEach(c=>(by[c.sector]=by[c.sector]||[]).push(c));
   const list=Object.entries(by).map(([s,a])=>({s,a,cap:a.reduce((t,c)=>t+cw(c),0)})).sort((a,b)=>b.cap-a.cap);
-  const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"#16a34a","Positive":"#5fbf7f","Neutre":"#9aa0a8","Négative":"#c98a6a","Très négative":"#dc2626"};
+  const order=["Très positive","Positive","Neutre","Négative","Très négative"],colr={"Très positive":"var(--good)","Positive":"var(--good)","Neutre":"var(--neutral)","Négative":"var(--critical)","Très négative":"var(--critical)"};
   $('#secgrid').innerHTML=list.map(({s,a})=>{
     const sig={}; a.forEach(c=>sig[c.signal]=(sig[c.signal]||0)+1);
     const md=k=>median(a.map(c=>c[k]));
@@ -105,7 +105,7 @@ function renderSectors(){
     return `<div class="sec" data-sec="${esc(s)}"><h3>${esc(s)} <span class="mut" style="margin-left:auto;font-weight:500;font-size:12px">${a.length} soc. · ${plain(money(a.reduce((t,c)=>t+cw(c),0)))}</span></h3>
       <div class="prow"><span class="mut">Variation du jour ${qi('chg_1d')}</span><b class="num">${plain(pct(md('chg_1d'),2,true))}</b></div><div class="prow"><span class="mut">Depuis le 1er janvier ${qi('perf_ytd')}</span><b class="num">${plain(pct(md('perf_ytd'),1,true))}</b></div>
       <div class="mut" style="margin-top:8px;font-size:12px">Médianes · PER <b>${plain(xx(md('pe')))}</b> · ROIC <b>${plain(pct(md('roic')))}</b> · Croiss. CA <b>${plain(pct(md('rev_growth')))}</b> · Mg op. <b>${plain(pct(md('op_margin')))}</b> · Perf 1 an <b>${plain(pct(md('perf_1y'),1,true))}</b></div>
-      <div style="margin-top:7px;font-size:12px">Plus grosses capitalisations : ${top.map(c=>`<b>${esc(c.ticker)}</b>`).join(' · ')}</div></div>`}).join('');
+      <div style="margin-top:8px;font-size:12px">Plus grosses capitalisations : ${top.map(c=>`<b>${esc(c.ticker)}</b>`).join(' · ')}</div></div>`}).join('');
   document.querySelectorAll('.sec').forEach(el=>el.onclick=()=>{st.sector=el.dataset.sec;$('#fSector').value=st.sector;switchTab('list');renderTable();});
 }
 

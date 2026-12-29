@@ -175,7 +175,7 @@
 "Indique dans quel sens le marché a poussé l'action ces derniers mois.": "Shows which way the market has pushed the stock in recent months.",
 "Cours sur {0} mois": "Price over {0} months",
 "Mini-graphique de l'évolution du cours sur un an.": "A mini chart of the price over one year.",
-"Vert si le cours est plus haut qu'il y a un an, rouge sinon.": "Green if the price is higher than a year ago, red otherwise.",
+"Dernier point plus haut que le premier : le cours a progressé sur un an.": "Last point higher than the first: the price has risen over the year.",
 "MOAT (avantage concurrentiel)": "MOAT (competitive advantage)",
 "Avantage durable qui protège les marges d'une société face à la concurrence : marque, brevets, effets de réseau, coûts de changement pour les clients, économies d'échelle.": "A durable advantage that protects a company's margins from competition: brand, patents, network effects, customer switching costs, economies of scale.",
 "Appréciation qualitative : large, étroit, pas de MOAT, ou non évalué (la base d'analyse ne couvre qu'une partie des sociétés).": "A qualitative assessment: wide, narrow, no MOAT, or not assessed (the analysis base covers only part of the companies).",

@@ -108,13 +108,12 @@ def test_click_zones_are_larger_than_the_icons(desk, phone):
     for sel, w in (("#tbl .wlb", 24), ("#tbl .cmpb", 24)):
         r = desk.js(HIT + f"(document.querySelector('{sel}'))")
         assert min(r[:2]) >= w, (sel, r)
-    phone.js("navTo('SP500/list:all');true")
-    for sel in ("#tbl .wlb", "#tbl .cmpb"):
-        r = phone.js(HIT + f"(document.querySelectorAll('{sel}')[3])")
-        assert min(r[:2]) >= 40, (sel, r)
     phone.js("openDetail('AAPL','fond');true")
     phone.wait("document.querySelector('#dbody .qi')")
     time.sleep(.5)  # fin du glissement de la fiche
+    for sel in (".dact .wlbtn", ".dact [data-cmp]"):  # sur téléphone, l'étoile et le comparateur sont dans la fiche
+        r = phone.js(HIT + f"(document.querySelector('{sel}'))")
+        assert min(r[:2]) >= 40, (sel, r)
     r = phone.js("(()=>{const q=[...document.querySelectorAll('#dbody .qi')].find(e=>{const r=e.getBoundingClientRect();return r.width});q.scrollIntoView({block:'center'});return " + HIT + "(q)})()")
     assert r[2] <= 16 and min(r[:2]) >= 28, r
     phone.js("closeDetail();true")
@@ -167,10 +166,13 @@ def test_phone_comparator_shows_every_company_without_scrolling(phone):
 
 @need
 def test_phone_compare_menu_stays_on_screen(phone):
+    # barre de défilement qui prend de la place (Windows, Linux) : la fiche ne sort pas de l'écran
+    phone.js("(()=>{const s=document.createElement('style');s.id='sbw';s.textContent='::-webkit-scrollbar{width:15px;height:15px}html{overflow-y:scroll}';document.head.prepend(s);return 1})()")
     phone.js("openDetail('AAPL');true")
     phone.wait("document.querySelector('#chCmpBtn')")
     time.sleep(.5)
+    assert phone.js("Math.round(document.querySelector('#drawer').getBoundingClientRect().left)") == 0
     phone.js("document.querySelector('#chCmpBtn').click();true")
     r = phone.js("(()=>{const p=document.querySelector('#chCmpPop').getBoundingClientRect();return [p.left,p.right,innerWidth]})()")
     assert r[0] >= 0 and r[1] <= r[2] and r[1] - r[0] > 250, r
-    phone.js("closeDetail();true")
+    phone.js("document.querySelector('#sbw').remove();closeDetail();true")

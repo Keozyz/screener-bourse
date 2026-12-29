@@ -204,6 +204,18 @@ def test_full_chart(page):
 
 
 @need_web
+def test_full_chart_opens_on_an_immediate_click(page):
+    """Les boutons du graphique répondent dès l'affichage de la fiche, sans attendre l'image suivante."""
+    show(page, "AAPL")
+    assert page.js("closeDetail();openDetail('AAPL','gen');document.querySelector('#pgBtn').click();document.querySelector('#pg').classList.contains('open')")
+    page.wait("PG.R")
+    page.js("pgClose();closeDetail();true")
+    # une définition ouverte aussitôt n'est pas refermée par le premier dessin du graphique
+    assert page.js("(async()=>{openDetail('AAPL','gen');document.querySelector('.ttab [data-g=rsi]').click();const f=()=>new Promise(r=>requestAnimationFrame(()=>r()));await f();await f();await f();return document.querySelector('#tip').style.display==='block'&&!!document.querySelector('#chartBox svg')})()")
+    page.js("closeDetail();true")
+
+
+@need_web
 def test_full_chart_covers_a_visible_scrollbar(page):
     """Windows et Linux : la barre de défilement de la page ne reste pas à côté du plein graphique."""
     show(page, "AAPL")
@@ -252,7 +264,7 @@ def test_list_fits_and_has_one_search_field(page):
     page.js("$('#gq').focus();$('#gq').value='apple';$('#gq').oninput();$('#gq').blur();navTo('home');true")
     assert page.js("$('#gq').value") == ""
     # accueil : la date de séance n'est écrite qu'une fois, les trois cartes ont la même disposition
-    t = page.js("(()=>{const y=[...document.querySelectorAll('.icard')].map(c=>{const o=c.getBoundingClientRect().top;return ['.lv','.breadth','.br3'].map(s=>Math.round(c.querySelector(s).getBoundingClientRect().top-o)).join()});return [new Set(y).size,(document.querySelector('.icards').textContent.match(/éance du/g)||[]).length]})()")
+    t = page.js("(()=>{const y=[...document.querySelectorAll('.icard')].map(c=>{const o=c.getBoundingClientRect().top;return ['.lv','.breadth','.br3'].map(s=>Math.round(c.querySelector(s).getBoundingClientRect().top-o)).join()});return [new Set(y).size,(document.querySelector('.ixt').textContent.match(/éance du/g)||[]).length]})()")
     assert t == [1, 0]
     h = page.js("[...document.querySelectorAll('#snav>a,#snav summary')].filter(e=>e.offsetParent).map(e=>e.offsetHeight)")
     assert max(h) - min(h) <= 1, h
@@ -293,7 +305,7 @@ def test_new_texts_are_all_in_the_dictionary(page):
 
 @need_web
 def test_visual_rules(page):
-    """Finition : six tailles de texte, trois graisses, vert réservé aux variations de cours, recherche fixe, un seul format de date."""
+    """Finition : cinq tailles de texte, trois graisses, vert réservé aux variations de cours, recherche fixe, un seul format de date."""
     seen, w = set(), set()
     pos = set()
     for h in ("home", "ALL/list:all", "ALL/sectors", "news", "etf", "al", "cal", "funds"):
@@ -302,7 +314,7 @@ def test_visual_rules(page):
           if([...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())){const s=getComputedStyle(e);f.add(s.fontSize);g.add(s.fontWeight);}}
           return [[...f],[...g],Math.round($('#gq').getBoundingClientRect().left)]})()""")
         seen |= set(a); w |= set(b); pos.add(x)
-    assert seen <= {"11px", "12px", "13px", "15px", "18px", "22px"}, seen
+    assert seen <= {"11px", "12px", "13px", "16px", "22px"}, seen
     assert w <= {"400", "500", "600"}, w
     assert len(pos) == 1, pos
     assert page.js("[...document.querySelectorAll('.hhead h1:not(.sr)')].filter(e=>e.offsetParent&&e.textContent===$('#ptitle').textContent).length") == 0
@@ -313,8 +325,8 @@ def test_visual_rules(page):
         assert not page.js("/\\d{4}-\\d\\d-\\d\\d|\\d USD/.test($('#dbody').innerText)"), t
         big = page.js("[...document.querySelectorAll('#dbody svg[viewBox][width=\"100%\"]')].flatMap(s=>{const k=s.clientWidth/s.viewBox.baseVal.width;return k>1?[...s.querySelectorAll('text')].map(x=>parseFloat(getComputedStyle(x).fontSize)*k):[]}).filter(v=>v>12.6||v<10.9).length")
         assert big == 0, t
-    show(page, "AAPL", "valo")  # le repère : à droite du trait quand la société est mieux placée que la médiane
-    assert page.js("[...document.querySelectorAll('.ktm .pb')].length>=5&&[...document.querySelectorAll('.ktm .pb')].every(p=>parseInt(p.querySelector('i').style.left)===parseInt(p.title.match(/\\d+/)[0]))")
+    show(page, "AAPL", "valo")  # percentile du secteur : la barre et le nombre écrit à côté disent la même chose
+    assert page.js("[...document.querySelectorAll('#dbody .kp .pb')].length>=5&&[...document.querySelectorAll('#dbody .kp .pb')].every(p=>{const k=p.closest('.kp'),n=parseInt(k.textContent);return n===parseInt(k.title.match(/\\d+/)[0])&&Math.abs(parseFloat(p.querySelector('i').style.width)-Math.max(3,n))<=.6;})")
 
 
 @need_web

@@ -6,7 +6,7 @@ const U = () => st.watch ? ALL.filter(c=>WL.has(c.id)) : st.idx==='ALL' ? ALL : 
 const nul = v => v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v)); // NaN et ±Infinity = n.d.
 const D = '<span class="mut" title="non disponible">n.d.</span>';
 const isND = h => h==null || String(h).replace(/<[^>]*>/g,'').trim().replace(/\s+/g,' ').match(/^(n\.d\.|—|-)?$/)!==null;
-const plur = (n,w) => Math.abs(n)<2?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans
+const plur = (n,w) => (typeof LANG!=='undefined'&&LANG==='en'?Math.abs(n)===1:Math.abs(n)<2)?w:w+'s'; // français : 0, 1 et 1,5 an ; 2 ans. Anglais : 0 years, 1 year
 /*SEARCH>*/
 // U1 : recherche tolérante — espaces ignorés, accents et casse indifférents, ’ ‘ ` ´ = ', « l'oreal » = « loreal »
 const fold = x => String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019\u201b\u0060\u00b4\u02bc]/g,"'").toLowerCase().replace(/\s+/g,' ').trim();
@@ -65,9 +65,9 @@ const nfp = d => NFP[d] || (NFP[d] = new Intl.NumberFormat(NFL,{minimumFractionD
 const fr = (v,d=1) => { const r=nf(d).format(Number(v)); return /^-0([.,]0+)?$/.test(r)?r.slice(1):r; };
 const pct = (v,d=1,s=false) => { if(nul(v)) return D; const f=fr(v*100,d); return `${s&&v>0&&f!=='0'&&!/^0[.,]0+$/.test(f)?'+':''}${f}${PSP}%`; };
 /*<NF*/
-// Chiffres des comptes : le vert est réservé aux variations de cours, seul un chiffre négatif est signalé
-const pctF = (v,d=1) => nul(v)?D:`<span class="${v<0?'neg':''}">${pct(v,d,true)}</span>`;
 const pctC = (v,d=1) => nul(v)?D:`<span class="${v>0?'pos':v<0?'neg':''}">${pct(v,d,true)}</span>`;
+// Vert et rouge : variations de cours et gains (pctC). Un ratio, une marge ou une croissance garde son signe, sans couleur (pctS).
+const pctS = (v,d=1) => nul(v)?D:`<span>${pct(v,d,true)}</span>`;
 const xx = (v,d=1) => nul(v)?D:`${fr(v,d)}×`;
 const n = (v,d=1) => nul(v)?D:fr(v,d);
 const fxv = () => st.ccy==='EUR' ? 1/((DATA.fx||{}).EUR||1.08) : 1;
@@ -116,7 +116,7 @@ const ICO={al:'M12 4l9 16H3zM12 10v5M12 17.5v.5',etf:'M4 4h7v7H4zM13 4h7v7h-7zM4
 const ico=(k,sz)=>`<svg class="ico" viewBox="0 0 24 24" width="${sz||16}" height="${sz||16}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO[k]}"/></svg>`;
 const sigIco = {"Très positive":"▲▲","Positive":"▲","Neutre":"●","Négative":"▼","Très négative":"▼▼"};
 const sigPill = (s,long) => s?`<span class="pill ${sigCls[s]||'sig-n'}" title="Tendance technique ${esc(s.toLowerCase())} : mesure le moment du marché, pas une recommandation">${sigIco[s]||''} ${long?'Tendance technique '+esc(s.toLowerCase()):esc(s)}</span>`:D;
-const trendTxt = t => !t?D:`<span class="${/Hauss/.test(t)?'pos':/Baiss/.test(t)?'neg':''}">${t}</span>`;
+const trendTxt = t => !t?D:`<span>${t}</span>`;
 const recoFR = {strong_buy:"Achat fort",buy:"Achat",hold:"Conserver",underperform:"Sous-performance",sell:"Vente",none:"—"};
 const moatTag = c => c.moat?`<span class="tag ${c.moat.w==='Large'?'moatL':'moatN'}">MOAT ${c.moat.w.toLowerCase()}</span>`:(c.moat_eval==='Aucun'?'<span class="tag">Pas de MOAT</span>':'');
 const NEV = '<span class="tag nev" title="Pas encore évalué dans la base d\'analyse : cela ne signifie pas l\'absence d\'avantage">non évalué</span>';
@@ -130,11 +130,11 @@ const SPK={wait:!!DATA.split,on:0};
 function sparkLoad(){if(SPK.on||!SPK.wait||!window.__fetchJSON)return;SPK.on=1;const done=d=>{SPK.wait=false;Object.keys(d).forEach(id=>{if(own(BYID,id))BYID[id].spark=d[id];});ROWK='';
   document.querySelectorAll('[data-spk]').forEach(e=>{const c=BYID[e.dataset.spk];e.outerHTML=spark(c&&c.spark);});};
   window.__fetchJSON('data/spark.json',DATA.generated).then(d=>done(d||{}),()=>done({}));}
-function spark(arr,w=86,h=22){
+function spark(arr,w=86,h=18){
   if(!arr||arr.length<2) return D;
   const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
   const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/r*(h-4)).toFixed(1)}`).join(' ');
-  return `<svg width="${w}" height="${h}" style="vertical-align:middle;max-width:100%"><polyline points="${pts}" fill="none" stroke="${arr[arr.length-1]>=arr[0]?'var(--good)':'var(--critical)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  return `<svg width="${w}" height="${h}" style="vertical-align:middle;max-width:100%"><polyline points="${pts}" fill="none" stroke="var(--text-3)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 const deltaScore = c => { if(nul(c.score_prev)||nul(c.score)) return ''; const d=baseScore(c)-c.score_prev; return d===0?'':`<span class="delta ${d>0?'pos':'neg'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`; };
 

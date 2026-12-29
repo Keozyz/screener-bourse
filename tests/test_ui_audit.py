@@ -193,7 +193,7 @@ def test_u4_contraste_texte_grise():
         return (x + 0.05) / (y + 0.05)
     light = re.search(r"--text-3:(#[0-9a-f]{6})", TPL).group(1)
     dark = re.findall(r"--text-3:(#[0-9a-f]{6})", TPL)[1]
-    for bg in ("#ffffff", "#f3f4f6", "#f4f5f7"):
+    for bg in ("#ffffff", "#f4f4f2", "#eaeae7"):
         assert ratio(light, bg) >= 4.5, (light, bg)
-    for bg in ("#12161d", "#181d26", "#0b0e13"):
+    for bg in ("#111214", "#1a1b1e", "#232528"):
         assert ratio(dark, bg) >= 4.5, (dark, bg)
